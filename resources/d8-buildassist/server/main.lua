@@ -299,7 +299,10 @@ RegisterNetEvent('d8-buildassist:apply', {
             notify(source, 'Not enough materials: ' .. table.concat(parts, ', '), 'error')
             return
         end
-        pay(source, list, 1, {}, function(ok, err)
+        -- Kept on the player so a stop in the middle of paying can give it back.
+        p.paying = {}
+        pay(source, list, 1, p.paying, function(ok, err)
+            p.paying = nil
             if not ok then
                 p.busy = false
                 notify(source, 'Cannot build: ' .. tostring(err), 'error')
@@ -383,6 +386,18 @@ end)
 AddEventHandler('playerDropped', function(player)
     local src = type(player) == 'table' and player.source or player
     if src then players[src] = nil end
+end)
+
+-- Materials already taken for an action that has not been built yet would be
+-- lost with this resource's state: give them back before it stops.
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    for src, p in pairs(players) do
+        if p.paying then
+            for _, t in ipairs(p.paying) do pcall(GiveItem, src, t.item, t.count) end
+            p.paying = nil
+        end
+    end
 end)
 
 CreateThread(function()

@@ -181,6 +181,17 @@ AddEventHandler('playerDied', function(player)
     end
 end)
 
+-- The pose lives in Day8Core, not here: if this resource stops (live ensure) while
+-- someone is seated, nobody would release it and the player stays stuck in the pose.
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    if not hasPoseNatives() then return end
+    local clearPose = rawget(_G, 'ClearPlayerPose')
+    for src in pairs(activeSeats) do
+        pcall(clearPose, src)
+    end
+end)
+
 -- Public server exports
 exports('GetPlayerSeat', function(source)
     return activeSeats[source]

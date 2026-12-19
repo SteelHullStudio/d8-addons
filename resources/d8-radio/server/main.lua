@@ -7,6 +7,7 @@ local radios = {}    -- key -> { key, kind, pos, block, entity, station, volume,
 local known = {}     -- source -> { [key] = true } radios this player has been sent
 local sessions = {}  -- source -> { key, kind, block, entity, volume } tuner the player has open
 local KVP_KEY = 'radios'
+local KVP_CARS = 'carRadios'
 
 local function cfg(name, default)
     local v = Config and Config[name]
@@ -490,8 +491,49 @@ end)
 -- =============================================================================
 -- Lifecycle
 -- =============================================================================
-AddEventHandler('onResourceStart', function(name)
+-- Car radios are not saved with the block radios (vehicle ids do not survive a
+-- server reboot); they are only carried over a live restart of this resource.
+local function restoreCarRadios(restarted)
+    local ok, list = pcall(GetResourceKvp, KVP_CARS)
+    pcall(DeleteResourceKvp, KVP_CARS)
+    if not restarted or not ok or type(list) ~= 'table' then return end
+    local getVehicle = rawget(_G, 'GetVehicle')
+    if type(getVehicle) ~= 'function' then return end
+    for _, e in ipairs(list) do
+        if type(e) == 'table' and tonumber(e.entity) and D8Radio.FindStation(e.station) then
+            local okV, v = pcall(getVehicle, e.entity)
+            if okV and type(v) == 'table' and v.position then
+                local key = D8Radio.VehicleKey(e.entity)
+                radios[key] = {
+                    key = key,
+                    kind = 'vehicle',
+                    entity = e.entity,
+                    lastPos = v.position,
+                    station = e.station,
+                    volume = D8Radio.Clamp(e.volume, 0, 1),
+                    range = tonumber(e.range) or ((Config and Config.CarRadio and Config.CarRadio.Range) or 14),
+                    startedAt = GetGameTimer(),
+                    by = e.by,
+                }
+            end
+        end
+    end
+end
+
+AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
+    local cars = {}
+    for _, r in pairs(radios) do
+        if r.kind == 'vehicle' then
+            cars[#cars + 1] = { entity = r.entity, station = r.station, volume = r.volume, range = r.range, by = r.by }
+        end
+    end
+    if #cars > 0 then pcall(SetResourceKvp, KVP_CARS, cars) end
+end)
+
+AddEventHandler('onResourceStart', function(name, restarted)
+    if name ~= GetCurrentResourceName() then return end
+    restoreCarRadios(restarted == true)
     if cfg('PersistState', true) == false then return end
     local ok, list = pcall(GetResourceKvp, KVP_KEY)
     if not ok or type(list) ~= 'table' then return end

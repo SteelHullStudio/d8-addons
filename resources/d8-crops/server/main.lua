@@ -98,6 +98,15 @@ AddEventHandler('playerDropped', function(player)
     end
 end)
 
+-- Labels are per player and only cleared when the player looks away; after a stop
+-- nobody would clear them any more.
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    for src in pairs(playerWorldLabels) do
+        clearPlayerLabel(src)
+    end
+end)
+
 exports('GetCropInfo', function(x, y, z)
     return safeGetCropInfo(x, y, z)
 end)

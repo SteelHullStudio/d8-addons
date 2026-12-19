@@ -141,6 +141,8 @@ local function saveState()
             slideOffset = t.slideOffset,
             volume = t.volume,
             by = t.by,
+            -- Kept so a restart continues the programme instead of starting it over.
+            elapsed = math.max(0, (GetGameTimer() - t.startedAt) / 1000),
         }
     end
     pcall(SetResourceKvp, KVP_KEY, list)
@@ -470,7 +472,7 @@ AddEventHandler('onResourceStart', function(name)
                 blockName = e.blockName,
                 face = e.face or 'north',
                 channel = e.channel,
-                startedAt = GetGameTimer(),
+                startedAt = GetGameTimer() - math.floor((tonumber(e.elapsed) or 0) * 1000),
                 slideOffset = tonumber(e.slideOffset) or 0,
                 volume = D8Tv.Clamp(e.volume, 0, 1),
                 width = w,
@@ -479,6 +481,11 @@ AddEventHandler('onResourceStart', function(name)
             }
         end
     end
+end)
+
+-- The saved list is only written on changes; refresh it so the elapsed time is current.
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then saveState() end
 end)
 
 AddEventHandler('playerSpawned', function(player, how)

@@ -152,6 +152,14 @@ local function closePanel(notifyServer)
     end
 end
 
+-- A restart while the tuner is open must not leave the cursor stuck on screen.
+AddEventHandler('onClientResourceStop', function(name)
+    if name == GetCurrentResourceName() and panel then
+        panel = nil
+        SetNuiFocus(false, false)
+    end
+end)
+
 local function openPanel(data)
     panel = { key = data.key, mode = data.mode }
     SetNuiFocus(true, true)

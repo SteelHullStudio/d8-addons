@@ -61,6 +61,14 @@ local function setDrawer(open)
     })
 end
 
+-- A restart while the settings drawer is open must not leave the cursor stuck on screen.
+AddEventHandler('onClientResourceStop', function(name)
+    if name == GetCurrentResourceName() and settingsOpen then
+        settingsOpen = false
+        SetNuiFocus(false, false)
+    end
+end)
+
 RegisterNUICallback('closeDrawer', function(_, cb)
     setDrawer(false)
     cb({ ok = true })

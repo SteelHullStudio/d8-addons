@@ -257,6 +257,14 @@ local function closeRemote(notifyServer)
     if notifyServer then TriggerServerEvent('d8-tv:closed') end
 end
 
+-- A restart while the remote is open must not leave the cursor stuck on screen.
+AddEventHandler('onClientResourceStop', function(name)
+    if name == GetCurrentResourceName() and remote then
+        remote = nil
+        SetNuiFocus(false, false)
+    end
+end)
+
 RegisterNetEvent('d8-tv:openRemote', function(data)
     if type(data) ~= 'table' or type(data.key) ~= 'string' then return end
     remote = { key = data.key }

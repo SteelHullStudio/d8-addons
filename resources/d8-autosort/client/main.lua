@@ -75,6 +75,14 @@ local function setPanelOpen(open)
     })
 end
 
+-- A restart while the filter panel is open must not leave the cursor stuck on screen.
+AddEventHandler('onClientResourceStop', function(name)
+    if name == GetCurrentResourceName() and panelOpen then
+        panelOpen = false
+        SetNuiFocus(false, false)
+    end
+end)
+
 RegisterNetEvent('d8-autosort:sortSummary', function(data)
     if type(data) ~= 'table' then return end
     SendNUIMessage({

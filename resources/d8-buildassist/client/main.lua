@@ -221,6 +221,14 @@ local function closePanel()
     sendState()
 end
 
+-- A restart while the panel is open must not leave the cursor stuck on screen.
+AddEventHandler('onClientResourceStop', function(name)
+    if name == GetCurrentResourceName() and st.panelOpen then
+        st.panelOpen = false
+        SetNuiFocus(false, false)
+    end
+end)
+
 local function togglePanel()
     if st.panelOpen then closePanel() else openPanel() end
 end
