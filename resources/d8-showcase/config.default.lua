@@ -571,8 +571,8 @@ Config = {
         limits = { minBet = 10, maxBet = 5000, maxBuyChips = 250000, maxCashoutChips = 250000 },
         games = {
             blackjack = { phase = 'player', minBet = 25, maxBet = 5000, message = 'Hit or stand?',
-                hands = { { cards = { { r = 'A', s = 'S' }, { r = 'K', s = 'H' } }, bet = 250, total = 21 } },
-                dealer = { cards = { { r = '9', s = 'D' }, { hidden = true } } } },
+                hands = { { cards = { { r = '10', s = 'H' }, { r = '7', s = 'S' } }, bet = 250, total = 17 } },
+                dealer = { { r = '9', s = 'D' }, { hidden = true } }, dealerTotal = 9 },
             roulette = { minBet = 10, maxBet = 2500, maxTotalBet = 10000, history = { { number = 17, color = 'black' }, { number = 32, color = 'red' }, { number = 0, color = 'green' } } },
             slots = { jackpot = 250000, minBet = 10, maxBet = 1000, jackpotFullMinBet = 50, freeSpins = 0, freeSpinBet = 0 },
             poker = {}, craps = {}, vault = {},
