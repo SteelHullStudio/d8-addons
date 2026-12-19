@@ -1,0 +1,322 @@
+-- d8-radio client controller: turns server radio state into local 3D audio
+-- streams, drives the tuner panel and runs the personal walkman.
+
+local streams = {}        -- key -> { state, receivedAt, url, id }
+local panel = nil         -- { key, mode } while the tuner is open
+local walkman = { on = false, station = nil, volume = nil }
+local audioWarned = false
+local WALKMAN_ID = 'd8radio_walkman'
+
+local function localNotify(text, kind)
+    local fn = rawget(_G, 'Notify')
+    if type(fn) == 'function' then
+        fn(text, { type = kind or 'info', seconds = 3 })
+    end
+end
+
+-- Feature check for the audio stream natives (Day8Core 0.7.159).
+local function audioAvailable()
+    if rawget(_G, 'CreateAudioStream') then return true end
+    if not audioWarned then
+        audioWarned = true
+        print('[d8-radio] Radio playback needs Day8Core 0.7.159 or newer (CreateAudioStream is missing). Playback is disabled on this client.')
+    end
+    return false
+end
+
+local function streamId(key)
+    return 'd8radio_' .. tostring(key):gsub('[^%w_%-]', '_')
+end
+
+local function destroyStream(key)
+    local s = streams[key]
+    if s and s.id and rawget(_G, 'DestroyAudioStream') then
+        pcall(DestroyAudioStream, s.id)
+    end
+    streams[key] = nil
+end
+
+local function createStream(id, station, opts)
+    local ok, created, reason = pcall(CreateAudioStream, id, opts)
+    if not ok then
+        print(('[d8-radio] Could not start %s: %s'):format(station.name or station.id, tostring(created)))
+        return false
+    end
+    if created == false then
+        print(('[d8-radio] Could not start %s: %s'):format(station.name or station.id, tostring(reason)))
+        return false
+    end
+    return true
+end
+
+-- Apply a radio state from the server (nil = stop and forget it).
+local function applyState(key, state)
+    if type(state) ~= 'table' then
+        destroyStream(key)
+        return
+    end
+    if not audioAvailable() then
+        streams[key] = { state = state, receivedAt = GetGameTimer() }
+        return
+    end
+
+    local station = D8Radio.FindStation(state.station)
+    if not station then
+        destroyStream(key)
+        return
+    end
+
+    local existing = streams[key]
+    local id = streamId(key)
+    if existing and existing.id and existing.url == station.url then
+        -- Same station: only the volume can have changed.
+        existing.state = state
+        existing.receivedAt = GetGameTimer()
+        pcall(SetAudioStreamVolume, id, D8Radio.Clamp(state.volume, 0, 1))
+        return
+    end
+
+    destroyStream(key)
+    local opts = {
+        url = station.url,
+        volume = D8Radio.Clamp(state.volume, 0, 1),
+        range = tonumber(state.range) or 24,
+        loop = station.loop == true,
+    }
+    if state.kind == 'vehicle' and state.entity then
+        opts.entity = state.entity
+    else
+        opts.pos = state.pos
+    end
+    -- Live internet streams are already in sync; files start at the shared time.
+    if station.live == false then
+        opts.startAt = math.max(0, tonumber(state.elapsed) or 0)
+    end
+
+    if createStream(id, station, opts) then
+        streams[key] = { state = state, receivedAt = GetGameTimer(), url = station.url, id = id }
+    else
+        streams[key] = { state = state, receivedAt = GetGameTimer() }
+    end
+end
+
+RegisterNetEvent('d8-radio:state', function(key, state)
+    if type(key) ~= 'string' then return end
+    applyState(key, state)
+end)
+
+-- =============================================================================
+-- Walkman (personal, local only)
+-- =============================================================================
+local function walkmanCfg()
+    return (Config and Config.Walkman) or {}
+end
+
+local function stopWalkman()
+    walkman.on = false
+    if rawget(_G, 'DestroyAudioStream') then pcall(DestroyAudioStream, WALKMAN_ID) end
+end
+
+local function startWalkman()
+    if not audioAvailable() then return false end
+    local station = D8Radio.FindStation(walkman.station) or D8Radio.GetStations()[1]
+    if not station then return false end
+    walkman.station = station.id
+    pcall(DestroyAudioStream, WALKMAN_ID)
+    local ok = createStream(WALKMAN_ID, station, {
+        url = station.url,
+        entity = PlayerPedId(),
+        volume = D8Radio.Clamp(walkman.volume, 0, 1),
+        range = tonumber(walkmanCfg().Range) or 4,
+        loop = station.loop == true,
+    })
+    walkman.on = ok
+    return ok
+end
+
+local function walkmanPanelState()
+    return { on = walkman.on, station = walkman.station, volume = walkman.volume }
+end
+
+-- =============================================================================
+-- Tuner panel
+-- =============================================================================
+local function closePanel(notifyServer)
+    if not panel then return end
+    local wasServer = panel.mode ~= 'walkman'
+    panel = nil
+    SetNuiFocus(false, false)
+    SendNUIMessage({ type = 'close' })
+    if notifyServer and wasServer then
+        TriggerServerEvent('d8-radio:closed')
+    end
+end
+
+local function openPanel(data)
+    panel = { key = data.key, mode = data.mode }
+    SetNuiFocus(true, true)
+    SendNUIMessage({
+        type = 'open',
+        key = data.key,
+        mode = data.mode,
+        title = data.title,
+        state = data.state,
+        stations = data.stations,
+        maxVolume = data.maxVolume or 1.0,
+        audioSupported = audioAvailable(),
+    })
+end
+
+RegisterNetEvent('d8-radio:openPanel', function(data)
+    if type(data) ~= 'table' or type(data.key) ~= 'string' then return end
+    openPanel(data)
+end)
+
+RegisterNetEvent('d8-radio:panelState', function(key, state)
+    if panel and panel.key == key then
+        SendNUIMessage({ type = 'state', key = key, state = state })
+    end
+end)
+
+RegisterNetEvent('d8-radio:closePanel', function()
+    closePanel(false)
+end)
+
+RegisterNUICallback('control', function(data, cb)
+    cb({ ok = true })
+    if not panel or type(data) ~= 'table' then return end
+
+    local action = {}
+    if data.power ~= nil then action.power = data.power == true end
+    if type(data.station) == 'string' then action.station = data.station end
+    if data.volume ~= nil then action.volume = D8Radio.Clamp(data.volume, 0, 1) end
+
+    if panel.mode == 'walkman' then
+        if action.volume ~= nil then
+            walkman.volume = action.volume
+            if walkman.on then pcall(SetAudioStreamVolume, WALKMAN_ID, walkman.volume) end
+        end
+        if action.station then
+            walkman.station = action.station
+            if walkman.on or action.power ~= false then startWalkman() end
+        elseif action.power == true then
+            startWalkman()
+        elseif action.power == false then
+            stopWalkman()
+        end
+        SendNUIMessage({ type = 'state', key = panel.key, state = walkmanPanelState() })
+        return
+    end
+
+    TriggerServerEvent('d8-radio:control', panel.key, action)
+end)
+
+RegisterNUICallback('close', function(_, cb)
+    cb({ ok = true })
+    closePanel(true)
+end)
+
+-- Report playback state of the stream behind the open panel (buffering / errors).
+CreateThread(function()
+    while true do
+        Wait(1000)
+        if panel and rawget(_G, 'GetAudioStreamState') then
+            local id = panel.mode == 'walkman' and WALKMAN_ID or streamId(panel.key)
+            local active = panel.mode == 'walkman' and walkman.on or (streams[panel.key] and streams[panel.key].id)
+            if active then
+                local ok, st = pcall(GetAudioStreamState, id)
+                if ok and type(st) == 'table' then
+                    SendNUIMessage({
+                        type = 'status',
+                        playing = st.playing == true,
+                        error = st.error,
+                        time = st.time,
+                    })
+                end
+            else
+                SendNUIMessage({ type = 'status', idle = true })
+            end
+        end
+    end
+end)
+
+-- =============================================================================
+-- Commands and key mapping
+-- =============================================================================
+local function useRadio()
+    if panel then return end
+    if not audioAvailable() then
+        localNotify('Radio playback needs Day8Core 0.7.159 or newer.', 'error')
+    end
+    local aimFn = rawget(_G, 'GetAimTarget')
+    if type(aimFn) == 'function' then
+        local hit = aimFn((Config and Config.AimDistance) or 4.0)
+        if hit and hit.kind == 'block' and D8Radio.IsRadioBlock(hit.name or hit.block) then
+            local bp = hit.blockPos or hit.pos
+            if bp then
+                TriggerServerEvent('d8-radio:requestOpen', bp.x, bp.y, bp.z)
+                return
+            end
+        end
+    end
+    -- Not looking at a radio: try the radio of the vehicle we sit in.
+    TriggerServerEvent('d8-radio:requestCarOpen')
+end
+
+RegisterCommand('radio', function()
+    useRadio()
+end, false)
+
+RegisterCommand('carradio', function()
+    if panel then return end
+    TriggerServerEvent('d8-radio:requestCarOpen')
+end, false)
+
+RegisterCommand('+d8_radio', function()
+    useRadio()
+end, false)
+
+RegisterKeyMapping('+d8_radio', 'Open radio tuner (aimed radio or car radio)', 'keyboard', (Config and Config.DefaultKey) or 'U')
+
+if walkmanCfg().Enabled ~= false then
+    RegisterCommand(walkmanCfg().Command or 'walkman', function()
+        if panel then
+            closePanel(true)
+            return
+        end
+        if not audioAvailable() then
+            localNotify('The walkman needs Day8Core 0.7.159 or newer.', 'error')
+        end
+        walkman.volume = walkman.volume or D8Radio.Clamp((Config and Config.DefaultVolume) or 0.6, 0, 1)
+        openPanel({
+            key = 'walkman',
+            mode = 'walkman',
+            title = 'Walkman',
+            state = walkmanPanelState(),
+            stations = D8Radio.StationMenu(),
+            maxVolume = D8Radio.Clamp((Config and Config.MaxVolume) or 1.0, 0.05, 1.0),
+        })
+    end, false)
+end
+
+-- Shows the name of the aimed block so owners can extend RadioBlockKeywords.
+RegisterCommand('radioblock', function()
+    local aimFn = rawget(_G, 'GetAimTarget')
+    if type(aimFn) ~= 'function' then return end
+    local hit = aimFn(8.0)
+    if hit and hit.kind == 'block' then
+        local name = hit.name or hit.block or '?'
+        local isRadio = D8Radio.IsRadioBlock(name)
+        localNotify(('%s (%s)'):format(name, isRadio and 'radio' or 'not a radio'), 'info')
+        print('[d8-radio] Aimed block: ' .. tostring(name))
+    else
+        localNotify('Look at a block.', 'info')
+    end
+end, false)
+
+-- Ask the server for the radios around us (also after a resource restart).
+CreateThread(function()
+    Wait(1500)
+    audioAvailable()
+    TriggerServerEvent('d8-radio:hello')
+end)

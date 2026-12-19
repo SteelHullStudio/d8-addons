@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-radio</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="radio-root" class="overlay hidden">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="head-left">
+                    <span id="title" class="title">RADIO</span>
+                    <span id="subtitle" class="subtitle">Boombox</span>
+                </div>
+                <button id="btn-close" class="icon-btn">ESC</button>
+            </div>
+
+            <div id="notice" class="notice hidden">Playback needs Day8Core 0.7.159 or newer. Others nearby may still hear this radio.</div>
+
+            <div class="power-row">
+                <button id="btn-power" class="power-btn">OFF</button>
+                <div class="now">
+                    <span class="label">NOW PLAYING</span>
+                    <span id="now-name" class="now-name">Nothing</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">STATIONS</label>
+                <div id="station-list" class="station-list"></div>
+            </div>
+
+            <div class="section">
+                <div class="row-between">
+                    <label class="label" for="volume">VOLUME</label>
+                    <span id="volume-val" class="mono">60%</span>
+                </div>
+                <input id="volume" type="range" min="0" max="100" value="60" />
+            </div>
+
+            <div class="status-row">
+                <span id="status-dot" class="status-dot"></span>
+                <span id="status-text" class="status">Off</span>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
