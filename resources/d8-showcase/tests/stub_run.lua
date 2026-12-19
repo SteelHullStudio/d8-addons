@@ -1,0 +1,291 @@
+-- Runs d8-showcase's client and server scripts against stub natives with a simulated clock.
+-- usage: luajit tests/stub_run.lua <path to resources/d8-showcase>   (LuaJIT or Lua 5.1: uses setfenv)
+local dir = arg[1]
+local failures, passes = 0, 0
+local function check(ok, what)
+    if ok then passes = passes + 1; print('PASS ' .. what) else failures = failures + 1; print('FAIL ' .. what) end
+end
+
+local function deepcopy(v) if type(v) ~= 'table' then return v end local o = {} for k, x in pairs(v) do o[deepcopy(k)] = deepcopy(x) end return o end
+
+local function newWorld(opts)
+    opts = opts or {}
+    local W = { now = 0, threads = {}, log = {}, clientLog = {}, serverLog = {}, events = {}, shots = {}, camera = nil, cameraCalls = 0, clears = 0,
+        time = { day = 5, hour = 9, minute = 15 }, weatherSet = 0, weatherCleared = 0, blocks = {}, vehicles = {}, nextVeh = 100,
+        safe = nil, pos = { x = 10, y = 61, z = 20 }, teleports = {}, given = {}, taken = {}, commands = {}, exportsCalled = {},
+        nuiFocused = false, dropOps = opts.dropOps or {}, failShots = opts.failShots or {}, present = opts.present, allowed = opts.allowed ~= false,
+        manifest = nil, clientHandlers = {}, serverHandlers = {}, serverCommands = {}, clientCommands = {}, triggered = {} }
+
+    local function spawn(fn, delay, ...)
+        local args = { ... }
+        local co = coroutine.create(function() fn(unpack(args)) end)
+        W.threads[#W.threads + 1] = { co = co, wake = W.now + (delay or 0) }
+    end
+    W.spawn = spawn
+    local function later(ms, fn) spawn(fn, ms) end
+
+    -- ---------------- client env ----------------
+    local C = setmetatable({}, { __index = _G })
+    C.Config = deepcopy(opts.config)
+    C.json = { encode = function(t) return '{json}' end }
+    C.GetCurrentResourceName = function() return 'd8-showcase' end
+    C.GetGameTimer = function() return W.now end
+    C.Wait = function(ms) coroutine.yield(ms or 0) end
+    C.CreateThread = function(fn) spawn(fn, 0) end
+    C.print = function(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring(select(i, ...)) end W.clientLog[#W.clientLog + 1] = table.concat(t, ' ') end
+    C.RegisterNetEvent = function(name, fn) W.clientHandlers[name] = W.clientHandlers[name] or {}; table.insert(W.clientHandlers[name], fn) end
+    C.AddEventHandler = C.RegisterNetEvent
+    C.TriggerEvent = function(name, ...) W.triggered[#W.triggered + 1] = { name = name, args = { ... } } end
+    C.TriggerServerEvent = function(name, ...)
+        local args = { ... }
+        if name == 'd8-showcase:op' and W.dropOps[args[2]] then return end
+        later(30, function()
+            for _, fn in ipairs(W.serverHandlers[name] or {}) do W.S.source = 1; fn(unpack(args)) end
+        end)
+    end
+    C.RegisterCommand = function(name, fn) W.clientCommands[name] = fn end
+    C.RegisterKeyMapping = function() end
+    C.ExecuteCommand = function(c) W.commands[#W.commands + 1] = c end
+    C.exports = setmetatable({}, { __index = function(_, res)
+        local proxy = {}
+        return setmetatable(proxy, { __index = function(_, fn) return function(self, ...) W.exportsCalled[#W.exportsCalled + 1] = res .. ':' .. fn end end })
+    end })
+    C.SetCinematicCamera = function(o) W.camera = o; W.cameraCalls = W.cameraCalls + 1; return true end
+    C.ClearCinematicCamera = function() if W.camera then W.camera = nil; W.clears = W.clears + 1; return true end return false end
+    local pendingShot = nil
+    C.TakeScreenshot = function(name, o)
+        if pendingShot then return nil, 'busy' end
+        local path = '/shots/d8-showcase/' .. name .. '.png'
+        W.shots[#W.shots + 1] = { name = name, opts = o, at = W.now }
+        pendingShot = path
+        W.status = W.status or {}
+        W.status[path] = 'pending'
+        later(120, function() W.status[path] = W.failShots[name] and 'failed' or 'saved'; pendingShot = nil end)
+        return path
+    end
+    C.GetScreenshotStatus = function(p) local s = W.status and W.status[p] if s == 'failed' then return s, 'disk full' end return s end
+    C.IsScreenshotPending = function() return pendingShot ~= nil end
+    C.SaveScreenshotManifest = function(t) W.manifest = t; return '/shots/d8-showcase/manifest.json' end
+    C.AddLocalItem = function(i, n) W.given[#W.given + 1] = i; return true end
+    C.TakeLocalItem = function(i, n) W.taken[#W.taken + 1] = i; return true end
+    C.IsNuiFocused = function() return W.nuiFocused end
+    C.SetNuiFocus = function(f) W.nuiFocused = f end
+    C.PlayerPedId = function() return 1 end
+    C.GetEntityCoords = function() return { x = W.pos.x, y = W.pos.y, z = W.pos.z } end
+    C.GetEntityHeading = function() return 90 end
+    C._G = C
+    W.C = C
+
+    -- ---------------- server env ----------------
+    local S = setmetatable({}, { __index = _G })
+    S.Config = deepcopy(opts.config)
+    S.GetCurrentResourceName = C.GetCurrentResourceName
+    S.GetGameTimer = C.GetGameTimer
+    S.print = function(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring(select(i, ...)) end W.serverLog[#W.serverLog + 1] = table.concat(t, ' ') end
+    S.RegisterNetEvent = function(name, fn) W.serverHandlers[name] = W.serverHandlers[name] or {}; table.insert(W.serverHandlers[name], fn) end
+    S.AddEventHandler = S.RegisterNetEvent
+    S.TriggerClientEvent = function(name, src, ...)
+        local args = { ... }
+        later(30, function() for _, fn in ipairs(W.clientHandlers[name] or {}) do fn(unpack(args)) end end)
+    end
+    S.RegisterCommand = function(name, fn) W.serverCommands[name] = fn end
+    S.GetPlayer = function(src) if src == 1 then return { source = 1, name = 'Admin', isAdmin = false, position = { x = W.pos.x, y = W.pos.y, z = W.pos.z }, entityId = 171 } end end
+    S.GetPlayers = function() return { 1 } end
+    S.GetPlayerName = function(src) return src == 1 and 'Admin' or nil end
+    S.IsPlayerAceAllowed = function(src, ace) return W.allowed and ace == 'd8showcase.run' end
+    S.SendChatMessage = function(src, m) W.serverLog[#W.serverLog + 1] = 'chat: ' .. m end
+    S.LoadResourceFile = function(res, path) if W.present == nil or W.present[res] then return 'name' end return nil end
+    S.SetPlayerPosition = function(src, p, h) W.teleports[#W.teleports + 1] = p; W.pos = { x = p.x, y = p.y, z = p.z }; return true end
+    S.GetWorldTime = function() return W.time.day, W.time.hour, W.time.minute end
+    S.SetWorldTimeOfDay = function(h, m, d) W.time = { day = d or W.time.day, hour = h, minute = m or 0 }; return true end
+    S.SetBiomeWeather = function() W.weatherSet = W.weatherSet + 1; return true end
+    S.ClearBiomeWeather = function() W.weatherCleared = W.weatherCleared + 1; return true end
+    S.GetTerrainHeight = function() return 60.2 end
+    S.GetBlock = function(x, y, z) local k = x .. ',' .. y .. ',' .. z if W.blocks[k] then return { name = W.blocks[k] } end return { name = y < 61 and 'terrGrass' or 'air' } end
+    S.SetBlock = function(x, y, z, name) local k = x .. ',' .. y .. ',' .. z if name == 'air' then W.blocks[k] = nil else W.blocks[k] = name end return true end
+    S.SpawnVehicle = function(item) W.nextVeh = W.nextVeh + 1; W.vehicles[W.nextVeh] = item; return W.nextVeh end
+    S.DeleteVehicle = function(id) W.vehicles[id] = nil; return true end
+    S.SetPlayerSafe = function(src, on) W.safe = on; return true end
+    S._G = S
+    W.S = S
+
+    local function load(path, env)
+        local f = assert(loadfile(path))
+        setfenv(f, env)
+        f()
+    end
+    load(dir .. '/client/main.lua', C)
+    load(dir .. '/server/main.lua', S)
+
+    function W.step(untilMs)
+        while true do
+            local best, bi = nil, nil
+            for i, t in ipairs(W.threads) do if not best or t.wake < best.wake then best, bi = t, i end end
+            if not best or best.wake > untilMs then W.now = untilMs return end
+            table.remove(W.threads, bi)
+            if best.wake > W.now then W.now = best.wake end
+            local ok, ms = coroutine.resume(best.co)
+            if not ok then error('thread failed: ' .. tostring(ms)) end
+            if coroutine.status(best.co) ~= 'dead' then W.threads[#W.threads + 1] = { co = best.co, wake = W.now + math.max(1, ms or 0) } end
+        end
+    end
+    function W.chat(cmd, ...) W.clientCommands[cmd](0, { ... }) end
+    function W.has(list, pat) for _, l in ipairs(list) do if l:find(pat, 1, true) then return true end end return false end
+    return W
+end
+
+-- config with the shipped defaults
+local env = {}
+local cf = assert(loadfile(dir .. '/config.default.lua'))
+setfenv(cf, env); cf()
+local config = env.Config
+
+local totalShots, totalScenes = 0, 0
+for _, id in ipairs(config.Order) do totalScenes = totalScenes + 1; totalShots = totalShots + #(config.Scenes[id].shots or {}) end
+check(totalScenes == #config.Order, 'every scene in Order exists')
+for id, sc in pairs(config.Scenes) do
+    local inOrder = false
+    for _, o in ipairs(config.Order) do if o == id then inOrder = true end end
+    check(inOrder and sc.family and sc.title and sc.caption and #(sc.shots or {}) > 0, 'scene ' .. id .. ' is in Order and has family, title, caption and shots')
+end
+
+-- 1. a full run: order, shots, manifest, everything put back
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'all')
+    W.step(3600 * 1000)
+    local order, names = {}, {}
+    for _, l in ipairs(W.clientLog) do local id = l:match('^%[d8%-showcase%] scene ([%w%-_]+):') if id then order[#order + 1] = id end end
+    check(table.concat(order, ',') == table.concat(config.Order, ','), 'full run: scenes run in Order (' .. #order .. ' of ' .. #config.Order .. ')')
+    check(#W.shots == totalShots, ('full run: every shot taken (%d of %d)'):format(#W.shots, totalShots))
+    check(W.manifest and #W.manifest.shots == totalShots, 'full run: the manifest lists every shot')
+    local okNames = true
+    for _, s in ipairs(W.shots) do
+        if not (s.name:match('^d8%-') or s.name:match('^orp%-') or s.name:match('^feel%-')) or s.name:match('^orp%-orp') or s.name:match('^feel%-feel') then okNames = false print('  bad name ' .. s.name) end
+        if s.opts.aspect ~= '16:9' or s.opts.superSize ~= 'auto' or not s.opts.hidePlayerHands then okNames = false end
+    end
+    check(okNames, 'full run: files are <family>-<resource>-<shot>, 16:9, superSize auto, no hands')
+    local m = W.manifest.shots[1]
+    check(m.family == 'd8' and m.resource == 'world' and m.file == 'd8-world-golden.png' and m.caption ~= '' and m.title ~= '', 'full run: manifest entries carry family, resource, title, caption and file')
+    local first = W.shots[1]
+    check(first.opts.hideHud == true and W.shots[2].opts.hideCrosshair == true and not W.shots[2].opts.hideHud, 'full run: clean shots hide the HUD, full shots keep it')
+    local casino
+    for _, s in ipairs(W.shots) do if s.name == 'orp-casino-lobby' then casino = s end end
+    check(casino and casino.opts.keepPage == 'orp-casino', 'full run: ui shots keep the scene resource page')
+    local blocksLeft = 0
+    for _ in pairs(W.blocks) do blocksLeft = blocksLeft + 1 end
+    local vehLeft = 0
+    for _ in pairs(W.vehicles) do vehLeft = vehLeft + 1 end
+    check(blocksLeft == 0 and vehLeft == 0, 'full run: placed blocks and vehicles are gone again (' .. blocksLeft .. ' blocks, ' .. vehLeft .. ' vehicles)')
+    check(W.time.hour == 9 and W.time.minute == 15 and W.time.day == 5, 'full run: the clock is back')
+    check(W.weatherSet > 0 and W.weatherCleared >= 1, 'full run: the weather was set and cleared')
+    check(W.safe == false and W.pos.x == 10 and W.pos.z == 20, 'full run: the player is safe no more and back where they started')
+    check(W.camera == nil and W.clears >= 1, 'full run: the camera is back on the player')
+    check(#W.given > 0 and #W.taken == #W.given, 'full run: given demo items are taken back')
+    local opened = false
+    for _, t in ipairs(W.triggered) do if t.name == 'orp-casino:open' and t.args[1].tab == 'lobby' and t.args[1].games.blackjack then opened = true end end
+    check(opened, 'full run: the casino opens with demo data')
+    local tv
+    for _, t in ipairs(W.triggered) do if t.name == 'd8-tv:state' and t.args[2] then tv = t.args[2] end end
+    check(tv and type(tv.block.x) == 'number' and tv.block.x == math.floor(config.Places.stage.x), 'full run: the TV screen gets the world position of the placed TV block')
+    local ident
+    for _, t in ipairs(W.triggered) do if t.name == 'orp-identity:open' then ident = t.args[1] end end
+    check(ident and type(ident.slots[1].lastPlayed) == 'number' and ident.slots[1].lastPlayedAgo == nil, 'full run: xAgo demo fields become times')
+end
+
+-- 2. a server step that never answers: the scene is skipped after the step timeout, the run goes on
+do
+    local cfg2 = deepcopy(config)
+    cfg2.Order = { 'feel-generators', 'd8-radio' }
+    local W = newWorld({ config = cfg2, dropOps = { place = true } })
+    W.chat('showcase', 'all')
+    W.step(600 * 1000)
+    check(W.has(W.clientLog, 'scene feel-generators skipped: place: no answer from the server in time'), 'timeout: a step without an answer skips the scene')
+    check(W.has(W.clientLog, 'scene d8-radio done (2 shot(s))'), 'timeout: the next scene still runs')
+    local closed = false
+    for _, t in ipairs(W.triggered) do if t.name == 'd8-radio:closePanel' then closed = true end end
+    check(closed and W.manifest and #W.manifest.shots == 2, 'timeout: cleanup runs and the manifest has the shots that worked')
+end
+
+-- 3. a scene that runs past its time is cut off
+do
+    local cfg3 = deepcopy(config)
+    cfg3.Order = { 'd8-radio', 'd8-doors' }
+    cfg3.SceneTimeout = 10
+    cfg3.Scenes['d8-radio'].setup[#cfg3.Scenes['d8-radio'].setup + 1] = { wait = 60 }
+    local W = newWorld({ config = cfg3 })
+    W.chat('showcase', 'all')
+    W.step(600 * 1000)
+    check(W.has(W.clientLog, 'scene d8-radio skipped: the scene took longer than 10 s'), 'scene timeout: a scene that hangs is skipped')
+    check(W.has(W.clientLog, 'scene d8-doors done'), 'scene timeout: the run goes on')
+end
+
+-- 4. /showcase stop in the middle: camera, world and time back at once, no more shots
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'all')
+    W.step(12 * 1000)
+    local shotsBefore = #W.shots
+    check(W.camera ~= nil, 'stop: a camera is on in the first scene')
+    W.chat('showcase', 'stop')
+    check(W.camera == nil, 'stop: the camera goes back at once')
+    W.step(600 * 1000)
+    check(#W.shots == shotsBefore, 'stop: no shot after the stop')
+    check(W.time.hour == 9 and W.time.minute == 15 and W.safe == false and W.weatherCleared >= 1 and W.pos.x == 10, 'stop: time, weather, safety and position back')
+    local vehLeft = 0
+    for _ in pairs(W.vehicles) do vehLeft = vehLeft + 1 end
+    check(vehLeft == 0, 'stop: the parked vehicle is gone')
+    check(W.has(W.clientLog, 'run ended (stopped)'), 'stop: the run says it was stopped')
+end
+
+-- 5. the server resource stops during a run: the world is put back
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'all')
+    W.step(40 * 1000)
+    for _, fn in ipairs(W.serverHandlers['onResourceStop'] or {}) do fn('d8-showcase') end
+    check(W.time.hour == 9 and W.safe == false and W.pos.x == 10, 'resource stop: time, safety and position back')
+    local vehLeft = 0
+    for _ in pairs(W.vehicles) do vehLeft = vehLeft + 1 end
+    check(vehLeft == 0, 'resource stop: placed things are removed')
+end
+
+-- 6. a failed screenshot is logged and the scene goes on
+do
+    local cfg6 = deepcopy(config)
+    cfg6.Order = { 'd8-radio' }
+    local W = newWorld({ config = cfg6, failShots = { ['d8-radio-tuner'] = true } })
+    W.chat('showcase', 'all')
+    W.step(300 * 1000)
+    check(W.has(W.clientLog, 'screenshot d8-radio-tuner: disk full') and W.has(W.clientLog, 'scene d8-radio done (1 shot(s))'), 'failed shot: logged, the next shot of the scene is taken')
+end
+
+-- 7. missing resources are skipped; players without the ace are refused
+do
+    local W = newWorld({ config = config, present = { ['orp-hud'] = true } })
+    W.chat('showcase', 'all')
+    W.step(1800 * 1000)
+    local scenes = 0
+    for _, l in ipairs(W.clientLog) do if l:match('^%[d8%-showcase%] scene [%w%-_]+:') then scenes = scenes + 1 end end
+    check(W.has(W.clientLog, 'skipped (resource not on this server)') and scenes == 2, 'missing resources: only scenes whose resources are here run (' .. scenes .. ')')
+    local W2 = newWorld({ config = config, allowed = false })
+    W2.chat('showcase', 'all')
+    W2.step(60 * 1000)
+    check(#W2.shots == 0 and W2.has(W2.serverLog, 'you may not run the showcase'), 'no ace: the run is refused')
+    local W3 = newWorld({ config = config })
+    W3.chat('showcase', 'nope')
+    W3.step(10 * 1000)
+    check(W3.has(W3.clientLog, 'no scene "nope"'), 'unknown scene: refused with a reason')
+end
+
+-- 8. the server console starts a run for a player
+do
+    local cfg8 = deepcopy(config)
+    local W = newWorld({ config = cfg8 })
+    W.serverCommands['showcase'](0, { 'Admin', 'd8-doors' })
+    W.step(300 * 1000)
+    check(W.has(W.clientLog, 'scene d8-doors done (2 shot(s))') and #W.shots == 2, 'console: showcase <player> <scene> runs one scene')
+end
+
+print(('%d passed, %d failed'):format(passes, failures))
+os.exit(failures == 0 and 0 or 1)
