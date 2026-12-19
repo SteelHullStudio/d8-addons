@@ -437,7 +437,7 @@ Config = {
                 { name = 'FeelWireRelayOther_1', at = { -2, 0, 2 }, rotation = 2 },
                 { name = 'FeelWireRelay_ElectricalBoxLarge_1', at = { 0, 0, 2 }, rotation = 2 },
                 { name = 'FeelWireRelay_ElectricalBoxMedium_1', at = { 1, 0, 2 }, rotation = 2 },
-                { name = 'FeelWireRelay_ElectricalBoxSmall_1', at = { 2, 1, 2 }, rotation = 2 },
+                { name = 'FeelWireRelay_ElectricalBoxSmall_1', at = { 2, 0, 2 }, rotation = 2 },
                 { name = 'FeelWireRelay_metalPipeStraight', at = { 3, 0, 2 }, rotation = 1 },
             },
             camera = { pos = { 0, 1.5, -2.5 }, lookAt = { 0.3, 0.8, 2 }, fov = 50, focus = { aperture = 2 } },
