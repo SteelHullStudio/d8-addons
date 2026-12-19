@@ -351,14 +351,15 @@ end
 local function rotationScene(id)
     local name = id:match('^rot:(.+)$')
     if not name then return nil end
-    local gap = cfg('RotationGap', 4)
+    local gap = cfg('RotationGap', 3)
     local blocks = {}
-    for rot = 0, 3 do blocks[#blocks + 1] = { name = name, at = { math.floor((rot - 1.5) * gap), 0, 3 }, rotation = rot } end
+    for rot = 0, 3 do blocks[#blocks + 1] = { name = name, at = { (rot - 2) * gap, 0, 3 }, rotation = rot } end
     return {
         family = 'calibrate', resource = 'rotations', title = name .. ' at rotation 0 1 2 3 (left to right)', caption = '',
-        place = 'studio', time = { 12, 30 }, weather = 'clear', player = { at = { -8, 0, -8 }, heading = 0 },
+        place = 'studio', time = { 12, 30 }, weather = 'clear', wait = 1,
         blocks = blocks,
-        camera = { pos = { 0, 2.4, -2 * gap - 3 }, lookAt = { 0, 0.8, 3 }, fov = 60 },
+        -- level with the blocks, close enough that each copy fills about a quarter of the picture
+        camera = { pos = { -0.5 * gap + 0.5, 1.1, 3 - 2.6 * gap }, lookAt = { -0.5 * gap + 0.5, 0.7, 3 }, fov = 55 },
         shots = { { name = 'rot-' .. name:gsub('[^%w_%-]', '_'), mode = 'clean' } },
     }
 end
