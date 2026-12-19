@@ -49,9 +49,11 @@ Config = {
     },
 
     -- Named places in Navezgane (all pine forest, flat).
-    -- The studio: a concrete floor with a back wall (north) and two side walls, built 40 blocks above the stage
-    -- for the product scenes (place = 'studio') and taken down when the run ends.
-    Studio = { place = 'stage', lift = 40, width = 31, depth = 21, height = 12, floor = 'concreteShapes:cube', wall = 'concreteShapes:cube' },
+    -- The studio for the product scenes (place = 'studio'), 40 blocks above the stage, taken down when the run ends.
+    -- style 'sky' (default): no floor or walls, the products float high above the land with the view behind them;
+    -- style 'box': a concrete floor with three walls. Either way the studio is a zone without block gravity.
+    Studio = { style = 'sky', place = 'stage', lift = 40, width = 31, depth = 21, height = 12, spot = { 0, 0, -18 },
+        floor = 'concreteShapes:cube', wall = 'concreteShapes:cube' },
 
     -- Zombies, animals and loose items this close to a scene are removed before it starts.
     TidyRadius = 45,

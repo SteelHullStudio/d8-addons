@@ -267,6 +267,7 @@ local function sceneBody(r, sc, def)
     sc.ox, sc.oz = tonumber(place.x), tonumber(place.z)
     sc.oy = tonumber(place.y)
     local p = def.player or {}
+    if def.place == 'studio' and r.studio and r.studio.spot then p = { at = r.studio.spot, heading = 0 } end
     local tp = nil
     if sc.ox and sc.oz then
         local at = p.at or { 0, 0, 0 }
@@ -346,8 +347,24 @@ local function sceneCleanup(r, sc, def)
     r.cleaning = false
 end
 
+-- /showcase rotations <family|scene>: one block four times in the studio, rotation 0 1 2 3 from left to right
+local function rotationScene(id)
+    local name = id:match('^rot:(.+)$')
+    if not name then return nil end
+    local gap = cfg('RotationGap', 4)
+    local blocks = {}
+    for rot = 0, 3 do blocks[#blocks + 1] = { name = name, at = { math.floor((rot - 1.5) * gap), 0, 3 }, rotation = rot } end
+    return {
+        family = 'calibrate', resource = 'rotations', title = name .. ' at rotation 0 1 2 3 (left to right)', caption = '',
+        place = 'studio', time = { 12, 30 }, weather = 'clear', player = { at = { -8, 0, -8 }, heading = 0 },
+        blocks = blocks,
+        camera = { pos = { 0, 2.4, -2 * gap - 3 }, lookAt = { 0, 0.8, 3 }, fov = 60 },
+        shots = { { name = 'rot-' .. name:gsub('[^%w_%-]', '_'), mode = 'clean' } },
+    }
+end
+
 local function runScene(r, id)
-    local def = cfg('Scenes', {})[id]
+    local def = cfg('Scenes', {})[id] or rotationScene(id)
     if type(def) ~= 'table' then log('no scene ' .. tostring(id)) return end
     local sc = { id = id, family = def.family, resource = def.resource, title = def.title, caption = def.caption, given = {} }
     r.deadline = nowS() + cfg('SceneTimeout', 120)
@@ -439,12 +456,12 @@ RegisterNetEvent('d8-showcase:refused', function(why) log(tostring(why)) end)
 -- Commands
 -- ---------------------------------------------------------------------------------------------------------------
 RegisterCommand('showcase', function(_, args)
-    local what = args and args[1] or 'all'
+    local what = (args and #args > 0) and table.concat(args, ' ') or 'all'
     if what == 'stop' then
         if not stopRun('stopped') then log('no run is going on') end
         TriggerServerEvent('d8-showcase:request', 'stop')
     elseif what == 'list' then
-        log('scenes: ' .. table.concat(cfg('Order', {}), ', ') .. '  (or a family: d8, orp, feel)')
+        log('scenes: ' .. table.concat(cfg('Order', {}), ', ') .. '  (or a family: d8, orp, feel; /showcase rotations <family|scene> shows every block at rotation 0-3)')
     elseif what == 'pos' then
         local ped = PlayerPedId()
         local c = GetEntityCoords(ped)

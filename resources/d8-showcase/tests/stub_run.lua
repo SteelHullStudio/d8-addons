@@ -268,6 +268,7 @@ end
 do
     local cfgS = deepcopy(config)
     cfgS.Order = { 'feel-batterybanks' }
+    cfgS.Studio.style = 'box'
     local W = newWorld({ config = cfgS })
     local before = 0
     for _ in pairs(W.blocks) do before = before + 1 end
@@ -291,6 +292,7 @@ end
 do
     local cfgS = deepcopy(config)
     cfgS.Order = { 'feel-batterybanks' }
+    cfgS.Studio.style = 'box'
     local W = newWorld({ config = cfgS })
     local real = W.S.SetBlock
     W.S.SetBlock = function(x, y, z, name, o) if y >= 100 and name ~= 'air' then return false, 'the chunk is not loaded' end return real(x, y, z, name, o) end
@@ -299,6 +301,26 @@ do
     local left = 0
     for k, v in pairs(W.blocks) do local y = tonumber(k:match(',(%-?%d+),')) if y and y >= 100 then left = left + 1 end end
     check(W.has(W.clientLog, 'only 0 of 1503 studio blocks could be placed') and left == 0, 'studio: refused blocks stop the scene with the reason, nothing is left')
+end
+
+-- 5e. the sky studio: one block to stand on, the products float in a zone without gravity, all gone afterwards
+do
+    local cfgS = deepcopy(config)
+    cfgS.Order = { 'feel-batterybanks' }
+    local W = newWorld({ config = cfgS })
+    local zones, cleared = {}, {}
+    W.S.SetBlockGravityZone = function(id, z) zones[#zones + 1] = id return true end
+    W.S.ClearBlockGravityZone = function(id) cleared[#cleared + 1] = id return true end
+    local before = 0
+    for _ in pairs(W.blocks) do before = before + 1 end
+    W.chat('showcase', 'feel-batterybanks')
+    W.step(600 * 1000)
+    local built = -1
+    for _, l in ipairs(W.serverLog) do local n = l:match('studio built at .-%((%d+) of %d+ blocks%)') if n then built = tonumber(n) end end
+    local after = 0
+    for _ in pairs(W.blocks) do after = after + 1 end
+    check(built == 1 and zones[1] == 'studio' and cleared[1] == 'studio' and after == before and #W.shots >= 1,
+        'sky studio: one block to stand on, a gravity zone set and cleared, nothing left (' .. built .. ' blocks, ' .. after .. '/' .. before .. ')')
 end
 
 -- 5d. a family runs all its scenes, in order

@@ -235,10 +235,18 @@ function ops.studio(source, s, d)
         if ok and done ~= false then s.studioBlocks[#s.studioBlocks + 1] = { x = x, y = y, z = z, old = old }
         elseif not firstWhy then firstWhy = tostring(ok and (why or done) or done) end
     end
-    for x = x0, x1 do for z = z0, z1 do put(x, o.y - 1, z, floor) end end            -- the floor
-    for x = x0, x1 do for y = o.y, o.y + H - 1 do put(x, y, z1, wall) end end        -- the back wall (north)
-    for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x0, y, z, wall) end end    -- the side wall (west)
-    for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x1, y, z, wall) end end    -- the side wall (east)
+    if (st.style or 'sky') == 'box' then
+        for x = x0, x1 do for z = z0, z1 do put(x, o.y - 1, z, floor) end end            -- the floor
+        for x = x0, x1 do for y = o.y, o.y + H - 1 do put(x, y, z1, wall) end end        -- the back wall (north)
+        for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x0, y, z, wall) end end    -- the side wall (west)
+        for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x1, y, z, wall) end end    -- the side wall (east)
+    else
+        -- the sky studio: nothing but the view; products float in the zone without gravity, and the player stands
+        -- on one block far behind the cameras
+        local sp = st.spot or { 0, 0, -18 }
+        put(o.x + sp[1], o.y + sp[2] - 1, o.z + sp[3], floor)
+        o.spot = sp
+    end
     log(('studio built at %d %d %d (%d of %d blocks)'):format(o.x, o.y, o.z, #s.studioBlocks, wanted))
     if #s.studioBlocks < wanted then
         -- a half studio is no studio: take down what stands and say why
@@ -303,7 +311,20 @@ local function startFor(source, what, by)
     if sessions[source] then finish(source, 'restarted') end
     local scenes = cfg('Scenes', {})
     local list = {}
-    if what == nil or what == '' or what == 'all' then
+    local rotTarget = type(what) == 'string' and what:match('^rotations%s+(.+)$')
+    if rotTarget then
+        -- every block of those scenes four times, at rotation 0, 1, 2 and 3 from left to right, one shot each
+        local seen = {}
+        for _, id in ipairs(cfg('Order', {})) do
+            local sc = scenes[id]
+            if sc and (id == rotTarget or sc.family == rotTarget) and (sc.place == 'studio') then
+                for _, b in ipairs(sc.blocks or {}) do
+                    if b.name and not seen[b.name] then seen[b.name] = true; list[#list + 1] = 'rot:' .. b.name end
+                end
+            end
+        end
+        if #list == 0 then return false, 'no studio scene or family "' .. tostring(rotTarget) .. '" with blocks' end
+    elseif what == nil or what == '' or what == 'all' then
         for _, id in ipairs(cfg('Order', {})) do if scenes[id] then list[#list + 1] = id end end
     elseif scenes[what] then
         list[1] = what
@@ -316,7 +337,7 @@ local function startFor(source, what, by)
     local run = {}
     for _, id in ipairs(list) do
         local ok = true
-        for _, r in ipairs(scenes[id].requires or {}) do
+        for _, r in ipairs((scenes[id] or {}).requires or {}) do
             if have[r] == nil then have[r] = present(r) end
             if not have[r] then ok = false end
         end
