@@ -134,7 +134,7 @@ Config = {
     Effect = 'buff',
 
     -- Buff icon in the game's buff list.
-    BuffIcon = 'ui_game_symbol_pack_mule',
+    BuffIcon = 'ui_game_symbol_fatigued',
 
     -- Tell the player when the tier changes.
     NotifyOnTierChange = true,

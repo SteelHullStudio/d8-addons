@@ -2,7 +2,7 @@
 -- The numbers come from Config.Tiers, so a server owner tunes them in config.lua.
 
 local tiers = (Config and Config.Tiers) or {}
-local icon = (Config and Config.BuffIcon) or 'ui_game_symbol_pack_mule'
+local icon = (Config and Config.BuffIcon) or 'ui_game_symbol_fatigued'
 
 local function n(v, default)
     v = tonumber(v)
