@@ -118,7 +118,9 @@ Config = {
                 { event = 'orp-hud:update', args = { { job = 'Police', grade = 'Sergeant', duty = true, cash = 1240, bank = 48210, black = 0 } } },
                 { event = 'playerStatsChanged', args = { { health = 84, maxHealth = 100, stamina = 61, maxStamina = 100, food = 72, maxFood = 100, water = 58, maxWater = 100, temperature = 71 } } },
             },
-            shots = { { name = 'hud', mode = 'full' } },
+            -- 'hud' shows orp-hud alone (the minimap, weather line and chat are resources of their own); 'hud-full'
+            -- is the screen as a player sees it with everything on
+            shots = { { name = 'hud', mode = 'ui' }, { name = 'hud-full', mode = 'full' } },
         },
 
         ['d8-weight'] = {
