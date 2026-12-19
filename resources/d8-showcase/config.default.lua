@@ -235,7 +235,7 @@ Config = {
             family = 'd8', resource = 'd8-crops', requires = { 'd8-crops' },
             title = 'Crop growth tooltip',
             caption = 'Aim at a crop to see its stage and how long until harvest.',
-            place = 'studio', time = { 9, 0 }, weather = 'clear',
+            place = 'stage', time = { 9, 0 }, weather = 'clear',
             -- the player looks at a corn plant on a farm plot at eye height; the tooltip needs the player's own aim
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             blocks = {
@@ -251,7 +251,7 @@ Config = {
             family = 'd8', resource = 'd8-concrete', requires = { 'd8-concrete' },
             title = 'Curing concrete',
             caption = 'Fresh concrete cures over time; aim at it to see how strong it is yet.',
-            place = 'studio', time = { 11, 0 }, weather = 'clear',
+            place = 'stage', time = { 11, 0 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             -- placed for the player (by = them), so d8-concrete starts curing it
             blocks = { { name = 'concreteShapes:cube', at = { 0, 0, 2 }, asPlayer = true }, { name = 'concreteShapes:cube', at = { 0, 1, 2 }, asPlayer = true } },

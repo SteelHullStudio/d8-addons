@@ -267,7 +267,8 @@ local function sceneBody(r, sc, def)
     sc.ox, sc.oz = tonumber(place.x), tonumber(place.z)
     sc.oy = tonumber(place.y)
     local p = def.player or {}
-    if def.place == 'studio' and r.studio and r.studio.spot then p = { at = r.studio.spot, heading = 0 } end
+    -- with a camera of its own the player stands out of view; a scene that needs the player's aim keeps its spot
+    if def.place == 'studio' and def.camera and r.studio and r.studio.spot then p = { at = r.studio.spot, heading = 0 } end
     local tp = nil
     if sc.ox and sc.oz then
         local at = p.at or { 0, 0, 0 }
