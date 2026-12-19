@@ -173,10 +173,10 @@ local function cameraOpts(sc, cam)
         local a0, a1 = tonumber(o.from) or 200, tonumber(o.to) or 160
         return {
             from = { pos = at(a0), lookAt = t },
-            pos = at(a1), lookAt = t, fov = o.fov, duration = tonumber(o.duration) or 5,
+            pos = at(a1), lookAt = t, fov = o.fov, duration = tonumber(o.duration) or 5, focus = cam.focus or o.focus,
         }
     end
-    local opts = { pos = abs(sc, cam.pos), fov = cam.fov, duration = cam.duration, ease = cam.ease }
+    local opts = { pos = abs(sc, cam.pos), fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus }
     if cam.lookAt then opts.lookAt = abs(sc, cam.lookAt) else opts.rot = cam.rot end
     if type(cam.from) == 'table' then
         opts.from = { pos = abs(sc, cam.from.pos), fov = cam.from.fov }
@@ -359,7 +359,7 @@ local function rotationScene(id)
         place = 'studio', time = { 12, 30 }, weather = 'clear', wait = 1,
         blocks = blocks,
         -- level with the blocks, close enough that each copy fills about a quarter of the picture
-        camera = { pos = { -0.5 * gap + 0.5, 1.1, 3 - 2.6 * gap }, lookAt = { -0.5 * gap + 0.5, 0.7, 3 }, fov = 55 },
+        camera = { pos = { -0.5 * gap + 0.5, 1.1, 3 - 2.6 * gap }, lookAt = { -0.5 * gap + 0.5, 0.7, 3 }, fov = 55, focus = { aperture = 4 } },
         shots = { { name = 'rot-' .. name:gsub('[^%w_%-]', '_'), mode = 'clean' } },
     }
 end
