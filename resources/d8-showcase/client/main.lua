@@ -415,6 +415,17 @@ local function startRun(ids, runId)
             return
         end
     end
+    -- a screen with the cursor (a character screen, a menu) would end up in every picture and get clicks meant for
+    -- nothing: close it first
+    local focused = native('IsNuiFocused')
+    if focused and focused() then
+        local msg = 'close the open screen first (it has the cursor), then start the showcase again'
+        log(msg)
+        local notify = rawget(_G, 'Notify')
+        if notify then pcall(notify, 'Showcase: ' .. msg, { type = 'error', seconds = 6 }) end
+        TriggerServerEvent('d8-showcase:finish', 'a screen was open', runId)
+        return
+    end
     local r = { ids = ids, manifest = {}, beat = nowS(), runId = runId }
     run = r
     CreateThread(function()
