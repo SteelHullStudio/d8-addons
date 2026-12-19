@@ -530,7 +530,7 @@ Config = {
             place = 'studio', time = { 16, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
             blocks = { { name = 'satelliteUnitLarge', at = { -1, 0, 2 }, rotation = 2 }, { name = 'satelliteUnitSmallFloor', at = { 2, 0, 1 }, rotation = 2 } },
-            camera = { pos = { 0.5, 1.3, -0.8 }, lookAt = { 0.3, 1.0, 1.7 }, fov = 50, focus = { aperture = 2 } },
+            camera = { pos = { 0.6, 1.5, -3.6 }, lookAt = { 0.5, 1.0, 1.8 }, fov = 50, focus = { aperture = 2 } },
             shots = { { name = 'dishes', mode = 'clean' } },
         },
 
@@ -540,9 +540,8 @@ Config = {
             caption = 'Speakers with sirens, alarms, bells and horde warnings for your base.',
             place = 'studio', time = { 16, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
-            -- on the back wall (the wall stands at z = 10), facing the camera; no support needed in the studio
-            blocks = { { name = 'FeelSpeaker_siren_1', at = { 0, 2, 9 }, rotation = 2 } },
-            camera = { pos = { 0, 2.0, 5.5 }, lookAt = { 0, 2.4, 9.5 }, fov = 45, focus = { aperture = 2 } },
+                        blocks = { { name = 'FeelSpeaker_siren_1', at = { 0, 1, 3 }, rotation = 2 } },
+            camera = { pos = { 0.6, 1.5, 1.6 }, lookAt = { 0.5, 1.5, 3.5 }, fov = 40, focus = { aperture = 2 } },
             shots = { { name = 'speaker', mode = 'clean' } },
         },
 
