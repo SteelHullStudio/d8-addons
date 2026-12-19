@@ -1,0 +1,106 @@
+/* DAY8 Minimal Dark theme for the d8-weight readout */
+:root {
+    --bg: #130f0c;
+    --panel: #1a1512;
+    --panel-alt: #241e19;
+    --deep: #0d0a08;
+    --border: #2e2620;
+    --text: #f5ebe2;
+    --muted: #a89c90;
+    --faint: #766b60;
+    --accent: #e3561a;
+    --warn: #e3aa1a;
+    --ok: #8fcf3c;
+    --radius: 2px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.weight {
+    position: fixed;
+    width: 168px;
+    background: rgba(26, 21, 18, 0.88);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 10px 6px;
+}
+
+.pos-bottom-right { right: 16px; bottom: 16px; }
+.pos-bottom-left { left: 16px; bottom: 16px; }
+.pos-top-right { right: 16px; top: 16px; }
+.pos-top-left { left: 16px; top: 16px; }
+
+.weight-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.weight-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.weight-value {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.weight-sep {
+    color: var(--faint);
+}
+
+.weight-track {
+    width: 100%;
+    height: 3px;
+    background: var(--deep);
+    overflow: hidden;
+}
+
+.weight-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--ok);
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.weight-tier {
+    margin-top: 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.weight.heavy .weight-fill { background: var(--warn); }
+.weight.heavy .weight-tier { color: var(--warn); }
+.weight.overloaded { border-color: var(--accent); }
+.weight.overloaded .weight-fill { background: var(--accent); }
+.weight.overloaded .weight-tier { color: var(--accent); }
