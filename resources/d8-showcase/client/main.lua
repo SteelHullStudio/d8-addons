@@ -397,11 +397,11 @@ local function endRun(r, why)
     local clear = native('ClearCinematicCamera')
     if clear then pcall(clear) end
     saveManifest(r)
-    TriggerServerEvent('d8-showcase:finish', why or 'done')
+    TriggerServerEvent('d8-showcase:finish', why or 'done', r.runId)
     log(('run ended (%s): %d picture(s)'):format(why or 'done', #r.manifest))
 end
 
-local function startRun(ids)
+local function startRun(ids, runId)
     if run then endRun(run, 'restarted') end
     for _, n in ipairs({ 'TakeScreenshot', 'GetScreenshotStatus', 'IsScreenshotPending', 'SetCinematicCamera', 'ClearCinematicCamera' }) do
         if not native(n) then
@@ -410,13 +410,15 @@ local function startRun(ids)
             return
         end
     end
-    local r = { ids = ids, manifest = {}, beat = nowS() }
+    local r = { ids = ids, manifest = {}, beat = nowS(), runId = runId }
     run = r
     CreateThread(function()
         log(('run of %d scene(s): %s'):format(#ids, table.concat(ids, ', ')))
-        for _, id in ipairs(ids) do
+        local i = 1
+        while i <= #r.ids do   -- scenes can be added while the run goes (another /showcase)
             if r ~= run or r.stopping then break end
-            runScene(r, id)
+            runScene(r, r.ids[i])
+            i = i + 1
         end
         endRun(r, r.stopping and 'stopped' or 'done')
     end)
@@ -443,10 +445,18 @@ CreateThread(function()
     end
 end)
 
-RegisterNetEvent('d8-showcase:begin', function(ids, skipped)
+RegisterNetEvent('d8-showcase:begin', function(ids, skipped, runId)
     if type(ids) ~= 'table' then return end
     if type(skipped) == 'table' and #skipped > 0 then log('skipped (resource not on this server): ' .. table.concat(skipped, ', ')) end
-    startRun(ids)
+    startRun(ids, runId)
+end)
+
+RegisterNetEvent('d8-showcase:more', function(ids, skipped)
+    if type(ids) ~= 'table' then return end
+    if type(skipped) == 'table' and #skipped > 0 then log('skipped (resource not on this server): ' .. table.concat(skipped, ', ')) end
+    if not run then startRun(ids) return end
+    for _, id in ipairs(ids) do run.ids[#run.ids + 1] = id end
+    log(('%d scene(s) added: %s'):format(#ids, table.concat(ids, ', ')))
 end)
 
 RegisterNetEvent('d8-showcase:halt', function() stopRun('stopped') end)

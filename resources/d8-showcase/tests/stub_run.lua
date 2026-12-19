@@ -334,6 +334,23 @@ do
     check(n == want and want > 0, 'family: /showcase feel runs the ' .. want .. ' feel scenes (' .. n .. ')')
 end
 
+-- 5f. a second /showcase while a run goes adds its scenes; the first run's finish never ends the second
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'feel-batterybanks')
+    W.step(3 * 1000)
+    W.chat('showcase', 'feel-beds')
+    W.step(900 * 1000)
+    local ranA, ranB, ends = false, false, 0
+    for _, l in ipairs(W.clientLog) do
+        if l:find('scene feel-batterybanks done', 1, true) then ranA = true end
+        if l:find('scene feel-beds done', 1, true) then ranB = true end
+        if l:find('run ended', 1, true) then ends = ends + 1 end
+    end
+    check(ranA and ranB and ends == 1 and W.has(W.clientLog, '1 scene(s) added: feel-beds'),
+        'queue: /showcase during a run adds its scenes to the same run (' .. tostring(ranA) .. ',' .. tostring(ranB) .. ',' .. ends .. ')')
+end
+
 -- 6. a failed screenshot is logged and the scene goes on
 do
     local cfg6 = deepcopy(config)

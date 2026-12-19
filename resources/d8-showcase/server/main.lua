@@ -307,8 +307,9 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Starting, stopping, requests from the runner
 -- ---------------------------------------------------------------------------------------------------------------
+local nextRunId = 0
+
 local function startFor(source, what, by)
-    if sessions[source] then finish(source, 'restarted') end
     local scenes = cfg('Scenes', {})
     local list = {}
     local rotTarget = type(what) == 'string' and what:match('^rotations%s+(.+)$')
@@ -344,7 +345,14 @@ local function startFor(source, what, by)
         if ok then run[#run + 1] = id else skipped[#skipped + 1] = id end
     end
     if #run == 0 then return false, 'none of these scenes has its resource on this server' end
-    local s = { blocks = {}, vehicles = {}, startedMs = GetGameTimer(), startPos = playerPos(source) }
+    if sessions[source] then
+        -- a run is going on: these scenes come after it, in the same run
+        log(('%s adds %d scene(s) to the run'):format(by or GetPlayerName(source) or tostring(source), #run))
+        TriggerClientEvent('d8-showcase:more', source, run, skipped)
+        return true
+    end
+    nextRunId = nextRunId + 1
+    local s = { blocks = {}, vehicles = {}, startedMs = GetGameTimer(), startPos = playerPos(source), runId = nextRunId }
     sessions[source] = s
     local safe = native('SetPlayerSafe')
     if safe then
@@ -353,7 +361,7 @@ local function startFor(source, what, by)
     end
     log(('%s starts a run of %d scene(s)%s'):format(by or GetPlayerName(source) or tostring(source), #run,
         #skipped > 0 and (' (skipped, resource not here: ' .. table.concat(skipped, ', ') .. ')') or ''))
-    TriggerClientEvent('d8-showcase:begin', source, run, skipped)
+    TriggerClientEvent('d8-showcase:begin', source, run, skipped, s.runId)
     return true
 end
 
@@ -390,7 +398,10 @@ RegisterNetEvent('d8-showcase:op', function(id, op, data)
     TriggerClientEvent('d8-showcase:opDone', source, id, done == true, why, result)
 end)
 
-RegisterNetEvent('d8-showcase:finish', function(why)
+RegisterNetEvent('d8-showcase:finish', function(why, runId)
+    -- a finish from an older run (a game that ends a run late) never ends the current one
+    local s = sessions[source]
+    if s and runId ~= nil and s.runId ~= runId then return end
     finish(source, type(why) == 'string' and why:sub(1, 80) or 'done')
 end)
 
