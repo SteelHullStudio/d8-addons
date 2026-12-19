@@ -276,7 +276,7 @@ do
     local st = cfgS.Studio
     local expect = st.width * st.depth + st.width * st.height + 2 * (st.depth - 1) * st.height
     local built = 0
-    for _, l in ipairs(W.serverLog) do local n = l:match('studio built at .-%((%d+) blocks%)') if n then built = tonumber(n) end end
+    for _, l in ipairs(W.serverLog) do local n = l:match('studio built at .-%((%d+) of %d+ blocks%)') if n then built = tonumber(n) end end
     check(built == expect, 'studio: floor and three walls are built (' .. built .. ' of ' .. expect .. ' blocks)')
     local kinds = {}
     for _, e in ipairs(W.ents) do kinds[#kinds + 1] = e.kind end
@@ -285,6 +285,31 @@ do
     local after = 0
     for _ in pairs(W.blocks) do after = after + 1 end
     check(after == before, 'studio: every studio block is gone after the run (' .. after .. ' left, ' .. before .. ' before)')
+end
+
+-- 5c. the chunks under the studio are not there: the scene stops with the reason and nothing stays behind
+do
+    local cfgS = deepcopy(config)
+    cfgS.Order = { 'feel-batterybanks' }
+    local W = newWorld({ config = cfgS })
+    local real = W.S.SetBlock
+    W.S.SetBlock = function(x, y, z, name, o) if y >= 100 and name ~= 'air' then return false, 'the chunk is not loaded' end return real(x, y, z, name, o) end
+    W.chat('showcase', 'feel-batterybanks')
+    W.step(600 * 1000)
+    local left = 0
+    for k, v in pairs(W.blocks) do local y = tonumber(k:match(',(%-?%d+),')) if y and y >= 100 then left = left + 1 end end
+    check(W.has(W.clientLog, 'only 0 of 1503 studio blocks could be placed') and left == 0, 'studio: refused blocks stop the scene with the reason, nothing is left')
+end
+
+-- 5d. a family runs all its scenes, in order
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'feel')
+    W.step(1500 * 1000)
+    local n, want = 0, 0
+    for _, id in ipairs(config.Order) do if config.Scenes[id].family == 'feel' then want = want + 1 end end
+    for _, l in ipairs(W.clientLog) do if l:match('%[d8%-showcase%] scene feel%-[%w_]+: ') then n = n + 1 end end
+    check(n == want and want > 0, 'family: /showcase feel runs the ' .. want .. ' feel scenes (' .. n .. ')')
 end
 
 -- 6. a failed screenshot is logged and the scene goes on
@@ -312,7 +337,7 @@ do
     local W3 = newWorld({ config = config })
     W3.chat('showcase', 'nope')
     W3.step(10 * 1000)
-    check(W3.has(W3.clientLog, 'no scene "nope"'), 'unknown scene: refused with a reason')
+    check(W3.has(W3.clientLog, 'no scene or family "nope"'), 'unknown scene: refused with a reason')
 end
 
 -- 8. the server console starts a run for a player

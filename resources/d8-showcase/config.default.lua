@@ -73,7 +73,7 @@ Config = {
         'orp-inventory', 'orp-identity', 'orp-casino', 'orp-admin',
         'feel-generators', 'feel-solarpanels', 'feel-batterybanks', 'feel-wirerelays', 'feel-vendingmachines',
         'feel-themed_vending', 'feel-vehicles', 'feel-beds', 'feel-loot_pallets', 'feel-chimneys', 'feel-satellites',
-        'feel-sounds', 'feel-pokemon', 'feel-starterkit', 'feel-better_stacks',
+        'feel-sounds',
     },
 
     Scenes = {
@@ -543,51 +543,6 @@ Config = {
             shots = { { name = 'speaker', mode = 'clean' } },
         },
 
-        ['feel-pokemon'] = {
-            family = 'feel', resource = 'feel-pokemon', requires = { 'feel-pokemon', 'orp-inventory' },
-            title = 'Pokemon cards',
-            caption = '147 collectable cards and booster packs to find in mailboxes, desks and traders.',
-            place = 'backdrop', time = { 15, 0 }, weather = 'clear',
-            player = { at = { 0, 0, 0 }, heading = 270 },
-            camera = { pos = { 0, 1.7, 0 }, lookAt = { -30, 1.4, 3 }, fov = 60 },
-            setup = {
-                { give = 'pokemon-charizard' }, { give = 'pokemon-bulbasaur' }, { give = 'pokemon-eevee' }, { give = 'pokemon-articuno' },
-                { give = 'pokemon-bundle', count = 3 }, { give = 'pokemonBundleTier1', count = 2 },
-                { command = '+orp_inventory' },
-            },
-            shots = { { name = 'cards', mode = 'ui', page = 'orp-inventory' } },
-            cleanup = { { command = '+orp_inventory' } },
-        },
-
-        ['feel-starterkit'] = {
-            family = 'feel', resource = 'feel-starterkit', requires = { 'feel-starterkit', 'orp-inventory' },
-            title = 'Starter classes',
-            caption = 'Start as a hunter, medic, builder or one of twelve more classes, each with its own kit.',
-            place = 'backdrop', time = { 9, 30 }, weather = 'clear',
-            player = { at = { 0, 0, 0 }, heading = 270 },
-            camera = { pos = { 0, 1.7, 0 }, lookAt = { -30, 1.4, 3 }, fov = 60 },
-            setup = {
-                { give = 'FeelChooseCharacter' }, { give = 'FeelCharacterMedic' }, { give = 'FeelCharacterHunter' }, { give = 'FeelCharacterBuilder' },
-                { command = '+orp_inventory' },
-            },
-            shots = { { name = 'classes', mode = 'ui', page = 'orp-inventory' } },
-            cleanup = { { command = '+orp_inventory' } },
-        },
-
-        ['feel-better_stacks'] = {
-            family = 'feel', resource = 'feel-better_stacks', requires = { 'feel-better_stacks', 'orp-inventory' },
-            title = 'Bigger stacks',
-            caption = 'Stacks of tens of thousands: one slot for all your wood, stone and ammo.',
-            place = 'backdrop', time = { 11, 0 }, weather = 'clear',
-            player = { at = { 0, 0, 0 }, heading = 270 },
-            camera = { pos = { 0, 1.7, 0 }, lookAt = { -30, 1.4, 3 }, fov = 60 },
-            setup = {
-                { give = 'resourceWood', count = 25000 }, { give = 'resourceRockSmall', count = 18000 }, { give = 'ammo9mmBulletBall', count = 6000 },
-                { command = '+orp_inventory' },
-            },
-            shots = { { name = 'stacks', mode = 'ui', page = 'orp-inventory' } },
-            cleanup = { { command = '+orp_inventory' } },
-        },
     },
 
     -- Demo data for the casino scene ({ casino = 'lobby' | 'blackjack' | 'slots' | ... } opens that tab).

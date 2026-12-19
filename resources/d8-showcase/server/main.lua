@@ -28,6 +28,11 @@ end
 
 local function present(name)
     if type(name) ~= 'string' or name == '' then return false end
+    local state = native('GetResourceState')
+    if state then
+        local ok, st = pcall(state, name)
+        if ok and type(st) == 'string' then return st == 'started' end
+    end
     local ok, text = pcall(LoadResourceFile, name, 'resource.lua')
     return ok and text ~= nil
 end
@@ -189,6 +194,21 @@ local function studioOrigin()
     return { x = x, y = g + (tonumber(st.lift) or 40), z = z }
 end
 
+function ops.near(source, s, d)
+    local st = cfg('Studio', {})
+    local place = cfg('Places', {})[st.place or 'stage'] or {}
+    local x, z = tonumber(st.x or place.x) or 0, tonumber(st.z or place.z) or 0
+    local y = groundAt(x, z)
+    if not y then
+        local tf = native('GetTerrainHeight')
+        local ok, h = pcall(tf or function() return nil end, x + 0.5, z + 0.5)
+        y = (ok and type(h) == 'number' and h > 2) and math.floor(h + 1) or 80
+    end
+    local ok, done, why = pcall(SetPlayerPosition, source, { x = x + 0.5, y = y + 0.5, z = z + 0.5 })
+    if not ok or done == false then return false, 'teleport: ' .. tostring(why or done) end
+    return true
+end
+
 function ops.studio(source, s, d)
     if s.studio then return true, nil, s.studio end
     local setBlock, getBlock = native('SetBlock'), native('GetBlock')
@@ -201,18 +221,28 @@ function ops.studio(source, s, d)
     local x0, x1 = o.x - math.floor(W / 2), o.x + math.floor(W / 2)
     local z0, z1 = o.z - math.floor(D / 2), o.z + math.floor(D / 2)
     s.studioBlocks = {}
+    local wanted, firstWhy = 0, nil
     local function put(x, y, z, name)
+        wanted = wanted + 1
         local old = 'air'
         if getBlock then local ok, b = pcall(getBlock, x, y, z); if ok and b and not isAir(b.name) then old = b.name end end
-        local ok, done = pcall(setBlock, x, y, z, name, { force = true })
-        if ok and done ~= false then s.studioBlocks[#s.studioBlocks + 1] = { x = x, y = y, z = z, old = old } end
+        local ok, done, why = pcall(setBlock, x, y, z, name, { force = true })
+        if ok and done ~= false then s.studioBlocks[#s.studioBlocks + 1] = { x = x, y = y, z = z, old = old }
+        elseif not firstWhy then firstWhy = tostring(ok and (why or done) or done) end
     end
     for x = x0, x1 do for z = z0, z1 do put(x, o.y - 1, z, floor) end end            -- the floor
     for x = x0, x1 do for y = o.y, o.y + H - 1 do put(x, y, z1, wall) end end        -- the back wall (north)
     for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x0, y, z, wall) end end    -- the side wall (west)
     for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x1, y, z, wall) end end    -- the side wall (east)
+    log(('studio built at %d %d %d (%d of %d blocks)'):format(o.x, o.y, o.z, #s.studioBlocks, wanted))
+    if #s.studioBlocks < wanted then
+        -- a half studio is no studio: take down what stands and say why
+        local placed = #s.studioBlocks
+        for i = placed, 1, -1 do local b = s.studioBlocks[i]; pcall(setBlock, b.x, b.y, b.z, b.old or 'air', { force = true }) end
+        s.studioBlocks = nil
+        return false, ('only %d of %d studio blocks could be placed (%s)'):format(placed, wanted, tostring(firstWhy))
+    end
     s.studio = o
-    log(('studio built at %d %d %d (%d blocks)'):format(o.x, o.y, o.z, #s.studioBlocks))
     return true, nil, o
 end
 
@@ -273,7 +303,9 @@ local function startFor(source, what, by)
     elseif scenes[what] then
         list[1] = what
     else
-        return false, 'no scene "' .. tostring(what) .. '" (see /showcase list)'
+        -- a family (d8, orp, feel) runs all its scenes
+        for _, id in ipairs(cfg('Order', {})) do if scenes[id] and scenes[id].family == what then list[#list + 1] = id end end
+        if #list == 0 then return false, 'no scene or family "' .. tostring(what) .. '" (see /showcase list)' end
     end
     local have, skipped = {}, {}
     local run = {}

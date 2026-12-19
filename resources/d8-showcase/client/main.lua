@@ -249,17 +249,17 @@ local function sceneBody(r, sc, def)
     -- where
     local place = def.origin or (def.place and cfg('Places', {})[def.place])
     if def.place == 'studio' then
-        -- the raised studio: built by the server once per run, its middle on the floor is the origin
-        local ok, why, res = serverOp(r, 'studio', {}, cfg('StepTimeout', 12) + 10)
-        if not ok and tostring(why):find('not loaded', 1, true) then
-            -- the stage is far away: go there first so its chunks load, then build
-            local st = cfg('Places', {})[(cfg('Studio', {}).place) or 'stage'] or {}
-            serverOp(r, 'prepare', { pos = { x = st.x, y = 90, z = st.z } })
+        -- the raised studio, built once per run: first stand on the ground there so its chunks are loaded
+        local ok, why, res
+        if not r.studio then
+            ok, why = serverOp(r, 'near', {})
+            if not ok then return false, 'studio: ' .. tostring(why) end
             local slept, swhy = sleep(r, cfg('ChunkWait', 6) + 2)
             if not slept then return false, swhy end
-            ok, why, res = serverOp(r, 'studio', {}, cfg('StepTimeout', 12) + 10)
         end
+        ok, why, res = serverOp(r, 'studio', {}, cfg('StepTimeout', 12) + 10)
         if not ok then return false, 'studio: ' .. tostring(why) end
+        r.studio = res
         place = { x = res.x + 0.5, y = res.y, z = res.z + 0.5 }
     end
     if def.place and not place then return false, 'unknown place ' .. tostring(def.place) end
@@ -444,7 +444,7 @@ RegisterCommand('showcase', function(_, args)
         if not stopRun('stopped') then log('no run is going on') end
         TriggerServerEvent('d8-showcase:request', 'stop')
     elseif what == 'list' then
-        log('scenes: ' .. table.concat(cfg('Order', {}), ', '))
+        log('scenes: ' .. table.concat(cfg('Order', {}), ', ') .. '  (or a family: d8, orp, feel)')
     elseif what == 'pos' then
         local ped = PlayerPedId()
         local c = GetEntityCoords(ped)

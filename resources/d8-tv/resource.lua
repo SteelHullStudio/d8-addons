@@ -1,5 +1,5 @@
 name 'd8-tv'
-version '0.1.0'
+version '0.2.0'
 author 'Steel Hull Studio'
 description 'Synced in-world TV screens with channel pages, slideshows, server info and a Minimal Dark remote.'
 min_core_version '0.7.156'

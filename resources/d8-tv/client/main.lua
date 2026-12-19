@@ -145,6 +145,36 @@ local function sendWithRetries(key)
     end
 end
 
+-- The screen goes on the TV's glass: the model's upper part (as tall as the screen, so the stand does not count),
+-- on the side the screen faces, a little in front of it. The model can arrive a moment after the state, so this
+-- tries again for a while. Without the natives (an older Day8Core) the plain block mount stays.
+local FACE = { north = { 0, 1, 0 }, east = { 1, 0, 90 }, south = { 0, -1, 180 }, west = { -1, 0, 270 } }
+local function mountOnModel(key, s)
+    local bounds, move = rawget(_G, 'GetBlockModelBounds'), rawget(_G, 'SetWorldScreenTransform')
+    if not (bounds and move) then return end
+    s.mountGen = (s.mountGen or 0) + 1
+    local gen = s.mountGen
+    CreateThread(function()
+        for _ = 1, 40 do
+            if screens[key] ~= s or s.mountGen ~= gen or not s.id then return end
+            local st, b = s.state or {}, nil
+            local blk = st.block or {}
+            local h = tonumber(st.height) or 0.8
+            local ok, res = pcall(bounds, blk.x or blk[1] or 0, blk.y or blk[2] or 0, blk.z or blk[3] or 0, h)
+            if ok then b = res end
+            if b then
+                local f = FACE[st.face or 'north'] or FACE.north
+                local ext = f[1] ~= 0 and b.size.x / 2 or b.size.z / 2
+                local out = ext + ((Config and Config.Screen and Config.Screen.Offset) or 0.015)
+                local y = math.min(b.center.y, b.max.y - h / 2 - 0.04)
+                pcall(move, s.id, { x = b.center.x + f[1] * out, y = y, z = b.center.z + f[2] * out }, { 0, f[3], 0 })
+                return
+            end
+            Wait(500)
+        end
+    end)
+end
+
 local function applyState(key, state)
     if type(state) ~= 'table' then
         destroyScreen(key)
@@ -189,6 +219,7 @@ local function applyState(key, state)
                 s.width = state.width
                 s.height = state.height
                 if hidden then pcall(SetWorldScreenVisible, id, false) end
+                mountOnModel(key, s)
             else
                 s.page = nil
                 print(('[d8-tv] Could not create screen: %s'):format(tostring(ok and reason or created)))
