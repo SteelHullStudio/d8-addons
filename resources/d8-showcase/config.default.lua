@@ -315,7 +315,13 @@ Config = {
             player = { at = { 0, 0, 0 }, heading = 270 },
             camera = { pos = { 0, 1.7, 0 }, lookAt = { -30, 1.4, 3 }, fov = 60 },
             setup = {
-                { give = 'drinkJarBoiledWater', count = 3 }, { give = 'foodCanChili', count = 2 }, { give = 'medicalBandage', count = 5 },
+                -- a believable roleplay bag; everything given is taken back when the scene ends
+                { give = 'drinkJarBoiledWater', count = 3 }, { give = 'drinkJarCoffee', count = 2 }, { give = 'drinkCanMegaCrush', count = 1 },
+                { give = 'foodCanChili', count = 2 }, { give = 'foodCanBeef', count = 1 }, { give = 'foodCornBread', count = 2 },
+                { give = 'medicalFirstAidBandage', count = 3 }, { give = 'medicalBandage', count = 5 }, { give = 'drugPainkillers', count = 2 },
+                { give = 'medicalSplint', count = 1 }, { give = 'drugAntibiotics', count = 1 },
+                { give = 'meleeToolFlashlight02', count = 1 }, { give = 'resourceLockPick', count = 4 }, { give = 'resourceRepairKit', count = 2 },
+                { give = 'resourceDuctTape', count = 3 }, { give = 'casinoCoin', count = 850 },
                 { event = 'containerOpened', args = { { target = 'showcase', label = 'Weapon Crate', kind = 'crate', slots = 24, size = { x = 6 },
                     items = { { slot = 1, name = 'ammo9mmBulletBall', count = 120 }, { slot = 2, name = 'gunHandgunT1Pistol', count = 1 },
                               { slot = 3, name = 'medicalFirstAidBandage', count = 2 } } } } },

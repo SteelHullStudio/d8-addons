@@ -140,9 +140,13 @@ local function doAction(r, sc, a)
             local count = tonumber(a.count) or 1
             local add = native('AddLocalItem')
             if not add then error('this Day8Core has no AddLocalItem') end
-            local done, why = add(a.give, count)
-            if done == false then error('give ' .. a.give .. ': ' .. tostring(why)) end
-            sc.given[#sc.given + 1] = { a.give, count }
+            -- one item that cannot be given (unknown on this server) does not stop the scene
+            local fine, done, why = pcall(add, a.give, count)
+            if not fine or done == false then
+                log(('[%s] give %s: %s'):format(sc.id, a.give, tostring(fine and why or done)))
+            else
+                sc.given[#sc.given + 1] = { a.give, count }
+            end
         end
     end)
     if not ok then log(('[%s] %s'):format(sc.id, tostring(err))) end
