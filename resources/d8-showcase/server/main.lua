@@ -45,6 +45,8 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Ground: the first free block above solid ground at (x, z) (the y a player's feet stand on)
 -- ---------------------------------------------------------------------------------------------------------------
+local tidy   -- defined with the scene steps below; prepare uses it
+
 local function isAir(name)
     return name == nil or name == 'air' or name == 'Air'
 end
@@ -95,6 +97,14 @@ local function finish(source, why)
     if not s then return end
     sessions[source] = nil
     clearScene(s)
+    if s.studioBlocks then
+        local setBlock = native('SetBlock')
+        for i = #s.studioBlocks, 1, -1 do
+            local b = s.studioBlocks[i]
+            if setBlock then pcall(setBlock, b.x, b.y, b.z, b.old or 'air', { force = true }) end
+        end
+        s.studioBlocks = nil
+    end
     if s.weather then
         local clear = native('ClearBiomeWeather')
         if clear then pcall(clear) end
@@ -123,6 +133,7 @@ function ops.prepare(source, s, d)
     if type(d.pos) == 'table' then
         local ok, done, why = pcall(SetPlayerPosition, source, { x = d.pos.x, y = d.pos.y, z = d.pos.z }, tonumber(d.heading))
         if not ok or done == false then return false, 'teleport: ' .. tostring(why or done) end
+        tidy(d.pos.x, d.pos.y, d.pos.z)
     end
     if type(d.time) == 'table' then
         local set = native('SetWorldTimeOfDay')
@@ -143,6 +154,66 @@ function ops.prepare(source, s, d)
         end
     end
     return true
+end
+
+-- Zombies, animals, dropped items, backpacks and loot bags around the scene go, so nothing walks into a shot.
+-- Players, traders and vehicles are never touched (RemoveEntity refuses them anyway).
+local TIDY_KINDS = { 'zombie', 'animal', 'item', 'backpack', 'lootbag' }
+tidy = function(x, y, z, radius)
+    local list, remove = native('GetEntitiesInArea'), native('RemoveEntity')
+    if not (list and remove) then return 0 end
+    local ok, found = pcall(list, { x = x, y = y, z = z }, radius or cfg('TidyRadius', 45), TIDY_KINDS)
+    if not ok or type(found) ~= 'table' then return 0 end
+    local n = 0
+    for _, e in ipairs(found) do
+        local done = pcall(remove, e.id)
+        if done then n = n + 1 end
+    end
+    return n
+end
+
+function ops.tidy(source, s, d)
+    local p = d.pos or playerPos(source)
+    if type(p) ~= 'table' then return true, nil, { removed = 0 } end
+    return true, nil, { removed = tidy(tonumber(p.x) or 0, tonumber(p.y) or 0, tonumber(p.z) or 0, tonumber(d.radius)) }
+end
+
+-- The studio: a raised concrete floor with three backdrop walls, built once per run (a loop of SetBlock) and taken
+-- down again when the run ends. Zombies cannot reach it and the walls give every product the same background.
+local function studioOrigin()
+    local st = cfg('Studio', {})
+    local place = cfg('Places', {})[st.place or 'stage'] or {}
+    local x, z = math.floor(tonumber(st.x or place.x) or 0), math.floor(tonumber(st.z or place.z) or 0)
+    local g = groundAt(x, z)
+    if not g then return nil, 'the ground under the studio is not loaded yet' end
+    return { x = x, y = g + (tonumber(st.lift) or 40), z = z }
+end
+
+function ops.studio(source, s, d)
+    if s.studio then return true, nil, s.studio end
+    local setBlock, getBlock = native('SetBlock'), native('GetBlock')
+    if not setBlock then return false, 'this Day8Core has no SetBlock' end
+    local o, why = studioOrigin()
+    if not o then return false, why end
+    local st = cfg('Studio', {})
+    local W, D, H = tonumber(st.width) or 17, tonumber(st.depth) or 13, tonumber(st.height) or 8
+    local floor, wall = st.floor or 'concreteShapes:cube', st.wall or 'concreteShapes:cube'
+    local x0, x1 = o.x - math.floor(W / 2), o.x + math.floor(W / 2)
+    local z0, z1 = o.z - math.floor(D / 2), o.z + math.floor(D / 2)
+    s.studioBlocks = {}
+    local function put(x, y, z, name)
+        local old = 'air'
+        if getBlock then local ok, b = pcall(getBlock, x, y, z); if ok and b and not isAir(b.name) then old = b.name end end
+        local ok, done = pcall(setBlock, x, y, z, name, { force = true })
+        if ok and done ~= false then s.studioBlocks[#s.studioBlocks + 1] = { x = x, y = y, z = z, old = old } end
+    end
+    for x = x0, x1 do for z = z0, z1 do put(x, o.y - 1, z, floor) end end            -- the floor
+    for x = x0, x1 do for y = o.y, o.y + H - 1 do put(x, y, z1, wall) end end        -- the back wall (north)
+    for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x0, y, z, wall) end end    -- the side wall (west)
+    for z = z0, z1 - 1 do for y = o.y, o.y + H - 1 do put(x1, y, z, wall) end end    -- the side wall (east)
+    s.studio = o
+    log(('studio built at %d %d %d (%d blocks)'):format(o.x, o.y, o.z, #s.studioBlocks))
+    return true, nil, o
 end
 
 function ops.ground(source, s, d)

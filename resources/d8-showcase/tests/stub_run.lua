@@ -37,10 +37,10 @@ local function newWorld(opts)
     C.AddEventHandler = C.RegisterNetEvent
     C.TriggerEvent = function(name, ...) W.triggered[#W.triggered + 1] = { name = name, args = { ... } } end
     C.TriggerServerEvent = function(name, ...)
-        local args = { ... }
+        local n, args = select('#', ...), { ... }
         if name == 'd8-showcase:op' and W.dropOps[args[2]] then return end
         later(30, function()
-            for _, fn in ipairs(W.serverHandlers[name] or {}) do W.S.source = 1; fn(unpack(args)) end
+            for _, fn in ipairs(W.serverHandlers[name] or {}) do W.S.source = 1; fn(unpack(args, 1, n)) end
         end)
     end
     C.RegisterCommand = function(name, fn) W.clientCommands[name] = fn end
@@ -85,8 +85,8 @@ local function newWorld(opts)
     S.RegisterNetEvent = function(name, fn) W.serverHandlers[name] = W.serverHandlers[name] or {}; table.insert(W.serverHandlers[name], fn) end
     S.AddEventHandler = S.RegisterNetEvent
     S.TriggerClientEvent = function(name, src, ...)
-        local args = { ... }
-        later(30, function() for _, fn in ipairs(W.clientHandlers[name] or {}) do fn(unpack(args)) end end)
+        local n, args = select('#', ...), { ... }   -- keep the count: a nil in the middle must not cut the rest off
+        later(30, function() for _, fn in ipairs(W.clientHandlers[name] or {}) do fn(unpack(args, 1, n)) end end)
     end
     S.RegisterCommand = function(name, fn) W.serverCommands[name] = fn end
     S.GetPlayer = function(src) if src == 1 then return { source = 1, name = 'Admin', isAdmin = false, position = { x = W.pos.x, y = W.pos.y, z = W.pos.z }, entityId = 171 } end end
@@ -106,6 +106,20 @@ local function newWorld(opts)
     S.SpawnVehicle = function(item) W.nextVeh = W.nextVeh + 1; W.vehicles[W.nextVeh] = item; return W.nextVeh end
     S.DeleteVehicle = function(id) W.vehicles[id] = nil; return true end
     S.SetPlayerSafe = function(src, on) W.safe = on; return true end
+    W.ents = { { id = 50, kind = 'zombie' }, { id = 51, kind = 'backpack' }, { id = 52, kind = 'player' } }
+    S.GetEntitiesInArea = function(pos, r, kinds)
+        local want = {}
+        for _, k in ipairs(kinds or {}) do want[k] = true end
+        local out = {}
+        for _, e in ipairs(W.ents) do if not kinds or want[e.kind] then out[#out + 1] = e end end
+        return out
+    end
+    S.RemoveEntity = function(id)
+        for i, e in ipairs(W.ents) do if e.id == id then
+            if e.kind == 'player' then return false, 'players cannot be removed' end
+            table.remove(W.ents, i) return true end end
+        return false, 'no entity'
+    end
     S._G = S
     W.S = S
 
@@ -248,6 +262,29 @@ do
     local vehLeft = 0
     for _ in pairs(W.vehicles) do vehLeft = vehLeft + 1 end
     check(vehLeft == 0, 'resource stop: placed things are removed')
+end
+
+-- 5b. the studio: built for a studio scene, taken down at the end; zombies and loose bags go, players stay
+do
+    local cfgS = deepcopy(config)
+    cfgS.Order = { 'feel-batterybanks' }
+    local W = newWorld({ config = cfgS })
+    local before = 0
+    for _ in pairs(W.blocks) do before = before + 1 end
+    W.chat('showcase', 'feel-batterybanks')
+    W.step(20 * 1000)
+    local st = cfgS.Studio
+    local expect = st.width * st.depth + st.width * st.height + 2 * (st.depth - 1) * st.height
+    local built = 0
+    for _, l in ipairs(W.serverLog) do local n = l:match('studio built at .-%((%d+) blocks%)') if n then built = tonumber(n) end end
+    check(built == expect, 'studio: floor and three walls are built (' .. built .. ' of ' .. expect .. ' blocks)')
+    local kinds = {}
+    for _, e in ipairs(W.ents) do kinds[#kinds + 1] = e.kind end
+    check(#W.ents == 1 and W.ents[1].kind == 'player', 'studio: zombies and bags around the scene are removed, the player stays (' .. table.concat(kinds, ',') .. ')')
+    W.step(600 * 1000)
+    local after = 0
+    for _ in pairs(W.blocks) do after = after + 1 end
+    check(after == before, 'studio: every studio block is gone after the run (' .. after .. ' left, ' .. before .. ' before)')
 end
 
 -- 6. a failed screenshot is logged and the scene goes on
