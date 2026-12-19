@@ -110,6 +110,8 @@ local function finish(source, why)
         end
         s.studioBlocks = nil
     end
+    local unzone = native('ClearBlockGravityZone')
+    if unzone then pcall(unzone, 'studio') end
     if s.weather then
         local clear = native('ClearBiomeWeather')
         if clear then pcall(clear) end
@@ -220,6 +222,9 @@ function ops.studio(source, s, d)
     local floor, wall = st.floor or 'concreteShapes:cube', st.wall or 'concreteShapes:cube'
     local x0, x1 = o.x - math.floor(W / 2), o.x + math.floor(W / 2)
     local z0, z1 = o.z - math.floor(D / 2), o.z + math.floor(D / 2)
+    -- a floating studio needs no support: no block gravity in its box (and a little around it)
+    local zone = native('SetBlockGravityZone')
+    if zone then pcall(zone, 'studio', { min = { x = x0 - 2, y = o.y - 3, z = z0 - 2 }, max = { x = x1 + 2, y = o.y + H + 3, z = z1 + 2 } }) end
     s.studioBlocks = {}
     local wanted, firstWhy = 0, nil
     local function put(x, y, z, name)
