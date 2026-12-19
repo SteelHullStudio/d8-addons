@@ -85,6 +85,11 @@ RegisterNetEvent('d8-weight:hud', function(show, by)
     setHidden(by or 'server', show == false)
 end)
 
+-- A resource that hid the readout and then stopped (or restarted) cannot show it again: its request goes with it.
+AddEventHandler('onClientResourceStop', function(name)
+    if name ~= GetCurrentResourceName() and hiddenBy[name] then setHidden(name, false) end
+end)
+
 RegisterCommand('weighthud', function()
     setHidden('player', not hiddenBy.player)
 end, false)
