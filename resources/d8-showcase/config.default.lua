@@ -83,7 +83,7 @@ Config = {
     -- Scenes that keep the HUD come first: screens that only close themselves come later.
     Order = {
         'd8-world-town', 'orp-hud', 'd8-weight', 'orp-weather', 'd8-minimap', 'orp-minimap', 'd8-radar',
-        'd8-radio', 'd8-tv', 'd8-doors', 'd8-crops', 'd8-concrete', 'd8-autosort', 'd8-buildassist',
+        'd8-radio', 'd8-tv', 'd8-crops', 'd8-concrete', 'd8-doors', 'd8-autosort', 'd8-buildassist',
         'orp-inventory', 'orp-identity', 'orp-casino', 'orp-admin',
         'feel-generators', 'feel-solarpanels', 'feel-batterybanks', 'feel-wirerelays', 'feel-vendingmachines',
         'feel-themed_vending', 'feel-vehicles', 'feel-beds', 'feel-loot_pallets', 'feel-chimneys', 'feel-satellites',

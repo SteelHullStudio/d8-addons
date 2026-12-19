@@ -278,6 +278,29 @@ local function sceneBody(r, sc, def)
         local at = p.at or { 0, 0, 0 }
         tp = { x = sc.ox + (at[1] or 0), y = (sc.oy or 62) + (at[2] or 0) + 0.5, z = sc.oz + (at[3] or 0) }
     end
+    -- props
+    local function placeProps()
+        if not (def.blocks or def.vehicles) then return true end
+        local blocks, vehicles = {}, {}
+        for _, b in ipairs(def.blocks or {}) do
+            local w = abs(sc, b.at)
+            blocks[#blocks + 1] = { name = b.name, x = w.x, y = w.y, z = w.z, rotation = b.rotation, asPlayer = b.asPlayer }
+        end
+        for _, v in ipairs(def.vehicles or {}) do
+            local w = abs(sc, v.at)
+            vehicles[#vehicles + 1] = { item = v.item, x = w.x, y = w.y, z = w.z, heading = v.heading }
+        end
+        local ok2, why2, res = serverOp(r, 'place', { blocks = blocks, vehicles = vehicles })
+        if not ok2 then return false, why2 end
+        if res and res.failed and #res.failed > 0 then log(('[%s] not placed: %s'):format(sc.id, table.concat(res.failed, '; '))) end
+        return sleep(r, 1.5)
+    end
+    -- in the sky studio the floor must be there before the player arrives, or they fall to the ground below
+    local propsFirst = def.place == 'studio' and sc.oy ~= nil
+    if propsFirst then
+        local placed, pwhy = placeProps()
+        if not placed then return false, pwhy end
+    end
     local ok, why = serverOp(r, 'prepare', { pos = tp, heading = p.heading, time = def.time, weather = def.weather })
     if not ok then return false, why end
     ok, why = sleep(r, tonumber(def.wait) or cfg('ChunkWait', 6))
@@ -294,22 +317,8 @@ local function sceneBody(r, sc, def)
             sleep(r, 1)
         end
     end
-    -- props
-    if def.blocks or def.vehicles then
-        local blocks, vehicles = {}, {}
-        for _, b in ipairs(def.blocks or {}) do
-            local w = abs(sc, b.at)
-            blocks[#blocks + 1] = { name = b.name, x = w.x, y = w.y, z = w.z, rotation = b.rotation, asPlayer = b.asPlayer }
-        end
-        for _, v in ipairs(def.vehicles or {}) do
-            local w = abs(sc, v.at)
-            vehicles[#vehicles + 1] = { item = v.item, x = w.x, y = w.y, z = w.z, heading = v.heading }
-        end
-        local res
-        ok, why, res = serverOp(r, 'place', { blocks = blocks, vehicles = vehicles })
-        if not ok then return false, why end
-        if res and res.failed and #res.failed > 0 then log(('[%s] not placed: %s'):format(sc.id, table.concat(res.failed, '; '))) end
-        ok, why = sleep(r, 1.5)
+    if not propsFirst then
+        ok, why = placeProps()
         if not ok then return false, why end
     end
     -- camera
