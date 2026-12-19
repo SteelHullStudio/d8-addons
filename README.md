@@ -1,6 +1,6 @@
 # d8-addons
 
-Standalone Day8 resources (Wave 1 and Wave 2) for **7 Days to Die 3.5** running on **Day8Core 0.7.156+**.
+Standalone Day8 resources (Wave 1, Wave 2 and Wave 3) for **7 Days to Die 3.5** running on **Day8Core 0.7.156+**.
 Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 Minimal Dark**, and works independently with zero framework dependencies.
 
 ## Resources
@@ -15,6 +15,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 | `d8-radar` | Procedural holographic Lidar 3-level voxel floorplan radar with live entity pings, sweep animation, and selectable themes. | `/radar`, `N` |
 | `d8-radio` | Synced 3D radios: tune radio blocks and car radios from a Minimal Dark tuner (configurable stations, power, volume) that everyone nearby hears from the same start time; optional personal walkman. Owner or anyone, per config. Playback needs Day8Core 0.7.159+. | `U`, `/radio`, `/carradio`, `/walkman`, `/radioblock` |
 | `d8-tv` | In-world TV screens on TV blocks with a remote: clock and news ticker, synced slideshow, and server info channels (each a page in the resource) plus optional channel audio; every viewer sees the same channel and slide. Screens need Day8Core 0.7.159+. | `J`, `/tv`, `/tvscreens`, `/tvblock` |
+| `d8-weight` | Encumbrance: carried weight of the bag, toolbelt and worn gear (game item weights, per-item, per-group and per-class overrides), with heavy and overloaded buffs that slow walking, running and jumping and cost stamina; capacity raised by backpacks, buffs and the game's own carry slots; a small kg / capacity readout other resources can hide; exports `GetCarriedWeight` and `GetCapacity`. Uses orp-inventory's weights when that runs. Game carry slots need Day8Core with `GetLocalPlayerCVar`. | `/weight`, `/weighthud` |
 
 ## Installation
 
