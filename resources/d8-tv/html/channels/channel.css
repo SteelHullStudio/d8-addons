@@ -1,0 +1,86 @@
+/* DAY8 Minimal Dark base for d8-tv channel pages (drawn on a 1280x720 world screen) */
+:root {
+    --bg: #130f0c;
+    --panel: #1a1512;
+    --panel-alt: #241e19;
+    --deep: #0d0a08;
+    --border: #2e2620;
+    --text: #f5ebe2;
+    --muted: #a89c90;
+    --faint: #766b60;
+    --accent: #e3561a;
+    --ok: #8fcf3c;
+    --radius: 2px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    user-select: none;
+}
+
+.screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4vh 5vw 3vh;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 1.6vw;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 3.4vh;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+}
+
+.brand-mark {
+    width: 2.4vh;
+    height: 2.4vh;
+    background: var(--accent);
+    border-radius: var(--radius);
+}
+
+.badge {
+    padding: 0.6vh 1.2vw;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--accent);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.4vh;
+    letter-spacing: 0.12em;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.faint {
+    color: var(--faint);
+}
+
+.hidden {
+    display: none !important;
+}

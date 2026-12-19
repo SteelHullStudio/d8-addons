@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-tv Clock &amp; News</title>
+    <link rel="stylesheet" href="channel.css" />
+    <style>
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2vh;
+        }
+
+        .clock {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24vh;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .clock .sec {
+            color: var(--accent);
+            font-size: 10vh;
+            margin-left: 1vw;
+        }
+
+        .date {
+            font-size: 4vh;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .world {
+            margin-top: 1vh;
+            padding: 1vh 2vw;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3.2vh;
+            letter-spacing: 0.06em;
+        }
+
+        .ticker {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            height: 11vh;
+            background: var(--panel);
+            border-top: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .ticker-label {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            padding: 0 2.5vw;
+            background: var(--accent);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3.4vh;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+        }
+
+        .ticker-track {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .ticker-text {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translate(100%, -50%);
+            white-space: nowrap;
+            font-size: 4.4vh;
+            will-change: transform;
+        }
+
+        .ticker-text .sep {
+            color: var(--accent);
+            margin: 0 2.5vw;
+        }
+    </style>
+</head>
+<body>
+    <div class="screen">
+        <div class="topbar">
+            <div class="brand"><span class="brand-mark"></span><span id="station">DAY8 NEWS</span></div>
+            <span class="badge">LIVE</span>
+        </div>
+        <div class="main">
+            <div class="clock"><span id="hm">00:00</span><span id="sec" class="sec">00</span></div>
+            <div id="date" class="date muted">-</div>
+            <div id="world" class="world muted hidden">-</div>
+        </div>
+        <div class="ticker">
+            <div class="ticker-label">NEWS</div>
+            <div id="track" class="ticker-track"><div id="ticker" class="ticker-text"></div></div>
+        </div>
+    </div>
+    <script src="channel.js"></script>
+    <script>
+        (() => {
+            const hmEl = document.getElementById('hm');
+            const secEl = document.getElementById('sec');
+            const dateEl = document.getElementById('date');
+            const worldEl = document.getElementById('world');
+            const stationEl = document.getElementById('station');
+            const trackEl = document.getElementById('track');
+            const tickerEl = document.getElementById('ticker');
+            const pad2 = D8Channel.pad2;
+
+            let tickerSeconds = 28;
+            let worldBase = null; // { day, minutes, at } in-game time snapshot
+
+            function renderTicker(headlines) {
+                tickerEl.innerHTML = '';
+                (headlines.length ? headlines : ['No headlines configured.']).forEach((line, i) => {
+                    if (i > 0) {
+                        const sep = document.createElement('span');
+                        sep.className = 'sep';
+                        sep.textContent = '■';
+                        tickerEl.appendChild(sep);
+                    }
+                    const span = document.createElement('span');
+                    span.textContent = line;
+                    tickerEl.appendChild(span);
+                });
+            }
+
+            D8Channel.onState((st) => {
+                const data = st.data || {};
+                stationEl.textContent = data.station || (st.channel && st.channel.name) || 'DAY8 NEWS';
+                tickerSeconds = Math.max(5, Number(data.tickerSeconds) || 28);
+                renderTicker(Array.isArray(data.headlines) ? data.headlines : []);
+            });
+
+            D8Channel.onInfo((st) => {
+                const info = st.info;
+                if (info && typeof info.day === 'number' && typeof info.hour === 'number') {
+                    worldBase = { day: info.day, minutes: info.hour * 60 + (info.minute || 0) };
+                    worldEl.classList.remove('hidden');
+                    worldEl.textContent = 'DAY ' + worldBase.day + '  ·  ' + pad2(info.hour) + ':' + pad2(info.minute || 0);
+                }
+            });
+
+            function frame() {
+                const d = new Date();
+                hmEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+                secEl.textContent = pad2(d.getSeconds());
+                dateEl.textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+                // Ticker position comes from the shared channel time, so all viewers match.
+                const trackW = trackEl.clientWidth;
+                const textW = tickerEl.scrollWidth;
+                const travel = trackW + textW;
+                const p = (D8Channel.elapsed() % tickerSeconds) / tickerSeconds;
+                tickerEl.style.transform = 'translate(' + (trackW - p * travel).toFixed(1) + 'px, -50%)';
+
+                requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+
+            D8Channel.preview({
+                id: 'news', name: 'Clock & News', type: 'clock',
+                data: { station: 'DAY8 NEWS', tickerSeconds: 20, headlines: ['Preview headline one.', 'Preview headline two.', 'Preview headline three.'] },
+            });
+        })();
+    </script>
+</body>
+</html>

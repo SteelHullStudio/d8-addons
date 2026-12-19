@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-tv Slideshow</title>
+    <link rel="stylesheet" href="channel.css" />
+    <style>
+        .stage {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+            background: var(--deep);
+        }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .slide.show {
+            opacity: 1;
+        }
+
+        .slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .slide .fallback {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 5vh;
+            letter-spacing: 0.08em;
+            color: var(--faint);
+        }
+
+        .caption {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2vw;
+            padding: 2.4vh 4vw;
+            background: rgba(19, 15, 12, 0.86);
+            border-top: 1px solid var(--border);
+            font-size: 3.8vh;
+        }
+
+        .counter {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3vh;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .progress {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 0.7vh;
+            background: transparent;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0;
+            background: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="screen">
+        <div class="stage" id="stage">
+            <div class="slide" id="slide-a"></div>
+            <div class="slide" id="slide-b"></div>
+            <div class="caption" id="caption-bar">
+                <span id="caption"></span>
+                <span id="counter" class="counter">0 / 0</span>
+            </div>
+            <div class="progress"><div class="progress-fill" id="progress"></div></div>
+        </div>
+    </div>
+    <script src="channel.js"></script>
+    <script>
+        (() => {
+            const slides = [document.getElementById('slide-a'), document.getElementById('slide-b')];
+            const captionEl = document.getElementById('caption');
+            const captionBar = document.getElementById('caption-bar');
+            const counterEl = document.getElementById('counter');
+            const progressEl = document.getElementById('progress');
+
+            let images = [];
+            let interval = 10;
+            let offset = 0;
+            let shownIndex = -1;
+            let front = 0;
+
+            function fillSlide(el, item) {
+                el.innerHTML = '';
+                if (!item || !item.url) {
+                    const fb = document.createElement('div');
+                    fb.className = 'fallback';
+                    fb.textContent = 'NO IMAGE';
+                    el.appendChild(fb);
+                    return;
+                }
+                const img = document.createElement('img');
+                img.alt = '';
+                img.onerror = () => {
+                    el.innerHTML = '';
+                    const fb = document.createElement('div');
+                    fb.className = 'fallback';
+                    fb.textContent = 'IMAGE UNAVAILABLE';
+                    el.appendChild(fb);
+                };
+                img.src = item.url;
+                el.appendChild(img);
+            }
+
+            function show(index) {
+                const item = images[index];
+                front = 1 - front;
+                fillSlide(slides[front], item);
+                slides[front].classList.add('show');
+                slides[1 - front].classList.remove('show');
+                const caption = item && item.caption ? item.caption : '';
+                captionEl.textContent = caption;
+                counterEl.textContent = (index + 1) + ' / ' + images.length;
+                captionBar.classList.toggle('hidden', !caption && images.length <= 1);
+                shownIndex = index;
+            }
+
+            D8Channel.onState((st) => {
+                const data = st.data || {};
+                images = (Array.isArray(data.images) ? data.images : [])
+                    .map((it) => (typeof it === 'string' ? { url: it } : it))
+                    .filter((it) => it && typeof it === 'object');
+                interval = Math.max(2, Number(data.intervalSeconds) || 10);
+                offset = Math.round(Number(st.slideOffset) || 0);
+                shownIndex = -1;
+            });
+
+            function frame() {
+                const n = images.length;
+                if (n > 0) {
+                    // Same index for every viewer: shared channel time plus the remote's offset.
+                    const t = D8Channel.elapsed();
+                    const step = Math.floor(t / interval) + offset;
+                    const index = ((step % n) + n) % n;
+                    if (index !== shownIndex) show(index);
+                    progressEl.style.width = (((t % interval) / interval) * 100).toFixed(2) + '%';
+                } else if (shownIndex !== -2) {
+                    shownIndex = -2;
+                    fillSlide(slides[front], null);
+                    slides[front].classList.add('show');
+                    captionEl.textContent = 'No slides configured.';
+                    counterEl.textContent = '0 / 0';
+                }
+                requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+
+            D8Channel.preview({
+                id: 'slides', name: 'Slideshow', type: 'slides',
+                data: { intervalSeconds: 4, images: [{ url: '', caption: 'Preview slide one' }, { url: '', caption: 'Preview slide two' }] },
+            });
+        })();
+    </script>
+</body>
+</html>

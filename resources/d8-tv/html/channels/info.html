@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-tv Server Info</title>
+    <link rel="stylesheet" href="channel.css" />
+    <style>
+        .body {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 3vw;
+            padding: 5vh 5vw;
+            min-height: 0;
+        }
+
+        .stats {
+            display: flex;
+            flex-direction: column;
+            gap: 2.4vh;
+        }
+
+        .stat {
+            padding: 2.4vh 2vw;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .stat-label {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.4vh;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+        }
+
+        .stat-value {
+            margin-top: 0.8vh;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 7vh;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-value .of {
+            font-size: 4vh;
+            color: var(--faint);
+        }
+
+        .lines {
+            display: flex;
+            flex-direction: column;
+            gap: 1.6vh;
+            list-style: none;
+            overflow: hidden;
+        }
+
+        .lines li {
+            display: flex;
+            align-items: baseline;
+            gap: 1.4vw;
+            padding: 1.8vh 2vw;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 3.8vh;
+        }
+
+        .lines .num {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3vh;
+            color: var(--accent);
+        }
+
+        .footer {
+            padding: 2.4vh 5vw;
+            border-top: 1px solid var(--border);
+            font-size: 3.2vh;
+        }
+    </style>
+</head>
+<body>
+    <div class="screen">
+        <div class="topbar">
+            <div class="brand"><span class="brand-mark"></span><span id="title">SERVER INFO</span></div>
+            <span class="badge">INFO</span>
+        </div>
+        <div class="body">
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-label">PLAYERS ONLINE</div>
+                    <div class="stat-value"><span id="players">-</span><span id="max" class="of"></span></div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">WORLD TIME</div>
+                    <div class="stat-value" id="world">-</div>
+                </div>
+            </div>
+            <ul id="lines" class="lines"></ul>
+        </div>
+        <div id="footer" class="footer muted hidden"></div>
+    </div>
+    <script src="channel.js"></script>
+    <script>
+        (() => {
+            const titleEl = document.getElementById('title');
+            const playersEl = document.getElementById('players');
+            const maxEl = document.getElementById('max');
+            const worldEl = document.getElementById('world');
+            const linesEl = document.getElementById('lines');
+            const footerEl = document.getElementById('footer');
+            const pad2 = D8Channel.pad2;
+            let customTitle = '';
+
+            function renderTitle(info) {
+                const name = customTitle || (info && info.name) || 'SERVER INFO';
+                titleEl.textContent = name.toUpperCase();
+            }
+
+            D8Channel.onState((st) => {
+                const data = st.data || {};
+                customTitle = typeof data.title === 'string' ? data.title : '';
+                renderTitle(st.info);
+                linesEl.innerHTML = '';
+                (Array.isArray(data.lines) ? data.lines : []).forEach((line, i) => {
+                    const li = document.createElement('li');
+                    const num = document.createElement('span');
+                    num.className = 'num';
+                    num.textContent = pad2(i + 1);
+                    const text = document.createElement('span');
+                    text.textContent = line;
+                    li.appendChild(num);
+                    li.appendChild(text);
+                    linesEl.appendChild(li);
+                });
+                footerEl.textContent = data.footer || '';
+                footerEl.classList.toggle('hidden', !data.footer);
+            });
+
+            D8Channel.onInfo((st) => {
+                const info = st.info || {};
+                renderTitle(info);
+                playersEl.textContent = typeof info.players === 'number' ? info.players : '-';
+                maxEl.textContent = info.maxPlayers ? ' / ' + info.maxPlayers : '';
+                if (typeof info.day === 'number' && typeof info.hour === 'number') {
+                    worldEl.textContent = 'D' + info.day + ' ' + pad2(info.hour) + ':' + pad2(info.minute || 0);
+                } else {
+                    worldEl.textContent = '-';
+                }
+            });
+
+            D8Channel.preview({
+                id: 'info', name: 'Server Info', type: 'info',
+                data: { title: '', lines: ['Preview rule one.', 'Preview rule two.', 'Preview rule three.'], footer: 'Preview footer line.' },
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-tv</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="remote-root" class="overlay hidden">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="head-left">
+                    <span class="title">TV REMOTE</span>
+                    <span id="subtitle" class="subtitle">Television</span>
+                </div>
+                <button id="btn-close" class="icon-btn">ESC</button>
+            </div>
+
+            <div id="notice" class="notice hidden"></div>
+
+            <div class="power-row">
+                <button id="btn-power" class="power-btn">OFF</button>
+                <div class="now">
+                    <span class="label">NOW SHOWING</span>
+                    <span id="now-name" class="now-name">Nothing</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">CHANNELS</label>
+                <div id="channel-list" class="channel-list"></div>
+            </div>
+
+            <div class="section tools-row">
+                <button id="btn-prev" class="btn" title="Previous slide">&lsaquo; SLIDE</button>
+                <button id="btn-next" class="btn" title="Next slide">SLIDE &rsaquo;</button>
+                <button id="btn-rotate" class="btn" title="Show the screen on the next side of the TV">TURN SCREEN</button>
+            </div>
+
+            <div class="section">
+                <div class="row-between">
+                    <label class="label" for="volume">VOLUME</label>
+                    <span id="volume-val" class="mono">60%</span>
+                </div>
+                <input id="volume" type="range" min="0" max="100" value="60" />
+                <span id="volume-hint" class="hint hidden">This channel has no sound.</span>
+            </div>
+
+            <div class="status-row">
+                <span id="status-dot" class="status-dot"></span>
+                <span id="status-text" class="status">Off</span>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
