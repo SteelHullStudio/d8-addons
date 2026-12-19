@@ -79,7 +79,7 @@ Config = {
             caption = 'A Day8 server in Navezgane: the main street of Diersville as the sun goes down.',
             place = 'diersville', time = { 18, 40 }, weather = 'clear',
             player = { at = { 30, 0, -3 }, heading = 270 },
-            vehicles = { { item = 'vehicle4x4TruckPlaceable', at = { -6, 0.5, 4 }, heading = 80 } },
+            vehicles = { { item = 'vehicleTruck4x4Placeable', at = { -6, 0.5, 4 }, heading = 80 } },
             camera = {
                 from = { pos = { 40, 4.5, -4 }, lookAt = { -40, 2, 3 } },
                 pos = { 24, 2.4, -3 }, lookAt = { -40, 1.6, 3 }, fov = 55, duration = 4,
@@ -228,7 +228,7 @@ Config = {
             caption = 'Aim at a crop to see its stage and how long until harvest.',
             place = 'stage', time = { 9, 0 }, weather = 'clear',
             -- the player looks at a corn plant on a farm plot at eye height; the tooltip needs the player's own aim
-            player = { at = { 0, 0, 0 }, heading = 0 },
+            player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             blocks = {
                 { name = 'farmPlotBlock', at = { -1, 0, 2 } }, { name = 'plantedCorn2', at = { -1, 1, 2 } },
                 { name = 'farmPlotBlock', at = { 0, 0, 2 } }, { name = 'plantedCorn2', at = { 0, 1, 2 } },
@@ -243,7 +243,7 @@ Config = {
             title = 'Curing concrete',
             caption = 'Fresh concrete cures over time; aim at it to see how strong it is yet.',
             place = 'stage', time = { 11, 0 }, weather = 'clear',
-            player = { at = { 0, 0, 0 }, heading = 0 },
+            player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             -- placed for the player (by = them), so d8-concrete starts curing it
             blocks = { { name = 'concreteShapes:cube', at = { 0, 0, 2 }, asPlayer = true }, { name = 'concreteShapes:cube', at = { 0, 1, 2 }, asPlayer = true } },
             setup = { { wait = 2.5 } },
@@ -349,8 +349,8 @@ Config = {
                 { name = 'blackjack', mode = 'ui', before = { { casino = 'blackjack' }, { wait = 1 } } },
                 { name = 'slots', mode = 'ui', before = { { casino = 'slots' }, { wait = 1 } } },
             },
-            -- only the casino page closes itself (Escape): the run waits a moment for you, then goes on
-            cleanup = { { manualClose = true } },
+            -- closed by the run itself; only an older orp-casino without closeUi needs Escape (the run waits a moment)
+            cleanup = { { event = 'orp-casino:closeUi' }, { wait = 0.5 }, { manualClose = true } },
         },
 
         ['orp-admin'] = {
@@ -367,7 +367,7 @@ Config = {
                 { wait = 2 },
             },
             shots = { { name = 'creative', mode = 'ui' } },
-            cleanup = { { manualClose = true } },
+            cleanup = { { event = 'orp-admin:closeUi' }, { wait = 0.5 }, { manualClose = true } },
         },
 
         -- =====================================================================================================

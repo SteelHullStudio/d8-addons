@@ -325,6 +325,9 @@ local function sceneCleanup(r, sc, def)
     for _, g in ipairs(sc.given) do
         if take then pcall(take, g[1], g[2]) end
     end
+    -- a screen that kept the cursor must never outlive its scene
+    local focused = native('IsNuiFocused')
+    if focused and focused() then pcall(SetNuiFocus, false, false) end
     if not r.stopping then serverOp(r, 'clear', {}, cfg('StepTimeout', 12)) end
     r.cleaning = false
 end
