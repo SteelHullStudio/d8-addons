@@ -82,7 +82,7 @@ Config = {
     -- The order of a full run. Scenes whose resource is not on the server are skipped.
     -- Scenes that keep the HUD come first: screens that only close themselves come later.
     Order = {
-        'd8-world-town', 'orp-hud', 'd8-weight', 'orp-weather', 'd8-minimap', 'orp-minimap', 'd8-radar',
+        'd8-world-town', 'orp-hud', 'd8-weight', 'orp-weather', 'd8-minimap', 'orp-minimap', 'orp-map', 'd8-map', 'd8-radar',
         'd8-radio', 'd8-tv', 'd8-crops', 'd8-concrete', 'd8-doors', 'd8-autosort', 'd8-buildassist',
         'orp-inventory', 'orp-identity', 'orp-casino', 'orp-admin',
         'feel-generators', 'feel-solarpanels', 'feel-batterybanks', 'feel-wirerelays', 'feel-vendingmachines',
@@ -171,6 +171,36 @@ Config = {
                 { event = 'orp-map:waypoint', args = { { x = 940, z = 700 } } },
             },
             shots = { { name = 'map', mode = 'ui' }, { name = 'map-hud', mode = 'full' } },
+        },
+
+        ['orp-map'] = {
+            family = 'orp', resource = 'orp-map', requires = { 'orp-map' },
+            title = 'Outpost RP map',
+            caption = 'The real world map with roads, water and relief, every POI by tier, blips and your waypoint.',
+            place = 'diersville', time = { 16, 0 }, weather = 'clear',
+            player = { at = { 0, 0, 0 }, heading = 270 },
+            setup = {
+                { event = 'orp-map:waypoint', args = { { x = 940, z = 700, label = 'Waypoint' } } },
+                { command = '+orp_map' },
+                -- the image is made from the world's files the first time: give it time
+                { wait = 6 },
+            },
+            shots = { { name = 'map', mode = 'ui' } },
+            cleanup = { { command = '+orp_map' } },
+        },
+
+        ['d8-map'] = {
+            family = 'd8', resource = 'd8-map', requires = { 'd8-map' },
+            title = 'World map',
+            caption = 'A full world map with roads, water and relief, every POI, blips and waypoints: built only on public natives.',
+            place = 'diersville', time = { 16, 0 }, weather = 'clear',
+            player = { at = { 0, 0, 0 }, heading = 270 },
+            setup = {
+                { event = 'd8-map:open', args = { { zoom = 3 } } },
+                { wait = 6 },
+            },
+            shots = { { name = 'map', mode = 'ui' } },
+            cleanup = { { event = 'd8-map:close' } },
         },
 
         ['d8-radar'] = {
