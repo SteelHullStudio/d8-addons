@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-autosort</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="toast" class="toast hidden">
+        <span id="toast-dot" class="toast-dot"></span>
+        <span id="toast-text">Sorted 0 items</span>
+    </div>
+
+    <div id="panel-overlay" class="overlay hidden">
+        <div class="panel">
+            <div class="panel-header">
+                <span class="title">AUTO-SORT FILTERS</span>
+                <button id="btn-close" class="icon-btn">ESC</button>
+            </div>
+
+            <div class="section">
+                <label class="label">MATCHING MODE</label>
+                <div class="mode-row">
+                    <button class="mode-btn" data-mode="existing">Existing Only</button>
+                    <button class="mode-btn" data-mode="category">Categories</button>
+                    <button class="mode-btn" data-mode="both">Both</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">ENABLED CATEGORIES</label>
+                <div id="cat-grid" class="cat-grid"></div>
+            </div>
+
+            <div class="section">
+                <div class="row-between">
+                    <label class="label" for="protected-input">PROTECTED BAG SLOTS (FROM SLOT 1)</label>
+                    <span id="protected-val" class="mono">0</span>
+                </div>
+                <input id="protected-input" type="range" min="0" max="20" value="0" />
+            </div>
+
+            <div class="section">
+                <label class="label" for="exclude-input">CUSTOM EXCLUDED ITEMS (COMMA SEPARATED)</label>
+                <input id="exclude-input" class="text-input" type="text" placeholder="e.g. ammo9mmBulletBall, foodCanChili" />
+            </div>
+
+            <div class="actions">
+                <button id="btn-sort" class="btn primary">SORT NOW</button>
+                <button id="btn-save" class="btn">SAVE &amp; CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
