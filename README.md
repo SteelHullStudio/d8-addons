@@ -15,6 +15,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 | `d8-radar` | Procedural holographic Lidar 3-level voxel floorplan radar with live entity pings, sweep animation, and selectable themes. | `/radar`, `N` |
 | `d8-radio` | Synced 3D radios: tune radio blocks and car radios from a Minimal Dark tuner (configurable stations, power, volume) that everyone nearby hears from the same start time; optional personal walkman. Owner or anyone, per config. Playback needs Day8Core 0.7.159+. | `U`, `/radio`, `/carradio`, `/walkman`, `/radioblock` |
 | `d8-tv` | In-world TV screens on TV blocks with a remote: clock and news ticker, synced slideshow, and server info channels (each a page in the resource) plus optional channel audio; every viewer sees the same channel and slide. Screens need Day8Core 0.7.159+. | `J`, `/tv`, `/tvscreens`, `/tvblock` |
+| `d8-showcase` | Admin screenshot runner for resource and mod pages: walks through scripted scenes (place, time of day, clear weather, placed props and vehicles, other resources' screens opened with demo data, a cinematic camera) and saves clean 16:9 PNGs plus a `manifest.json` in the admin's own game. Ace `d8showcase.run`; everything is put back when the run ends. Needs the Day8Core showcase natives (`TakeScreenshot`, `SetCinematicCamera`, `SetWorldTimeOfDay`). | `/showcase [scene\|all\|list\|pos\|stop]`, `End` (stop), console `showcase <player> [scene\|all\|stop]` |
 
 ## Installation
 
