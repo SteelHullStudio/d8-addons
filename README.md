@@ -1,6 +1,6 @@
 # d8-addons
 
-Standalone Day8 resources (Wave 1, Wave 2 and Wave 3) for **7 Days to Die 3.5** running on **Day8Core 0.7.156+**.
+Standalone Day8 resources (Waves 1 to 3) for **7 Days to Die 3.5** running on **Day8Core 0.7.156+**.
 Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 Minimal Dark**, and works independently with zero framework dependencies.
 
 ## Resources
@@ -16,10 +16,12 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 | `d8-radio` | Synced 3D radios: tune radio blocks and car radios from a Minimal Dark tuner (configurable stations, power, volume) that everyone nearby hears from the same start time; optional personal walkman. Owner or anyone, per config. Playback needs Day8Core 0.7.159+. | `U`, `/radio`, `/carradio`, `/walkman`, `/radioblock` |
 | `d8-tv` | In-world TV screens on TV blocks with a remote: clock and news ticker, synced slideshow, and server info channels (each a page in the resource) plus optional channel audio; every viewer sees the same channel and slide. Screens need Day8Core 0.7.159+. | `J`, `/tv`, `/tvscreens`, `/tvblock` |
 | `d8-weight` | Encumbrance: carried weight of the bag, toolbelt and worn gear (game item weights, per-item, per-group and per-class overrides), with heavy and overloaded buffs that slow walking, running and jumping and cost stamina; capacity raised by backpacks, buffs and the game's own carry slots; a small kg / capacity readout other resources can hide; exports `GetCarriedWeight` and `GetCapacity`. Uses orp-inventory's weights when that runs. Game carry slots need Day8Core with `GetLocalPlayerCVar`. | `/weight`, `/weighthud` |
+| `d8-concrete` | Classic concrete curing: poured concrete (placed, upgraded or built with d8-buildassist) starts wet and weak and cures stage by stage over configurable in-game time; rain slows it, a finishing tool speeds it up, a small tooltip shows the progress. Server-side queue that survives restarts. Needs Day8Core 0.7.163 or newer. | `/finish`, `/concrete` |
+| `d8-buildassist` | Server-checked build helpers: repeat a block along a line (one or both sides), fill an area, bulk upgrade and rotate a selection, undo your last action. Keeps vanilla rules: claims and protected areas, reach, limits and the same materials vanilla charges; ghost preview with outline boxes; creative ace for free building. Needs Day8Core 0.7.163 or newer. | `K`, `[`, `]`, `P`, `/build`, `/buildapply`, `/buildundo` |
 
 ## Installation
 
-1. Ensure your server is running **Day8Core 0.7.156** or newer (`d8-radio` and `d8-tv` need **0.7.159** for audio and screens; on older cores they load and tell the player once that playback is unavailable).
+1. Ensure your server is running **Day8Core 0.7.156** or newer (`d8-radio` and `d8-tv` need **0.7.159** for audio and screens; on older cores they load and tell the player once that playback is unavailable; `d8-concrete` and `d8-buildassist` need Day8Core 0.7.163 or newer and stay off on older cores).
 2. Copy any resource folder from `resources/` into your server's `resources/` directory.
 3. Add `ensure d8-sit` (and any other desired resources) to your `server.cfg`.
 4. Optionally copy `config.default.lua` to `config.lua` inside a resource to customize settings.
