@@ -392,7 +392,7 @@ Config = {
                 { name = 'FeelGenerator_Yellow', at = { -4, 0, 2 } },
                 { name = 'FeelGenerator_Red', at = { -5, 0, 2 } },
             },
-            camera = { orbit = { target = { -0.5, 1, 3 }, radius = 8, height = 2.4, from = 200, to = 160, fov = 50, duration = 5 } },
+            camera = { orbit = { target = { -1, 0.7, 2.5 }, radius = 6.5, height = 2, from = 200, to = 160, fov = 50, duration = 5 } },
             shots = { { name = 'yard', mode = 'clean' } },
         },
 
@@ -403,7 +403,7 @@ Config = {
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
             blocks = {
-                { name = 'FeelSolarpanel_16', at = { 0, 0, 2 } },
+                { name = 'FeelSolarpanel_16', at = { 0, 0, 2 }, rotation = 2 },
                 { name = 'FeelSolarpanel_12', at = { -5, 0, -1 } },
                 { name = 'FeelSolarpanel_3', at = { 6, 0, -1 } },
             },
@@ -432,10 +432,10 @@ Config = {
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
             blocks = {
-                { name = 'FeelWireRelayOther_1', at = { -2, 0, 2 } },
-                { name = 'FeelWireRelay_ElectricalBoxLarge_1', at = { 0, 0, 2 } },
-                { name = 'FeelWireRelay_ElectricalBoxMedium_1', at = { 1, 0, 2 } },
-                { name = 'FeelWireRelay_ElectricalBoxSmall_1', at = { 2, 1, 2 } },
+                { name = 'FeelWireRelayOther_1', at = { -2, 0, 2 }, rotation = 2 },
+                { name = 'FeelWireRelay_ElectricalBoxLarge_1', at = { 0, 0, 2 }, rotation = 2 },
+                { name = 'FeelWireRelay_ElectricalBoxMedium_1', at = { 1, 0, 2 }, rotation = 2 },
+                { name = 'FeelWireRelay_ElectricalBoxSmall_1', at = { 2, 1, 2 }, rotation = 2 },
                 { name = 'FeelWireRelay_metalPipeStraight', at = { 3, 0, 2 } },
             },
             camera = { pos = { 0, 1.5, -2.5 }, lookAt = { 0.3, 0.8, 2 }, fov = 50 },
@@ -464,7 +464,7 @@ Config = {
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
             blocks = {
-                { name = 'cntVendingMachine2', at = { -1, 0, 2 } }, { name = 'cntVendingMachineEnergy', at = { 0, 0, 2 } }, { name = 'cntVendingMachineWater', at = { 1, 0, 2 } },
+                { name = 'cntVendingMachine2', at = { -1, 0, 2 }, rotation = 2 }, { name = 'cntVendingMachineEnergy', at = { 0, 0, 2 }, rotation = 2 }, { name = 'cntVendingMachineWater', at = { 1, 0, 2 }, rotation = 2 },
             },
             camera = { pos = { 0, 1.6, -1.8 }, lookAt = { 0, 1, 2 }, fov = 50 },
             shots = { { name = 'machines', mode = 'clean' } },
@@ -478,8 +478,8 @@ Config = {
             player = { at = { -6, 0, -6 }, heading = 0 },
             blocks = {
                 { name = 'CarWreck1Prefab', at = { -4, 0, 1 } },
-                { name = 'feelVehicle_pickup_a', at = { 1, 0, 0 } },
-                { name = 'feelVehicle_van_a', at = { 6, 0, 2 } },
+                { name = 'feelVehicle_pickup_a', at = { 1, 0, 0 }, rotation = 2 },
+                { name = 'feelVehicle_van_a', at = { 6, 0, 2 }, rotation = 2 },
             },
             camera = { orbit = { target = { 1, 1, 3 }, radius = 13, height = 3, from = 220, to = 175, fov = 50, duration = 5 } },
             shots = { { name = 'wrecks', mode = 'clean' } },
@@ -517,7 +517,7 @@ Config = {
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
             blocks = { { name = 'capChimneyLargeSmoke', at = { -1, 0, 2 } }, { name = 'capChimney', at = { 1, 0, 2 } } },
-            camera = { pos = { 0, 1.2, -2.5 }, lookAt = { 0, 1.2, 2 }, fov = 55 },
+            camera = { pos = { 0, 1.0, -0.6 }, lookAt = { 0, 0.45, 2 }, fov = 45 },
             shots = { { name = 'caps', mode = 'clean' } },
         },
 
@@ -527,8 +527,8 @@ Config = {
             caption = 'Craftable satellite dishes for roofs and walls.',
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
-            blocks = { { name = 'satelliteUnitLarge', at = { -1, 0, 2 } }, { name = 'satelliteUnitSmallFloor', at = { 2, 0, 1 } } },
-            camera = { pos = { 0.5, 1.4, -3 }, lookAt = { 0, 1.2, 2 }, fov = 55 },
+            blocks = { { name = 'satelliteUnitLarge', at = { -1, 0, 2 }, rotation = 2 }, { name = 'satelliteUnitSmallFloor', at = { 2, 0, 1 }, rotation = 2 } },
+            camera = { pos = { 0.5, 1.3, -0.8 }, lookAt = { 0.3, 1.0, 1.7 }, fov = 50 },
             shots = { { name = 'dishes', mode = 'clean' } },
         },
 
@@ -538,8 +538,9 @@ Config = {
             caption = 'Speakers with sirens, alarms, bells and horde warnings for your base.',
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { -6, 0, -6 }, heading = 0 },
-            blocks = { { name = 'FeelSpeaker_siren_1', at = { 0, 1, 2 } }, { name = 'terrDirt', at = { 0, 0, 2 } } },
-            camera = { pos = { 0, 1.6, 0 }, lookAt = { 0, 1.5, 2 }, fov = 50 },
+            -- on the back wall (the wall stands at z = 10), facing the camera; no support needed in the studio
+            blocks = { { name = 'FeelSpeaker_siren_1', at = { 0, 2, 9 }, rotation = 2 } },
+            camera = { pos = { 0, 2.0, 5.5 }, lookAt = { 0, 2.4, 9.5 }, fov = 45 },
             shots = { { name = 'speaker', mode = 'clean' } },
         },
 
