@@ -16,6 +16,18 @@
 --   'ui'    : like clean, but the scene's own page (page = 'resource', default: the scene's resource) stays
 --   'full'  : everything as the player sees it (HUD and pages), only the crosshair and hands off
 
+-- A small floor under the player and the props, for scenes in the sky studio that need the player's own aim.
+local function pad(x0, x1, z0, z1)
+    local t = {}
+    for x = x0, x1 do for z = z0, z1 do t[#t + 1] = { name = 'concreteShapes:cube', at = { x, -1, z } } end end
+    return t
+end
+local function withPad(list, ...)
+    local t = pad(...)
+    for i = 1, #list do t[#t + 1] = list[i] end
+    return t
+end
+
 Config = {
     -- Players with this ace may run the showcase (7DTD admins always may). The server console can start it too:
     --   showcase <player id or name> [scene id | all | stop]
@@ -235,14 +247,15 @@ Config = {
             family = 'd8', resource = 'd8-crops', requires = { 'd8-crops' },
             title = 'Crop growth tooltip',
             caption = 'Aim at a crop to see its stage and how long until harvest.',
-            place = 'stage', time = { 9, 0 }, weather = 'clear',
-            -- the player looks at a corn plant on a farm plot at eye height; the tooltip needs the player's own aim
+            place = 'studio', time = { 16, 30 }, weather = 'clear',
+            -- in the sky studio on a small floor: the player looks at a corn plant on a farm plot; the tooltip needs
+            -- the player's own aim, so this scene has no camera
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
-            blocks = {
+            blocks = withPad({
                 { name = 'farmPlotBlock', at = { -1, 0, 2 } }, { name = 'plantedCorn2', at = { -1, 1, 2 } },
                 { name = 'farmPlotBlock', at = { 0, 0, 2 } }, { name = 'plantedCorn2', at = { 0, 1, 2 } },
                 { name = 'farmPlotBlock', at = { 1, 0, 2 } }, { name = 'plantedCorn2', at = { 1, 1, 2 } },
-            },
+            }, -2, 2, -1, 3),
             setup = { { wait = 2 } },
             shots = { { name = 'tooltip', mode = 'ui' }, { name = 'tooltip-hud', mode = 'full' } },
         },
@@ -251,10 +264,10 @@ Config = {
             family = 'd8', resource = 'd8-concrete', requires = { 'd8-concrete' },
             title = 'Curing concrete',
             caption = 'Fresh concrete cures over time; aim at it to see how strong it is yet.',
-            place = 'stage', time = { 11, 0 }, weather = 'clear',
+            place = 'studio', time = { 16, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
-            -- placed for the player (by = them), so d8-concrete starts curing it
-            blocks = { { name = 'concreteShapes:cube', at = { 0, 0, 2 }, asPlayer = true }, { name = 'concreteShapes:cube', at = { 0, 1, 2 }, asPlayer = true } },
+            -- placed for the player (by = them), so d8-concrete starts curing it; the floor under it is not
+            blocks = withPad({ { name = 'concreteShapes:cube', at = { 0, 0, 2 }, asPlayer = true }, { name = 'concreteShapes:cube', at = { 0, 1, 2 }, asPlayer = true } }, -1, 1, -1, 1),
             setup = { { wait = 2.5 } },
             shots = { { name = 'tooltip', mode = 'ui' }, { name = 'tooltip-hud', mode = 'full' } },
         },
@@ -278,9 +291,9 @@ Config = {
             family = 'd8', resource = 'd8-buildassist', requires = { 'd8-buildassist' },
             title = 'Build assist',
             caption = 'Lines, walls and floors in one go, with the material cost before you build.',
-            place = 'stage', time = { 13, 0 }, weather = 'clear',
-            player = { at = { 0, 0, 0 }, heading = 0 },
-            camera = { pos = { 0, 1.7, 0 }, lookAt = { 0, 0.5, 8 }, fov = 60 },
+            place = 'backdrop', time = { 13, 0 }, weather = 'clear',
+            player = { at = { 0, 0, 0 }, heading = 270 },
+            camera = { pos = { 0, 1.7, 0 }, lookAt = { -30, 0.8, -4 }, fov = 60 },
             setup = {
                 { event = 'd8-buildassist:hello', args = { { available = true, creative = false } } },
                 { command = 'build' },
