@@ -334,9 +334,16 @@ Config = {
                 { event = 'orp-identity:open', args = { {
                     server = 'Day8 showcase', maxSlots = 3, mustChoose = false, selected = 1,
                     slots = {
-                        { slot = 1, name = 'Mia Kowalski', job = 'Police', grade = 'Sergeant', cash = 1240, bank = 48210, lastPlayedAgo = 7200, playtime = 2860 },
-                        { slot = 2, name = 'Daniel Reyes', job = 'Mechanic', grade = 'Owner', cash = 312, bank = 9875, lastPlayedAgo = 345600, playtime = 640 },
-                        { slot = 3, empty = true },
+                        -- each with a look, so the live model shows the selected character as on joining
+                        { slot = 1, name = 'Mia Kowalski', job = 'Police', grade = 'Sergeant', cash = 1240, bank = 48210, lastPlayedAgo = 7200, playtime = 2860,
+                          look = { male = false, appearance = { race = 'White', variant = 2, eyeColor = 'Green05', hair = 'ponytail', hairColor = '04 Brown', mustache = 0, chops = 0, beard = 0 },
+                                   body = { weight = -10, height = 0, muscle = 10 }, clothing = { body = 'LumberJack', hands = 'LumberJack', feet = 'LumberJack' } } },
+                        { slot = 2, name = 'Daniel Reyes', job = 'Mechanic', grade = 'Owner', cash = 312, bank = 9875, lastPlayedAgo = 345600, playtime = 640,
+                          look = { male = true, appearance = { race = 'Native', variant = 1, eyeColor = 'Brown05', hair = 'buzzcut', hairColor = '06 Black', mustache = 1, chops = 1, beard = 2 },
+                                   body = { weight = 20, height = 10, muscle = 30 }, clothing = { body = 'LumberJack', hands = 'LumberJack', feet = 'LumberJack' } } },
+                        { slot = 3, name = 'Lena Okafor', job = 'EMS', grade = 'Paramedic', cash = 86, bank = 15430, lastPlayedAgo = 1209600, playtime = 215,
+                          look = { male = false, appearance = { race = 'Black', variant = 3, eyeColor = 'Brown05', hair = 'midpart_long', hairColor = '06 Black', mustache = 0, chops = 0, beard = 0 },
+                                   body = { weight = 0, height = -10, muscle = 0 }, clothing = { body = 'LumberJack', hands = 'LumberJack', feet = 'LumberJack' } } },
                     },
                     options = {
                         races = { { id = 'White', label = 'Light', color = '#e8c4a8' }, { id = 'Asian', label = 'Warm', color = '#d9ad7c' },
@@ -351,7 +358,7 @@ Config = {
                     },
                     rules = { nameMin = 2, nameMax = 16, minAge = 18, maxAge = 90, year = 2026 },
                 } } },
-                { wait = 1.5 },
+                { wait = 3 },
             },
             shots = { { name = 'characters', mode = 'ui' } },
             -- closes the screen the way a chosen character does (an in-game player gets no spawn picker from it)
