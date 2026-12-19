@@ -23,7 +23,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 
 1. Ensure your server is running **Day8Core 0.7.156** or newer (`d8-radio` and `d8-tv` need **0.7.159** for audio and screens; on older cores they load and tell the player once that playback is unavailable; `d8-concrete` and `d8-buildassist` need Day8Core 0.7.163 or newer and stay off on older cores).
 2. Copy any resource folder from `resources/` into your server's `resources/` directory.
-3. Add `ensure d8-sit` (and any other desired resources) to your `server.cfg`.
+3. Add `ensure d8-sit` (and any other desired resources) to your `day8.cfg`.
 4. Optionally copy `config.default.lua` to `config.lua` inside a resource to customize settings.
 
 ## License
