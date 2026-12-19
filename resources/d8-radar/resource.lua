@@ -1,0 +1,19 @@
+name 'd8-radar'
+version '0.1.0'
+author 'Steel Hull Studio'
+description 'Procedural holographic Lidar 3-level voxel floorplan radar with live entity pings, sweep animation, and selectable themes.'
+min_core_version '0.7.156'
+game_version '3.5'
+
+config 'config.lua'
+ui_page 'html/index.html'
+
+files {
+    'html/index.html',
+    'html/style.css',
+    'html/app.js',
+}
+
+client_scripts {
+    'client/main.lua',
+}

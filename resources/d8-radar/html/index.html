@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-radar</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="radar-hud" class="hud pos-top-right hidden">
+        <div class="radar-header">
+            <span class="radar-title">LIDAR SCAN</span>
+            <span id="radar-contacts" class="radar-contacts">0 PING</span>
+        </div>
+        <div class="radar-frame">
+            <canvas id="radar-canvas" width="236" height="236"></canvas>
+        </div>
+        <div class="radar-footer">
+            <span id="radar-elev">ELEV 0m</span>
+            <span id="radar-range">18m / 3L</span>
+        </div>
+    </div>
+
+    <div id="drawer-overlay" class="overlay hidden">
+        <div class="drawer">
+            <div class="drawer-header">
+                <span class="title">LIDAR RADAR SETTINGS</span>
+                <button id="btn-close" class="icon-btn">ESC</button>
+            </div>
+
+            <div class="section">
+                <label class="label">THEME</label>
+                <div class="btn-grid">
+                    <button class="seg-btn" data-theme="dark">Minimal Dark</button>
+                    <button class="seg-btn" data-theme="amber">Amber</button>
+                    <button class="seg-btn" data-theme="emerald">Emerald</button>
+                    <button class="seg-btn" data-theme="ice">Ice</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">CORNER POSITION</label>
+                <div class="btn-grid">
+                    <button class="seg-btn" data-pos="top-left">Top Left</button>
+                    <button class="seg-btn" data-pos="top-right">Top Right</button>
+                    <button class="seg-btn" data-pos="bottom-left">Bottom Left</button>
+                    <button class="seg-btn" data-pos="bottom-right">Bottom Right</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="row-between">
+                    <label class="label">RADAR SIZE</label>
+                    <span id="size-val" class="mono">236px</span>
+                </div>
+                <input id="size-range" type="range" min="180" max="320" step="4" value="236" />
+            </div>
+
+            <div class="section toggles">
+                <label class="toggle"><input id="chk-visible" type="checkbox" /> Visible</label>
+                <label class="toggle"><input id="chk-rotate" type="checkbox" checked /> Rotate with Heading</label>
+                <label class="toggle"><input id="chk-sweep" type="checkbox" checked /> Sweep Animation</label>
+                <label class="toggle"><input id="chk-below" type="checkbox" checked /> Floor Below</label>
+                <label class="toggle"><input id="chk-above" type="checkbox" checked /> Floor Above</label>
+                <label class="toggle"><input id="chk-zombies" type="checkbox" checked /> Zombies</label>
+                <label class="toggle"><input id="chk-animals" type="checkbox" checked /> Animals</label>
+                <label class="toggle"><input id="chk-players" type="checkbox" checked /> Players</label>
+                <label class="toggle"><input id="chk-vehicles" type="checkbox" checked /> Vehicles</label>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
