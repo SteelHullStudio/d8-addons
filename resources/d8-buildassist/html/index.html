@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-buildassist</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <!-- Strip shown while build mode is on and the panel is closed -->
+    <div id="strip" class="strip hidden">
+        <span id="strip-mode" class="strip-mode">LINE</span>
+        <span id="strip-info" class="strip-info">Pick a block</span>
+        <span id="strip-keys" class="strip-keys"></span>
+    </div>
+
+    <div id="root" class="overlay hidden">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="head-left">
+                    <span class="title">BUILD ASSIST</span>
+                    <span id="creative" class="badge hidden">CREATIVE</span>
+                </div>
+                <button id="btn-close" class="icon-btn">ESC</button>
+            </div>
+
+            <div id="notice" class="notice hidden">Build assist is not available on this server (the core is too old).</div>
+
+            <div class="tabs" id="tabs">
+                <button class="tab" data-mode="line">Line</button>
+                <button class="tab" data-mode="fill">Fill</button>
+                <button class="tab" data-mode="upgrade">Upgrade</button>
+                <button class="tab" data-mode="rotate">Rotate</button>
+            </div>
+
+            <div class="section info-grid">
+                <span class="label">BLOCK</span><span id="info-template" class="value">None picked</span>
+                <span class="label">CORNER A</span><span id="info-a" class="value mono">--</span>
+                <span class="label">CORNER B</span><span id="info-b" class="value mono">--</span>
+                <span class="label">SIZE</span><span id="info-size" class="value mono">--</span>
+            </div>
+
+            <div id="opts-line" class="section opts">
+                <div class="row-between">
+                    <label class="label" for="length">LENGTH</label>
+                    <span id="length-val" class="mono">4</span>
+                </div>
+                <input id="length" type="range" min="1" max="16" value="4" />
+                <label class="label">DIRECTION</label>
+                <div class="chips" id="dirs">
+                    <button class="chip" data-dir="auto">Auto</button>
+                    <button class="chip" data-dir="up">Up</button>
+                    <button class="chip" data-dir="down">Down</button>
+                    <button class="chip" data-dir="north">N</button>
+                    <button class="chip" data-dir="south">S</button>
+                    <button class="chip" data-dir="east">E</button>
+                    <button class="chip" data-dir="west">W</button>
+                </div>
+                <label class="check"><input id="both" type="checkbox" /> Both sides (mirror)</label>
+            </div>
+
+            <div id="opts-rotate" class="section opts hidden">
+                <label class="label">TURN</label>
+                <div class="chips" id="turns">
+                    <button class="chip" data-turns="1">90°</button>
+                    <button class="chip" data-turns="2">180°</button>
+                    <button class="chip" data-turns="3">270°</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">PREVIEW</label>
+                <div id="preview" class="preview">--</div>
+                <div id="costs" class="costs"></div>
+            </div>
+
+            <div class="hint" id="hint"></div>
+
+            <div class="actions">
+                <button id="btn-clear" class="btn">Clear</button>
+                <button id="btn-undo" class="btn">Undo</button>
+                <button id="btn-apply" class="btn primary">Apply</button>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
