@@ -198,7 +198,7 @@ Config = {
             place = 'studio', time = { 19, 30 }, weather = 'clear',
             player = { at = { 0, 0, -4 }, heading = 0 },
             -- the TV stands at (0, 0, 2) and shows its screen on the south face, towards the camera
-            blocks = { { name = 'tvLargeStand2x2', at = { 0, 0, 2 }, rotation = 0 } },
+            blocks = { { name = 'tvLargeStand2x2', at = { 0, 0, 2 }, rotation = 2 } },
             camera = {
                 from = { pos = { -2.5, 2.2, -2.5 }, lookAt = { 0, 1, 2 } },
                 pos = { -1.2, 1.5, -1.2 }, lookAt = { 0.2, 1, 2 }, fov = 50, duration = 3,
