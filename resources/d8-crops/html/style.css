@@ -1,0 +1,116 @@
+/* DAY8 Minimal Dark theme for d8-crops HUD tooltip */
+:root {
+    --bg: #130f0c;
+    --panel: #1a1512;
+    --panel-alt: #241e19;
+    --deep: #0d0a08;
+    --border: #2e2620;
+    --text: #f5ebe2;
+    --muted: #a89c90;
+    --faint: #766b60;
+    --accent: #e3561a;
+    --ok: #8fcf3c;
+    --radius: 2px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.crop-card {
+    position: fixed;
+    left: 50%;
+    top: 56%;
+    transform: translateX(-50%);
+    min-width: 224px;
+    background: rgba(26, 21, 18, 0.92);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+}
+
+.crop-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 7px;
+}
+
+.crop-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.crop-stage {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.crop-stage.mature {
+    color: var(--ok);
+}
+
+.progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 7px;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.25s linear;
+}
+
+.progress-fill.mature {
+    background: var(--ok);
+}
+
+.crop-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+}
+
+.crop-pct {
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--muted);
+}
+
+.crop-time {
+    color: var(--faint);
+}
+
+.crop-time.mature {
+    color: var(--ok);
+}

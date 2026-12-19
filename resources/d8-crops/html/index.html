@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-crops HUD</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="crop-card" class="crop-card hidden">
+        <div class="crop-top">
+            <span id="crop-name" class="crop-name">Crop</span>
+            <span id="crop-stage" class="crop-stage">Growing</span>
+        </div>
+        <div class="progress-track">
+            <div id="crop-bar" class="progress-fill"></div>
+        </div>
+        <div class="crop-bottom">
+            <span id="crop-pct" class="crop-pct">0%</span>
+            <span id="crop-time" class="crop-time">--</span>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
