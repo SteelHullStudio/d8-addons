@@ -1,5 +1,5 @@
 name 'd8-sit'
-version '0.1.1'
+version '0.1.2'
 author 'Steel Hull Studio'
 description 'Sit or lie down on any vanilla or modded chair, bench, stool, sofa, or bed.'
 min_core_version '0.7.156'

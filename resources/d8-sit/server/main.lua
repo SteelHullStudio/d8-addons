@@ -68,13 +68,7 @@ local function dist3(a, b)
 end
 
 -- Client requests to sit or lie on a targeted block.
-RegisterNetEvent('d8-sit:requestPose', {
-    rate = 3,
-    burst = 6,
-    maxBytes = 512,
-    args = { 'string', 'number', 'number', 'number', 'number', 'string?' },
-}, function(blockName, bx, by, bz, yaw, preferredMode)
-    local source = source
+local function poseAt(source, blockName, bx, by, bz, yaw, preferredMode)
     if not hasPoseNatives() then
         notifyPlayer(source, 'Seating requires Day8Core 0.7.156 or newer.', 'error')
         return
@@ -141,6 +135,32 @@ RegisterNetEvent('d8-sit:requestPose', {
     })
 
     notifyPlayer(source, pose == 'lie' and 'Lying down.' or 'Sitting down.', 'success')
+end
+
+RegisterNetEvent('d8-sit:requestPose', {
+    rate = 3,
+    burst = 6,
+    maxBytes = 512,
+    args = { 'string', 'number', 'number', 'number', 'number', 'string?' },
+}, function(blockName, bx, by, bz, yaw, preferredMode)
+    poseAt(source, blockName, bx, by, bz, yaw, preferredMode)
+end)
+
+-- A seat chosen by a script instead of by aiming (exports SitAt on the client): the server reads the block itself.
+RegisterNetEvent('d8-sit:requestPoseAt', {
+    rate = 3,
+    burst = 6,
+    maxBytes = 256,
+    args = { 'number', 'number', 'number', 'number', 'string?' },
+}, function(bx, by, bz, yaw, preferredMode)
+    local source = source
+    local getBlock = rawget(_G, 'GetBlock')
+    local b = type(getBlock) == 'function' and getBlock(math.floor(bx), math.floor(by), math.floor(bz)) or nil
+    if not b or type(b.name) ~= 'string' then
+        notifyPlayer(source, 'There is no seat there.', 'error')
+        return
+    end
+    poseAt(source, b.name, bx, by, bz, yaw, preferredMode)
 end)
 
 -- Client requests to stand up.

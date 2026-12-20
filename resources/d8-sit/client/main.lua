@@ -138,6 +138,26 @@ CreateThread(function()
     end)
 end)
 
+-- Seats the player on a given block without aiming (scripts, tutorials, the showcase):
+-- TriggerEvent('d8-sit:sitAt', { x, y, z }, 'sit' | 'lie' | nil, yaw) or exports['d8-sit']:SitAt(x, y, z, mode, yaw).
+-- yaw is where the player faces (degrees); without it the player faces back towards where they stand.
+local function sitAt(x, y, z, mode, yaw)
+    if type(x) ~= 'number' or type(y) ~= 'number' or type(z) ~= 'number' then return false end
+    if mode ~= nil and mode ~= 'sit' and mode ~= 'lie' then mode = nil end
+    if type(yaw) ~= 'number' then
+        local ped = PlayerPedId()
+        yaw = (((ped and GetEntityHeading(ped)) or 0) + 180.0) % 360.0
+    end
+    TriggerServerEvent('d8-sit:requestPoseAt', x, y, z, yaw, mode)
+    return true
+end
+
+AddEventHandler('d8-sit:sitAt', function(pos, mode, yaw)
+    if type(pos) == 'table' then sitAt(tonumber(pos.x), tonumber(pos.y), tonumber(pos.z), mode, tonumber(yaw)) end
+end)
+
+exports('SitAt', sitAt)
+
 -- Public client exports
 exports('IsSitting', function()
     return currentSeat ~= nil

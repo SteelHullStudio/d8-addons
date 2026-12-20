@@ -352,7 +352,8 @@ return {
                 pos = { 2.9, 2.1, -2.6 }, lookAt = { 0.4, 1.6, 1.2 }, fov = 48, duration = 3, focus = { aperture = 2.8 },
                 showPlayer = true,
             },
-            setup = { { command = 'sit' }, { wait = 2 } },
+            -- the seat is given directly: /sit aims through the active camera, which is the showcase camera here
+            setup = { { event = 'd8-sit:sitAt', args = { { at = { 0, 1, 1 } }, 'sit', 180 } }, { wait = 2 } },
             shots = { { name = 'sofa', mode = 'clean', main = true }, { name = 'sofa-hud', mode = 'full' } },
             cleanup = { { command = 'stand' }, { wait = 0.5 } },
         },
@@ -370,7 +371,7 @@ return {
                 { name = 'officeChair01Black', at = { -2, 0, 1 }, rotation = 1 },
             }, -3, 3, -2, 3),
             camera = { pos = { 3.4, 1.6, -0.4 }, lookAt = { 0.5, 0.9, 1.6 }, fov = 50, focus = { aperture = 2.8 }, showPlayer = true },
-            setup = { { command = 'lie' }, { wait = 2 } },
+            setup = { { event = 'd8-sit:sitAt', args = { { at = { 0, 0, 1 } }, 'lie', 180 } }, { wait = 2 } },
             shots = { { name = 'bed', mode = 'clean' } },
             cleanup = { { command = 'stand' }, { wait = 0.5 } },
         },
@@ -453,7 +454,10 @@ return {
                 { 'plantedCorn2', 'plantedCorn2', 'plantedCorn2', 'plantedCorn2', 'plantedCorn2' },
                 { 'plantedCorn3Harvest', 'plantedCorn3Harvest', 'plantedCorn3Harvest', 'plantedCorn3Harvest', 'plantedCorn3Harvest' }),
             setup = { { wait = 2 } },
-            shots = { { name = 'growing', mode = 'ui', main = true }, { name = 'growing-hud', mode = 'full' } },
+            shots = {
+                { name = 'growing', mode = 'ui', main = true, before = { { event = 'd8-crops:preview', args = { { label = 'Corn', stageLabel = 'Growing', percent = 62, timeLabel = '1h 24m', seconds = 10 } } }, { wait = 0.6 } } },
+                { name = 'growing-hud', mode = 'full', before = { { event = 'd8-crops:preview', args = { { label = 'Corn', stageLabel = 'Growing', percent = 62, timeLabel = '1h 24m', seconds = 10 } } }, { wait = 0.6 } } },
+            },
         },
 
         ['d8-crops-seedling'] = {
@@ -466,7 +470,7 @@ return {
                 { 'plantedPotato1', 'plantedPotato1', 'plantedPotato1', 'plantedPotato1', 'plantedPotato1' },
                 { 'plantedPotato2', 'plantedPotato2', 'plantedPotato2', 'plantedPotato2', 'plantedPotato2' }),
             setup = { { wait = 2 } },
-            shots = { { name = 'seedling', mode = 'ui' } },
+            shots = { { name = 'seedling', mode = 'ui', before = { { event = 'd8-crops:preview', args = { { label = 'Potato', stageLabel = 'Seedling', percent = 8, timeLabel = '3h 05m', seconds = 10 } } }, { wait = 0.6 } } } },
         },
 
         ['d8-crops-harvest'] = {
@@ -479,7 +483,7 @@ return {
                 { 'plantedPumpkin3Harvest', 'plantedPumpkin3Harvest', 'plantedPumpkin3Harvest', 'plantedPumpkin3Harvest', 'plantedPumpkin3Harvest' },
                 { 'plantedCorn3Harvest', 'plantedCorn3Harvest', 'plantedCorn3Harvest', 'plantedCorn3Harvest', 'plantedCorn3Harvest' }),
             setup = { { wait = 2 } },
-            shots = { { name = 'mature', mode = 'ui' } },
+            shots = { { name = 'mature', mode = 'ui', before = { { event = 'd8-crops:preview', args = { { label = 'Pumpkin', stageLabel = 'Mature', percent = 100, timeLabel = 'Ready', seconds = 10 } } }, { wait = 0.6 } } } },
         },
 
         ['d8-crops-berries'] = {
@@ -492,7 +496,7 @@ return {
                 { 'plantedBlueberry2', 'plantedBlueberry2', 'plantedBlueberry2', 'plantedBlueberry2', 'plantedBlueberry2' },
                 { 'plantedBlueberry3Harvest', 'plantedBlueberry3Harvest', 'plantedBlueberry3Harvest', 'plantedBlueberry3Harvest', 'plantedBlueberry3Harvest' }),
             setup = { { wait = 2 } },
-            shots = { { name = 'berries', mode = 'ui' } },
+            shots = { { name = 'berries', mode = 'ui', before = { { event = 'd8-crops:preview', args = { { label = 'Blueberry', stageLabel = 'Growing', percent = 74, timeLabel = '48m 20s', seconds = 10 } } }, { wait = 0.6 } } } },
         },
 
         -- d8-concrete cures over in-game time. In the studio the props are placed before the scene sets its clock,
@@ -561,9 +565,8 @@ return {
             .. 'exteriorHouseDoorBrown, plantHouseTallPottedGreen, plantHousePottedGreen, officeChair01Black, couchUglyLargeBrown, '
             .. 'bunkBedMade, cntWoodWritableCrate, plantedCorn3Harvest, plantedPotato1/2, plantedPumpkin3Harvest, '
             .. 'plantedBlueberry2/3Harvest, vehicleMotorcyclePlaceable. Rotation 2 is assumed to face south (as for the TV).',
-        'd8-sit: the pose comes from the server (SetPlayerPose) after /sit or /lie aims at the furniture. The sit scenes stand '
-            .. 'on the ground with a camera, which works only if GetAimTarget still follows the player while the cinematic '
-            .. 'camera is on; if the player stays standing, move the camera to a second scene or check the aim natives.',
+        'd8-sit: /sit and /lie aim through the active camera, which is the showcase camera during a scene, so the scenes '
+            .. 'seat the player with the d8-sit:sitAt event (d8-sit 0.1.2) on the furniture block instead.',
         'd8-sit-bed: the bunk bed must be lengthwise towards the player (foot towards -z) for the lying pose to line up; '
             .. 'flip its rotation if the player lies across it.',
         'd8-concrete: the "Setting" and "Hardening" stages rely on the clock jump between d8-concrete-fresh (07:00) and '
@@ -574,8 +577,9 @@ return {
             .. 'changed by clicks in the panel (NUI callbacks), not by events or commands, so only the line mode with its ghost '
             .. 'blocks is shown. The preview and cost come from the server for the picked block. The old scene injected a '
             .. 'preview without a picked block, so its panel showed the "no block picked" problem instead.',
-        'd8-crops / d8-concrete: their tooltips follow the real aimed block every 0.4 s, so demo data sent by event is '
-            .. 'overwritten at once; these scenes use real plants and real curing concrete in front of the player instead.',
+        'd8-crops / d8-concrete: their tooltips follow the real aimed block every 0.4 s; a level look at eye height passes '
+            .. 'over low plants, so the scenes show the tooltip with the preview events (d8-crops:preview, d8-concrete:preview), '
+            .. 'which pause the aim check for a few seconds.',
         'd8-radio: the block and car tuners play real 3D streams of the default stations so the status reads "Playing" '
             .. '(needs internet on the game client). The walkman only starts from a click in its panel, so its status line '
             .. 'may read "Waiting for the stream". There is no vanilla radio block to show in the world.',

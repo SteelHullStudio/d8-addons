@@ -37,6 +37,28 @@ local function showTooltip(payload)
     })
 end
 
+-- Shows the tooltip without aiming at a real crop, for a showcase or a tutorial: TriggerEvent('d8-crops:preview',
+-- { label, stageLabel, percent, timeLabel, seconds }); nil hides it. The aim check pauses meanwhile.
+local previewUntil = 0
+AddEventHandler('d8-crops:preview', function(data)
+    if type(data) ~= 'table' then
+        previewUntil = 0
+        hideTooltip()
+        return
+    end
+    previewUntil = GetGameTimer() + math.floor((tonumber(data.seconds) or 8) * 1000)
+    local pct = math.max(0, math.min(100, math.floor(tonumber(data.percent) or 50)))
+    isShowing = true
+    SendNUIMessage({
+        type = 'showCrop',
+        label = data.label or 'Crop',
+        stageLabel = data.stageLabel or D8Crops.FormatStage(data.stage, pct),
+        percent = pct,
+        timeLabel = data.timeLabel or 'Ready',
+        mature = pct >= 100,
+    })
+end)
+
 RegisterNetEvent('d8-crops:cropInfo', function(data)
     if type(data) ~= 'table' or not data.isCrop then
         hideTooltip()
@@ -61,7 +83,9 @@ CreateThread(function()
         local interval = (Config and Config.PollIntervalMs) or 450
         Wait(math.max(200, interval))
 
-        if not hudEnabled or IsNuiFocused() then
+        if GetGameTimer() < previewUntil then
+            -- a preview is showing: leave it alone
+        elseif not hudEnabled or IsNuiFocused() then
             hideTooltip()
         else
             local aimFn = rawget(_G, 'GetAimTarget')
