@@ -49,7 +49,8 @@ for _, n in ipairs(VANILLA_TVS) do
     check(D8Tv.IsFitted(n), n .. ': its screen goes on the measured glass')
     check(D8Tv.IsTvBlock(n:lower()) and D8Tv.IsTvBlock(n:upper()), n .. ': found in any case')
     local w, h = D8Tv.ScreenSize(n)
-    check(m ~= nil and w == m.size[1] and h == m.size[2], n .. ': the server sends the glass size')
+    local want = m and (m.opening or m.size) or {}
+    check(m ~= nil and w == want[1] and h == want[2], n .. ': the server sends the glass size (the opening on a curved glass)')
 end
 for _, n in ipairs(FALLEN) do
     check(D8Tv.KnownBlock(n) ~= nil, n .. ': measured')
@@ -93,9 +94,15 @@ for name, m in pairs(D8Tv.Models) do
     check(bx[1] < bx[4] and bx[2] < bx[5] and bx[3] < bx[6], name .. ': model box')
     check(g[1] >= bx[1] and g[1] <= bx[4] and g[2] >= bx[2] and g[2] <= bx[5] and g[3] >= bx[3] - 0.001 and g[3] <= bx[6] + 0.001,
         name .. ': the glass lies in the model')
-    local res = D8Tv.Resolution(m.size[1], m.size[2])
-    check(res.w <= 1920 and res.h <= 1080 and math.abs(res.w / res.h - m.size[1] / m.size[2]) < 0.005,
+    local sz = m.opening or m.size
+    local res = D8Tv.Resolution(sz[1], sz[2])
+    check(res.w <= 1920 and res.h <= 1080 and math.abs(res.w / res.h - sz[1] / sz[2]) < 0.005,
         name .. ': the page has the glass aspect (' .. res.w .. 'x' .. res.h .. ')')
+    check((m.opening ~= nil) == (m.curved == true), name .. ': an opening exactly when the glass is curved')
+    if m.opening then
+        check(m.opening[1] > m.size[1] and m.opening[2] > m.size[2] and m.opening[1] - m.size[1] < 0.06 and m.opening[2] - m.size[2] < 0.06,
+            name .. ': the opening is a little larger than the glass it holds')
+    end
 end
 
 -- =====================================================================================================================
@@ -139,6 +146,7 @@ local function qEuler(x, y, z) return qMul(qAxis(y, UP), qMul(qAxis(x, RIGHT), q
 local function add(a, b) return { a[1] + b[1], a[2] + b[2], a[3] + b[3] } end
 
 -- The glass corners in the world as the game draws them: the model at parent + (0.5, 0, 0.5) + the turned offset.
+-- (On a curved glass the corners of the opening around it, which the flat screen fills.)
 local function gameGlass(b, m, parent, rot)
     local q = GAME_Q[rot]
     local mo = b.offset or { 0, 0.5, 0 }
@@ -151,7 +159,8 @@ local function gameGlass(b, m, parent, rot)
     local corners = {}
     for _, sx in ipairs({ -1, 1 }) do
         for _, sy in ipairs({ -1, 1 }) do
-            local c = add(m.glass, qRot(qEuler(t[1], t[2], t[3]), { sx * m.size[1] / 2, sy * m.size[2] / 2, 0 }))
+            local sz = m.opening or m.size
+            local c = add(m.glass, qRot(qEuler(t[1], t[2], t[3]), { sx * sz[1] / 2, sy * sz[2] / 2, 0 }))
             corners[#corners + 1] = add(pivot, qRot(q, c))
         end
     end

@@ -174,9 +174,9 @@ do
     W.run(2)
     c = W.created[#W.created]
     local fitc = E.D8Tv.FitGlass('tvCRT', { x = 10, y = 60, z = 30 }, 1, E.Config.Screen.Offset)
-    check(#W.created == before + 2 and c.opts.pos and near(c.opts.width, 0.6361) and near(c.opts.pos.x, fitc.pos.x) and near(c.opts.rot.y, 90),
-        'the block arrived: made again on the CRT glass, facing east')
-    check(c.opts.resolution.w == math.floor(720 * 0.6361 / 0.4849 + 0.5), 'CRT: a 4:3 page')
+    check(#W.created == before + 2 and c.opts.pos and near(c.opts.width, 0.6598) and near(c.opts.pos.x, fitc.pos.x) and near(c.opts.rot.y, 90),
+        'the block arrived: made again on the CRT, filling the opening around its curved glass, facing east')
+    check(c.opts.resolution.w == math.floor(720 * 0.6598 / 0.5065 + 0.5), 'CRT: a page with the aspect of the opening')
     local msgs = 0
     for _, s in ipairs(W.sent) do if s.id == c.id and s.msg.type == 'd8tv:state' then msgs = msgs + 1 end end
     check(msgs > 0, 'the remade screen gets the channel state again')
@@ -207,7 +207,7 @@ do
     E.Notify = function() end
     W.handlers['cmd:tvblock']()
     local found = false
-    for _, line in ipairs(W.printed) do if line:find('rotation 1: glass 0.636 x 0.485 m', 1, true) then found = true end end
+    for _, line in ipairs(W.printed) do if line:find('rotation 1: glass 0.660 x 0.506 m', 1, true) then found = true end end
     check(found, '/tvblock prints the glass of the aimed TV')
     for _, line in ipairs(W.printed) do check(not line:find('THREAD ERROR', 1, true) and not line:find('Could not', 1, true), 'client log: ' .. line) end
 end

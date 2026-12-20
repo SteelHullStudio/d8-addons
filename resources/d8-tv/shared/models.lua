@@ -12,6 +12,8 @@
 --   tilt   = { pitch, yaw, roll }  only for a glass that does not face straight along +z (degrees, as Unity turns:
 --                                  roll, then pitch, then yaw); the laptop's lid leans back, the fallen TVs lie face down
 --   curved = true               the glass bulges (the CRT): the flat screen goes in front of its front-most point
+--   opening = { w, h }          on a curved glass, the opening in the bezel around it: the flat screen fills that
+--                               (same middle), so from an angle the bezel's inner edge shows before the glass does
 --   box    = { x0, y0, z0, x1, y1, z1 }  the whole model as the game draws it; the client compares it with the model
 --            in the game to find how far the game lifted or lowered it (a TV standing on soil follows the ground)
 --
@@ -73,12 +75,12 @@ D8Tv.Models = {
     TVLargeWall4BlockEBS           = { glass = { -0.4990,  1.0230, -0.4203 }, size = { 2.4397, 1.2702 },
                                        box = { -1.7550, 0.2934, -0.5086, 0.7570, 1.7010, -0.4004 } },
 
-    -- The old tube TV: a curved glass, 4:3.
-    tvCRT                          = { glass = {  0.0000,  0.4137,  0.2622 }, size = { 0.6361, 0.4849 }, curved = true,
+    -- The old tube TV: a curved glass, about 4:3, that bulges 4.4 cm; the screen fills the opening in the bezel.
+    tvCRT                          = { glass = {  0.0000,  0.4137,  0.2622 }, size = { 0.6361, 0.4849 }, curved = true, opening = { 0.6598, 0.5065 },
                                        box = { -0.4000, 0.0000, -0.2587, 0.4000, 0.7358, 0.2622 } },
-    tvCRTPlayerOff                 = { glass = {  0.0000,  0.4137,  0.2622 }, size = { 0.6361, 0.4849 }, curved = true,
+    tvCRTPlayerOff                 = { glass = {  0.0000,  0.4137,  0.2622 }, size = { 0.6361, 0.4849 }, curved = true, opening = { 0.6598, 0.5065 },
                                        box = { -0.4000, 0.0000, -0.2587, 0.4000, 0.7358, 0.2622 } },
-    tvCRTPlayerOn                  = { glass = {  0.0000,  0.4137,  0.2622 }, size = { 0.6361, 0.4849 }, curved = true,
+    tvCRTPlayerOn                  = { glass = {  0.0000,  0.4137,  0.2622 }, size = { 0.6361, 0.4849 }, curved = true, opening = { 0.6598, 0.5065 },
                                        box = { -0.4000, 0.0000, -0.2587, 0.4000, 0.7358, 0.2622 } },
 
     -- Computer monitors (16:10) and laptops: TV-like screens, not TVs by default.

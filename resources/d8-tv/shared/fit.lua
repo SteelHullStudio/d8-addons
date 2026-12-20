@@ -130,11 +130,18 @@ function D8Tv.ResetIndex()
     if D8Tv.ClearTvCache then D8Tv.ClearTvCache() end
 end
 
--- The glass size { w, h } in metres for a block name, or nil when the model is not in the table.
+-- The size the screen gets on a model: its glass, or on a curved glass the opening in the bezel around it.
+local function screenSize(m)
+    local s = (type(m.opening) == 'table' and tonumber(m.opening[1]) and tonumber(m.opening[2])) and m.opening or m.size
+    return tonumber(s[1]) or 1, tonumber(s[2]) or 0.5625
+end
+
+-- The screen size w, h in metres for a block name (the glass; on a curved glass the opening in the bezel around it),
+-- or nil when the model is not in the table.
 function D8Tv.GlassSize(name)
     local _, m = D8Tv.KnownBlock(name)
     if not m then return nil end
-    return tonumber(m.size[1]) or 1, tonumber(m.size[2]) or 0.5625
+    return screenSize(m)
 end
 
 -- A page resolution with the glass's own aspect: the configured height (720 by default) and as wide as the glass is,
@@ -192,6 +199,7 @@ function D8Tv.FitGlass(name, parent, rotation, offset)
     local n = { F[1][3], F[2][3], F[3][3] }
     local off = tonumber(offset) or 0.003
     local pitch, yaw, roll = D8Tv.Euler(F)
+    local w, h = screenSize(m)
     return {
         pos = {
             x = p[1] + 0.5 + c[1] + n[1] * off,
@@ -199,8 +207,8 @@ function D8Tv.FitGlass(name, parent, rotation, offset)
             z = p[3] + 0.5 + c[3] + n[3] * off,
         },
         rot = { x = pitch, y = yaw, z = roll },
-        width = tonumber(m.size[1]) or 1,
-        height = tonumber(m.size[2]) or 0.5625,
+        width = w,
+        height = h,
         normal = { x = n[1], y = n[2], z = n[3] },
     }
 end

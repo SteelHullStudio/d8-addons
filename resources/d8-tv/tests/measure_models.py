@@ -6,7 +6,8 @@
 # is copied. For every model in D8Tv.Models it finds <model>Prefab.prefab, takes the model's flat screen part (the
 # child whose name starts with "screen", its most detailed level), and measures in the prefab's own space:
 #   glass  the middle of that part (on a curved glass: the plane through its front-most point), size its width and
-#          height, tilt its turn when it does not face +z (Unity Euler angles), curved when it is not flat
+#          height, tilt its turn when it does not face +z (Unity Euler angles), curved when it is not flat, and on a
+#          curved glass the opening in the bezel around it (opening: width and height)
 #   box    the whole model as the game's renderers report it (each renderer's own box, turned and scaled)
 # Then it prints each model as a Lua row and the differences to models.lua (exit 1 when one is off by more than
 # 0.2 mm or 0.05 degrees).
@@ -136,7 +137,7 @@ def measure(root_go):
     screens = sorted((r for r in rs if r[0].lower().startswith('screen') and r[3]), key=lambda r: r[0])
     if not screens:
         return None
-    _, gm, gmesh, _ = screens[0]
+    gname, gm, gmesh, _ = screens[0]
     vs, ns = mesh_points(gmesh)
     pts = [ap(gm, v) for v in vs]
     nm = normal_matrix(gm)
@@ -164,8 +165,32 @@ def measure(root_go):
     pn = [dot(sub(p, origin), n) for p in pts]
     center = add(add(origin, mul(xax, (max(pu) + min(pu)) / 2)), mul(up, (max(pv) + min(pv)) / 2))
     center = add(center, mul(n, max(pn)))
-    return {'glass': center, 'size': [max(pu) - min(pu), max(pv) - min(pv)], 'tilt': euler([xax, up, n]),
-            'curved': len(pts) != 4, 'box': lo + hi}
+    w, h = max(pu) - min(pu), max(pv) - min(pv)
+    r = {'glass': center, 'size': [w, h], 'tilt': euler([xax, up, n]), 'curved': len(pts) != 4, 'box': lo + hi}
+    if r['curved']:
+        # A flat screen cannot lie on a curved glass: it fills the opening in the bezel around the glass instead. The
+        # opening: the nearest body points just outside the glass, on its sides and above and below it, that are not
+        # behind the glass (the body of the same detail level as the glass).
+        lod = re.search(r'(_LOD\d+)$', gname)
+        body = [b for b in rs if not b[0].lower().startswith('screen') and b[3] and (not lod or b[0].endswith(lod.group(1)))]
+        rim = min(dot(sub(p, center), n) for p in pts)
+        side, top, bottom = None, None, None
+        for _, m, mesh, _ in body:
+            for v in mesh_points(mesh)[0]:
+                d = sub(ap(m, v), center)
+                u, vv, dn = dot(d, xax), dot(d, up), dot(d, n)
+                if dn < rim - 0.002:
+                    continue
+                if abs(vv) < h / 2 - 0.001 and w / 2 + 0.002 < abs(u) < w / 2 + 0.05:
+                    side = abs(u) if side is None else min(side, abs(u))
+                if abs(u) < w / 2 - 0.001 and h / 2 + 0.002 < vv < h / 2 + 0.05:
+                    top = vv if top is None else min(top, vv)
+                if abs(u) < w / 2 - 0.001 and -h / 2 - 0.05 < vv < -h / 2 - 0.002:
+                    bottom = vv if bottom is None else max(bottom, vv)
+        if side is not None and top is not None and bottom is not None:
+            r['opening'] = [2 * side, top - bottom]
+            r['opening_shift'] = (top + bottom) / 2
+    return r
 
 
 def lua_row(name, r):
@@ -177,6 +202,8 @@ def lua_row(name, r):
         extra += ', tilt = { %s }' % ', '.join(('%.2f' % a).replace('-0.00', '0.00') for a in r['tilt'])
     if r['curved']:
         extra += ', curved = true'
+    if r.get('opening'):
+        extra += ', opening = { %s }' % ', '.join(f(v) for v in r['opening'])
     return '%s = { glass = { %s }, size = { %s }%s, box = { %s } },' % (
         name, ', '.join(f(v) for v in r['glass']), ', '.join(f(v) for v in r['size']), extra, ', '.join(f(v) for v in r['box']))
 
@@ -187,13 +214,14 @@ def read_table(path):
     rows = {}
     num = r'(-?[\d.]+)'
     pat = re.compile(r'(\w+)\s*=\s*\{\s*glass = \{\s*' + r',\s*'.join([num] * 3) + r'\s*\},\s*size = \{\s*' + num + r',\s*' + num
-                     + r'\s*\}(?:,\s*tilt = \{\s*' + r',\s*'.join([num] * 3) + r'\s*\})?(,\s*curved = true)?,\s*box = \{\s*'
+                     + r'\s*\}(?:,\s*tilt = \{\s*' + r',\s*'.join([num] * 3) + r'\s*\})?(,\s*curved = true)?'
+                     + r'(?:,\s*opening = \{\s*' + num + r',\s*' + num + r'\s*\})?,\s*box = \{\s*'
                      + r',\s*'.join([num] * 6) + r'\s*\}\s*\}')
     for m in pat.finditer(body):
         g = m.groups()
         rows[g[0]] = {'glass': [float(v) for v in g[1:4]], 'size': [float(v) for v in g[4:6]],
                       'tilt': [float(v) for v in g[6:9]] if g[6] else [0.0, 0.0, 0.0], 'curved': bool(g[9]),
-                      'box': [float(v) for v in g[10:16]]}
+                      'opening': [float(v) for v in g[10:12]] if g[10] else None, 'box': [float(v) for v in g[12:18]]}
     return rows
 
 
@@ -226,6 +254,11 @@ def main():
             bad += 1
             continue
         d = max([abs(a - b) for a, b in zip(r['glass'] + r['size'] + r['box'], have['glass'] + have['size'] + have['box'])])
+        if r.get('opening') or have.get('opening'):
+            if not (r.get('opening') and have.get('opening')):
+                d = 1.0
+            else:
+                d = max([d] + [abs(a - b) for a, b in zip(r['opening'], have['opening'])])
         dt = max(abs(((a - b + 180) % 360) - 180) for a, b in zip(r['tilt'], have['tilt']))
         ok = d <= 0.0002 and dt <= 0.05 and r['curved'] == have['curved']
         bad += 0 if ok else 1
