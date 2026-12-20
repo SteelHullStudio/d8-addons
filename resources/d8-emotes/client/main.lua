@@ -1,5 +1,5 @@
 -- d8-emotes client controller: handles /e and /emotes commands, favourite keybinds,
--- safe PlayAnimation/StopAnimation calls, movement/attack cancel, exports and Minimal Dark UI.
+-- safe PlayAnimation/StopAnimation calls, position/event cancel, exports and Minimal Dark UI.
 
 local RES_NAME = GetCurrentResourceName()
 
@@ -13,6 +13,8 @@ local favourites = D8Emotes.EmptyFavourites(maxSlots)
 local activeEmote = nil
 local activePropHandle = nil
 local activeStartPos = nil
+local activeLastPos = nil
+local activeLastSampleAt = nil
 local activeEndsAt = nil
 local warnedMissingNatives = false
 local synced = false
@@ -31,7 +33,7 @@ local function notifyLocal(text, ok)
     })
     local fn = rawget(_G, 'Notify')
     if type(fn) == 'function' then
-        pcall(fn, text)
+        pcall(fn, text, { type = ok and 'success' or 'info', seconds = 4 })
     end
 end
 
@@ -39,6 +41,11 @@ local function showMissingNativesOnce()
     if warnedMissingNatives then return end
     warnedMissingNatives = true
     notifyLocal('Emotes need a newer Day8', false)
+end
+
+local function copyPos(pos)
+    if type(pos) ~= 'table' and type(pos) ~= 'userdata' then return nil end
+    return { x = tonumber(pos.x) or 0, y = tonumber(pos.y) or 0, z = tonumber(pos.z) or 0 }
 end
 
 local function cleanupProp()
@@ -58,6 +65,7 @@ local function attachEmoteProp(prop)
     local createFn = rawget(_G, 'CreateObject')
     local attachFn = rawget(_G, 'AttachObjectToEntity')
     local pedFn = rawget(_G, 'PlayerPedId')
+    local coordsFn = rawget(_G, 'GetEntityCoords')
     if type(createFn) ~= 'function' or type(attachFn) ~= 'function' or type(pedFn) ~= 'function' then
         return
     end
@@ -65,16 +73,20 @@ local function attachEmoteProp(prop)
     local ped = pedFn()
     if not ped or ped == 0 then return end
 
-    local pos = GetEntityCoords(ped) or vector3(0, 0, 0)
+    local pos = (type(coordsFn) == 'function' and coordsFn(ped)) or vector3(0, 0, 0)
     local ok, handle = pcall(createFn, prop.model, pos, 0, { collision = false, networked = false })
     if not ok or not handle or handle == 0 then return end
 
     local off = prop.offset or { 0, 0, 0 }
     local rot = prop.rotation or { 0, 0, 0 }
-    local okAttach = pcall(attachFn, handle, ped, prop.bone or 'RightHand', {
-        offset = vector3(off[1] or 0, off[2] or 0, off[3] or 0),
-        rotation = vector3(rot[1] or 0, rot[2] or 0, rot[3] or 0),
-    })
+    local okAttach = pcall(
+        attachFn,
+        handle,
+        ped,
+        prop.bone or 'RightHand',
+        vector3(off[1] or 0, off[2] or 0, off[3] or 0),
+        { x = rot[1] or 0, y = rot[2] or 0, z = rot[3] or 0 }
+    )
     if okAttach then
         activePropHandle = handle
     else
@@ -96,13 +108,15 @@ function StopEmote()
     cleanupProp()
     activeEmote = nil
     activeStartPos = nil
+    activeLastPos = nil
+    activeLastSampleAt = nil
     activeEndsAt = nil
 
     local stopFn = rawget(_G, 'StopAnimation')
     if wasActive and type(stopFn) == 'function' then
         local pedFn = rawget(_G, 'PlayerPedId')
         local ped = type(pedFn) == 'function' and pedFn() or 0
-        pcall(stopFn, ped, cfg('DefaultBlendOut', 0.2))
+        pcall(stopFn, ped)
     end
 
     if wasActive then
@@ -142,13 +156,14 @@ function PlayEmote(name)
 
     local pedFn = rawget(_G, 'PlayerPedId')
     local ped = type(pedFn) == 'function' and pedFn() or 0
+    local animId = RES_NAME .. ':' .. emote.file .. '#' .. emote.name
 
-    local ok = pcall(playFn, ped, emote.file, emote.name, {
+    local ok = pcall(playFn, ped, animId, {
         loop = emote.loop,
         upperBody = emote.upperBody,
-        length = emote.length,
         blendIn = cfg('DefaultBlendIn', 0.2),
         blendOut = cfg('DefaultBlendOut', 0.2),
+        duration = (not emote.loop and emote.length and emote.length > 0) and emote.length or nil,
     })
     if not ok then
         return false
@@ -156,9 +171,12 @@ function PlayEmote(name)
 
     activeEmote = emote
     local coordsFn = rawget(_G, 'GetEntityCoords')
-    activeStartPos = (type(coordsFn) == 'function' and ped ~= 0) and coordsFn(ped) or nil
+    local pos = (type(coordsFn) == 'function' and ped ~= 0) and copyPos(coordsFn(ped)) or nil
+    activeStartPos = pos
+    activeLastPos = pos
+    activeLastSampleAt = GetGameTimer()
     if not emote.loop and emote.length and emote.length > 0 then
-        activeEndsAt = GetGameTimer() + math.floor(emote.length * 1000)
+        activeEndsAt = activeLastSampleAt + math.floor(emote.length * 1000)
     else
         activeEndsAt = nil
     end
@@ -187,6 +205,52 @@ local function setMenuOpen(open)
         active = activeEmote and activeEmote.name or false,
         nativesAvailable = type(rawget(_G, 'PlayAnimation')) == 'function',
     })
+end
+
+local function shouldCancelForPosition(pos, nowMs)
+    if not activeEmote or not pos then return false end
+
+    if not activeStartPos then
+        activeStartPos = copyPos(pos)
+        activeLastPos = activeStartPos
+        activeLastSampleAt = nowMs
+        return false
+    end
+
+    if cfg('CancelOnJump', true) then
+        local dy = math.abs((pos.y or 0) - activeStartPos.y)
+        local maxJump = tonumber(cfg('JumpCancelHeight', 0.35)) or 0.35
+        if dy > maxJump then
+            return true
+        end
+    end
+
+    local checkWalk = cfg('CancelOnWalk', true) and not (activeEmote.upperBody and cfg('AllowUpperBodyWalk', true))
+    if checkWalk then
+        local dx = (pos.x or 0) - activeStartPos.x
+        local dz = (pos.z or 0) - activeStartPos.z
+        local maxDist = tonumber(cfg('WalkCancelDistance', 0.4)) or 0.4
+        if (dx * dx + dz * dz) > (maxDist * maxDist) then
+            return true
+        end
+
+        if activeLastPos and activeLastSampleAt then
+            local dtSec = (nowMs - activeLastSampleAt) / 1000.0
+            if dtSec >= 0.05 then
+                local sdx = (pos.x or 0) - activeLastPos.x
+                local sdz = (pos.z or 0) - activeLastPos.z
+                local speed = math.sqrt(sdx * sdx + sdz * sdz) / dtSec
+                local maxSpeed = tonumber(cfg('WalkCancelSpeed', 0.8)) or 0.8
+                if speed > maxSpeed then
+                    return true
+                end
+            end
+        end
+    end
+
+    activeLastPos = copyPos(pos)
+    activeLastSampleAt = nowMs
+    return false
 end
 
 -- =============================================================================
@@ -229,7 +293,7 @@ end, false)
 
 local bindFn = rawget(_G, 'RegisterKeyMapping')
 if type(bindFn) == 'function' then
-    bindFn('d8_emotes_menu', 'Open Emote Menu', 'keyboard', cfg('MenuKey', 'F4'))
+    bindFn('d8_emotes_menu', 'Open Emote Menu', 'keyboard', cfg('MenuKey', 'F2'))
     bindFn('d8_emotes_cancel', 'Cancel Emote', 'keyboard', cfg('CancelKey', 'X'))
 
     local favKeys = cfg('FavouriteKeys', { 'NUMPAD1', 'NUMPAD2', 'NUMPAD3', 'NUMPAD4', 'NUMPAD5', 'NUMPAD6' })
@@ -323,8 +387,23 @@ RegisterNUICallback('setSlot', function(data, cb)
 end)
 
 -- =============================================================================
--- Movement / Jump / Attack Cancel Loop & Initial Sync
+-- Movement / Jump / Item-Use Cancel & Initial Sync
 -- =============================================================================
+-- Day8 client events for movement and item use.
+-- TODO: cancel on bare-hand/weapon melee swing or gun fire once Day8 exposes a client playerAttacked event.
+AddEventHandler('playerLocationChanged', function(loc)
+    if not activeEmote or type(loc) ~= 'table' or type(loc.pos) ~= 'table' then return end
+    if shouldCancelForPosition(loc.pos, GetGameTimer()) then
+        StopEmote()
+    end
+end)
+
+AddEventHandler('itemUsed', function()
+    if activeEmote and cfg('CancelOnAttack', true) then
+        StopEmote()
+    end
+end)
+
 CreateThread(function()
     Wait(500)
     if not synced then
@@ -333,11 +412,6 @@ CreateThread(function()
 end)
 
 CreateThread(function()
-    -- Control ids from Day8 input natives:
-    -- 32/33/34/35 = W/S/A/D, 22 = Space (jump), 24/25 = mouse left/right (attack).
-    -- TODO: add gamepad stick/trigger cancel once analog control natives are exposed.
-    local isPressed = rawget(_G, 'IsControlPressed')
-    local isJustPressed = rawget(_G, 'IsControlJustPressed')
     local coordsFn = rawget(_G, 'GetEntityCoords')
     local pedFn = rawget(_G, 'PlayerPedId')
 
@@ -345,50 +419,17 @@ CreateThread(function()
         if not activeEmote then
             Wait(250)
         else
-            Wait(50)
-            local emote = activeEmote
-            if emote then
-                local cancel = false
-
-                if activeEndsAt and GetGameTimer() >= activeEndsAt then
-                    cancel = true
-                end
-
-                if not cancel and cfg('CancelOnJump', true) and type(isJustPressed) == 'function' then
-                    if isJustPressed(0, 22) or isJustPressed(22) then
-                        cancel = true
-                    end
-                end
-
-                if not cancel and cfg('CancelOnAttack', true) and type(isJustPressed) == 'function' then
-                    if isJustPressed(0, 24) or isJustPressed(24) or isJustPressed(0, 25) or isJustPressed(25) then
-                        cancel = true
-                    end
-                end
-
-                local checkWalk = cfg('CancelOnWalk', true) and not (emote.upperBody and cfg('AllowUpperBodyWalk', true))
-                if not cancel and checkWalk then
-                    if type(isPressed) == 'function' then
-                        if isPressed(0, 32) or isPressed(0, 33) or isPressed(0, 34) or isPressed(0, 35)
-                            or isPressed(32) or isPressed(33) or isPressed(34) or isPressed(35) then
-                            cancel = true
-                        end
-                    end
-                    if not cancel and activeStartPos and type(coordsFn) == 'function' and type(pedFn) == 'function' then
-                        local pos = coordsFn(pedFn())
-                        if pos then
-                            local dx = (pos.x or 0) - (activeStartPos.x or 0)
-                            local dz = (pos.z or 0) - (activeStartPos.z or 0)
-                            local maxDist = tonumber(cfg('WalkCancelDistance', 0.4)) or 0.4
-                            if (dx * dx + dz * dz) > (maxDist * maxDist) then
-                                cancel = true
-                            end
-                        end
-                    end
-                end
-
-                if cancel then
+            Wait(100)
+            local nowMs = GetGameTimer()
+            if activeEmote then
+                if activeEndsAt and nowMs >= activeEndsAt then
                     StopEmote()
+                elseif type(coordsFn) == 'function' and type(pedFn) == 'function' then
+                    local ped = pedFn()
+                    local pos = ped and ped ~= 0 and coordsFn(ped) or nil
+                    if pos and shouldCancelForPosition(pos, nowMs) then
+                        StopEmote()
+                    end
                 end
             end
         end

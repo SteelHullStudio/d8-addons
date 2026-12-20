@@ -7,7 +7,16 @@ Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, a
 - **Emote menu**: Minimal Dark HTML screen with category tabs, live search, starred favourites, and 6 quick-slot keybinds.
 - **Per-player persistence**: Starred emotes and quick-slot bindings are stored on the server via `SetPlayerData` and synced when the player joins.
 - **Movement and action cancel**: Active emotes stop automatically when the player walks (full-body emotes), jumps, or attacks.
-- **Graceful fallback**: Playback uses the planned Day8 natives `PlayAnimation(entity, dict, name, opts)` and `StopAnimation(entity)`. On cores that do not have them yet, the resource shows `"Emotes need a newer Day8"` once and never errors.
+- **Graceful fallback**: Playback uses the planned Day8 natives `PlayAnimation` and `StopAnimation`. On cores that do not have them yet, the resource shows `"Emotes need a newer Day8"` once and never errors.
+
+## Planned Day8 Natives Required
+
+The following natives are listed as `planned` in the Day8 API reference and are not yet implemented in Day8Core:
+
+- `PlayAnimation(entityId, anim, options)` — plays a custom animation clip on the player rig.
+- `StopAnimation(entityId, anim?)` — stops the active custom animation with blend-out.
+
+Until these natives are added to Day8Core, the menu, `/e` commands, favourite persistence, keybinds, and exports load without errors and display `"Emotes need a newer Day8"` once when playback is requested.
 
 ## Installation
 
@@ -19,18 +28,18 @@ Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, a
 
 | Command / Keybind | Action |
 |---|---|
-| `/emotes` or `F4` | Toggle the emote menu |
+| `/emotes` or `F2` | Toggle the emote menu (`F2` is unused in 7 Days to Die 3.5; `F4` is Fullscreen) |
 | `/e <name>` | Play an emote by name (for example `/e wave`) |
-| `/e c` or `/e cancel` or `X` | Stop the active emote |
-| `NUMPAD1` – `NUMPAD6` | Play favourite slots 1–6 (rebindable in key settings) |
+| `/e c` or `/e cancel` or `X` | Stop the active emote (`X` is unused on foot in 7 Days to Die 3.5) |
+| `NUMPAD1` – `NUMPAD6` | Play favourite slots 1–6 (free in normal gameplay; `NUMPAD1` is Debug Mode free-cam only; all keys are configurable) |
 
 ## Configuration (`config.lua`)
 
 - `EmoteFiles` — List of JSON files inside this resource to load (default: `{ 'data/emotes.json' }`).
-- `MenuKey` / `CancelKey` — Default keyboard bindings for opening the menu (`F4`) and cancelling (`X`).
+- `MenuKey` / `CancelKey` — Default keyboard bindings for opening the menu (`F2`) and cancelling (`X`).
 - `FavouriteKeys` — Default keys for the 6 favourite slots (`NUMPAD1`..`NUMPAD6`).
 - `MaxFavouriteSlots` — Number of quick-slots (1–6, default `6`).
-- `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance` — Automatic cancel rules.
+- `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — Automatic cancel rules driven by player position/speed (`GetEntityCoords`, `playerLocationChanged`) and `itemUsed`.
 - `DefaultBlendIn`, `DefaultBlendOut` — Blend durations (seconds) passed to `PlayAnimation` / `StopAnimation`.
 
 ## Emote JSON Format
