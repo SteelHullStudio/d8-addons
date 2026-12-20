@@ -61,9 +61,10 @@ local CHANNELS = {
     { id = 'info', name = 'Server Info', type = 'info', hasAudio = false },
 }
 
+-- d8-tv (0.3 and newer) puts the screen on the TV's own glass, sized from its model: the block name is enough
 local function tvState(channel)
     return { event = 'd8-tv:state', args = { 'showcase-tv', { channel = channel, block = { at = { 0, 0, 3 } }, face = 'south',
-        width = 2.2, height = 1.25, elapsed = 4, slideOffset = 0, volume = 0 } } }
+        blockName = 'tvLargeStand2x2', elapsed = 4, slideOffset = 0, volume = 0 } } }
 end
 
 -- d8-tv-fit: every vanilla TV block with its screen on, to check that each screen covers exactly its TV's glass.
@@ -459,7 +460,8 @@ return {
                 { name = 'slides', mode = 'clean', before = { tvState('slides'), { wait = 4 } } },
                 { name = 'info', mode = 'clean', before = { tvState('info'), { wait = 3.5 } } },
                 { name = 'remote', mode = 'ui', before = {
-                    { event = 'd8-tv:openRemote', args = { { key = 'showcase-tv', title = 'Flatscreen TV',
+                    -- fitted: the screen sits on the TV's measured glass, so the remote has no TURN SCREEN (as d8-tv sends it)
+                    { event = 'd8-tv:openRemote', args = { { key = 'showcase-tv', title = 'Flatscreen TV', fitted = true,
                         state = { on = true, channel = 'info', volume = 0.6, face = 'south' }, channels = CHANNELS, maxVolume = 1.0 } } },
                     { wait = 0.6 },
                 } },
