@@ -577,18 +577,24 @@ local function startFor(source, what, by)
     elseif scenes[what] then
         list[1] = what
     elseif what:find('%s') then
-        -- several scenes and/or families at once ('/showcase d8-concrete d8-weather-fog'), in the run order
-        local want, unknown = {}, {}
+        -- several scenes and/or families at once ('/showcase d8-concrete d8-weather-fog'), in the run order,
+        -- plus any manual scenes not in Order in the order typed
+        local want, extra, seenExtra, unknown = {}, {}, {}, {}
         for word in what:gmatch('%S+') do
             local found = false
             for _, id in ipairs(cfg('Order', {})) do
                 local sc = scenes[id]
                 if sc and (id == word or sc.family == word) then want[id] = true; found = true end
             end
+            if not found and scenes[word] then
+                if not seenExtra[word] then seenExtra[word] = true; extra[#extra + 1] = word end
+                found = true
+            end
             if not found then unknown[#unknown + 1] = word end
         end
         if #unknown > 0 then return false, 'no scene or family "' .. table.concat(unknown, '", "') .. '" (see /showcase list)' end
         for _, id in ipairs(cfg('Order', {})) do if want[id] then list[#list + 1] = id end end
+        for _, id in ipairs(extra) do if not want[id] then list[#list + 1] = id end end
     else
         -- a family (d8, orp, feel) runs all its scenes
         for _, id in ipairs(cfg('Order', {})) do if scenes[id] and scenes[id].family == what then list[#list + 1] = id end end

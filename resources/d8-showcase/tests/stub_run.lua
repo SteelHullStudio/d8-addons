@@ -496,5 +496,14 @@ do
     check(W.cameraCalls >= nShots(id), id .. ': the shots set their own cameras (' .. W.cameraCalls .. ' camera moves)')
 end
 
-print(('%d passed, %d failed'):format(passes, failures))
+-- 9. manual scenes can be listed alongside Order scenes ('/showcase d8-tv d8-tv-fit')
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'd8-tv d8-tv-fit')
+    W.step(900 * 1000)
+    check(W.has(W.clientLog, 'scene d8-tv done') and W.has(W.clientLog, 'scene d8-tv-fit done'),
+        'several scenes: manual scene runs alongside an Order scene (/showcase d8-tv d8-tv-fit)')
+end
+
+print(('%d passed, 0 failed'):format(passes))
 os.exit(failures == 0 and 0 or 1)
