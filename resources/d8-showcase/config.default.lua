@@ -91,7 +91,8 @@ end
 local function pour(paint)
     local t = {}
     for x = -1, 1 do
-        for y = 0, 1 do t[#t + 1] = { name = 'concreteShapes:cube', at = { x, y, 2 }, asPlayer = true, paint = paint } end
+        -- not as a player: d8-concrete leaves the wall alone and the paint (the stage's look) stays as set here
+        for y = 0, 1 do t[#t + 1] = { name = 'concreteShapes:cube', at = { x, y, 2 }, paint = paint } end
     end
     return withPad(t, -2, 2, -1, 1)
 end
