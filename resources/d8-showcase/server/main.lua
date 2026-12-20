@@ -97,6 +97,8 @@ local function clearScene(s)
     s.vehicles = {}
 end
 
+local takeUpRailway   -- below, with ops.railway
+
 local function finish(source, why)
     local s = sessions[source]
     if not s then return end
@@ -110,6 +112,7 @@ local function finish(source, why)
         end
         s.studioBlocks = nil
     end
+    takeUpRailway(s)
     local unzone = native('ClearBlockGravityZone')
     if unzone then pcall(unzone, 'studio') end
     if s.weather then
@@ -301,6 +304,70 @@ function ops.place(source, s, d)
     end
     if #failed > 0 then log('could not place: ' .. table.concat(failed, '; ')) end
     return true, nil, { placed = placed, failed = failed }
+end
+
+-- A short railway for the d8-rails scenes, laid once per run with d8-rails' own exports and taken up when the run ends:
+-- a straight line of 2 m pieces centred on (x, z) along heading, a train on it, and optionally a locomotive wreck.
+-- d = { x, z, heading, pieces, consist = { 'shunter', 'minecart', ... }, lights, wreck = { fwd, right } }
+function ops.railway(source, s, d)
+    if s.railway then return true, nil, { y = s.railway.y } end
+    local state = native('GetResourceState')
+    if state and state('d8-rails') ~= 'started' then return false, 'd8-rails does not run on this server' end
+    local rails = exports['d8-rails']
+    local x, z, h = tonumber(d.x), tonumber(d.z), tonumber(d.heading) or 0
+    if not x or not z then return false, 'no railway position' end
+    local pieces = math.max(6, math.min(60, tonumber(d.pieces) or 24))
+    local half = pieces   -- 2 m a piece: half the length in metres
+    local fx, fz = math.sin(math.rad(h)), math.cos(math.rad(h))
+    -- level with the highest ground along the line, so no piece runs into a hill
+    local height = native('GetTerrainHeight')
+    local y
+    for i = -half, half, 4 do
+        local gy = height and tonumber(height(x + fx * i, z + fz * i))
+        if gy and (not y or gy > y) then y = gy end
+    end
+    y = (y or 62) + 0.05
+    local ids = {}
+    local first, why = rails:PlaceManagedTrack('Track_Straight_2m', vector3(x - fx * half, y, z - fz * half), h, { snap = true, checkGround = false })
+    if not first then return false, 'railway: ' .. tostring(why or 'the first piece could not be laid') end
+    ids[1] = first
+    local getPiece = native('GetTrackPiece')
+    for _ = 2, pieces do
+        local lp = getPiece and getPiece(ids[#ids])
+        if not lp or not lp.connectors or not lp.connectors[2] then break end
+        local nextId = rails:PlaceManagedTrack('Track_Straight_2m', lp.connectors[2].position, h, { attach = true, checkGround = false })
+        if not nextId then break end
+        ids[#ids + 1] = nextId
+    end
+    local o = { pieces = ids, y = y }
+    s.railway = o
+    local find = native('FindTrack')
+    local tp = find and find(vector3(x, y, z), 4.0)
+    if tp and type(d.consist) == 'table' and #d.consist > 0 then
+        local train, terr = rails:SpawnManagedTrain(d.consist, tp, { lights = d.lights ~= false, fuel = 600 })
+        if train then o.train = train else log('railway: no train: ' .. tostring(terr)) end
+    end
+    if type(d.wreck) == 'table' then
+        local wf, wr = tonumber(d.wreck.fwd) or 0, tonumber(d.wreck.right) or -12
+        local wx, wz = x + fx * wf + fz * wr, z + fz * wf - fx * wr
+        local wy = height and tonumber(height(wx, wz)) or y
+        local ok = rails:SpawnWreck({ id = 'showcase-wreck', pos = { x = wx, y = wy, z = wz }, yaw = h })
+        if ok then o.wreck = 'showcase-wreck' end
+    end
+    log(('railway: %d pieces, train %s'):format(#ids, tostring(o.train)))
+    return true, nil, { y = y, pieces = #ids, train = o.train }
+end
+
+takeUpRailway = function(s)
+    local o = s.railway
+    if not o then return end
+    s.railway = nil
+    local rails = exports['d8-rails']
+    pcall(function()
+        if o.train then rails:DeleteManagedTrain(o.train) end
+        if o.wreck then rails:RemoveWreck(o.wreck) end
+        for i = #o.pieces, 1, -1 do rails:RemoveManagedTrack(o.pieces[i]) end
+    end)
 end
 
 function ops.clear(source, s, d)

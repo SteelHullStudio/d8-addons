@@ -120,6 +120,23 @@ local function newWorld(opts)
             table.remove(W.ents, i) return true end end
         return false, 'no entity'
     end
+    -- a fake d8-rails for the railway op: pieces, a train and a wreck, all taken up again
+    W.rail = { pieces = {}, trains = {}, wrecks = {}, nextId = 0 }
+    S.vector3 = function(x, y, z) return { x = x, y = y, z = z } end
+    S.GetTrackPiece = function(id) local p = W.rail.pieces[id] if not p then return nil end return { connectors = { {}, { position = { x = p.x + 2, y = p.y, z = p.z } } } } end
+    S.FindTrack = function(pos) return { pieceId = 1, pos = pos } end
+    S.exports = setmetatable({}, { __index = function(_, res)
+        if res ~= 'd8-rails' then return setmetatable({}, { __index = function() return function() end end }) end
+        local R = W.rail
+        return {
+            PlaceManagedTrack = function(_, prefab, pos) R.nextId = R.nextId + 1; R.pieces[R.nextId] = pos; return R.nextId end,
+            RemoveManagedTrack = function(_, id) R.pieces[id] = nil; return true end,
+            SpawnManagedTrain = function(_, consist) R.trains[#R.trains + 1] = consist; return 'train' .. #R.trains end,
+            DeleteManagedTrain = function(_, id) R.trains = {}; return true end,
+            SpawnWreck = function(_, def) R.wrecks[def.id] = def; return def.id end,
+            RemoveWreck = function(_, id) R.wrecks[id] = nil; return true end,
+        }
+    end })
     S._G = S
     W.S = S
 
@@ -185,6 +202,10 @@ do
     for _, e in ipairs(W.manifest.shots) do if e.mode == 'ui' and e.bg ~= e.file:gsub('%.png$', '-bg.png') then bgOk = false end end
     check(bgOk, 'full run: ui entries name their background picture')
     check(W.manifest and #W.manifest.shots == totalShots, 'full run: the manifest lists every shot')
+    local left = 0
+    for _ in pairs(W.rail.pieces) do left = left + 1 end
+    check(W.rail.nextId >= 6 and left == 0 and #W.rail.trains == 0 and next(W.rail.wrecks) == nil,
+        'full run: the railway was laid (' .. W.rail.nextId .. ' pieces), and track, train and wreck were taken up at the end')
     local okNames = true
     for _, s in ipairs(W.shots) do
         if not (s.name:match('^d8%-') or s.name:match('^orp%-') or s.name:match('^feel%-')) or s.name:match('^orp%-orp') or s.name:match('^feel%-feel') then okNames = false print('  bad name ' .. s.name) end

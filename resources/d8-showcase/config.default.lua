@@ -1837,7 +1837,7 @@ local HORDE_FOG = weatherEvent('ev_6_955800', 'horde_fog', 264, 1050, 692, 600)
 local WEATHER_CALM = weatherState('none', {}, {})
 
 -- =====================================================================================================================
--- d8-rails: the showcase railway (built once by an admin, see Notes)
+-- d8-rails: the showcase railway (laid by the showcase itself for the run, see RAILWAY)
 -- =====================================================================================================================
 local RAIL = {
     -- the centre of the locomotive on the track (stand there and use /showcase pos)
@@ -1858,8 +1858,13 @@ end
 -- out of the cameras' views, close enough that the railway is loaded
 local RAIL_STANDBY = { at = along(6, 0, -8), heading = RAIL.heading }
 
--- A locomotive wreck (Config.Wrecks in d8-rails' config.lua) 12 m to the left of the locomotive.
+-- A locomotive wreck 12 m to the left of the locomotive.
 local WRECK = along(0, 0, -12)
+
+-- The railway the showcase lays itself for these scenes (ops.railway, with d8-rails' exports) and takes up again when
+-- the run ends: 48 m of straight track centred on the locomotive, a shunter with three mine carts, lights on, the wreck.
+local RAILWAY = { heading = RAIL.heading, pieces = 24, consist = { 'shunter', 'minecart', 'minecart', 'minecart' },
+    lights = true, wreck = { fwd = 0, right = -12 } }
 
 -- The cab telemetry d8-rails' server sends to the driver four times a second (d8-rails:hud)
 local function cabHud(t) return { event = 'd8-rails:hud', args = { t } } end
@@ -2002,6 +2007,7 @@ Scenes['d8-rails'] = {
     family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' },
     title = 'Railways',
     caption = 'Lay your own track, then drive a diesel shunter with mine carts through Navezgane.',
+    railway = RAILWAY,
     origin = RAIL.origin, time = { 18, 40 }, weather = 'clear',
     player = RAIL_STANDBY,
     -- a slow dolly to a low three-quarter view of the locomotive, the carts trailing behind it
@@ -2016,6 +2022,7 @@ Scenes['d8-rails-driver'] = {
     family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' },
     title = 'In the driver\'s seat',
     caption = 'Throttle, brake, reverser, handbrake and cruise control, with speed and fuel on the cab display.',
+    railway = RAILWAY,
     origin = RAIL.origin, time = { 17, 30 }, weather = 'clear',
     player = RAIL_STANDBY,
     -- the chase view over the locomotive's roof, looking down the line ahead
@@ -2032,6 +2039,7 @@ Scenes['d8-rails-cab'] = {
     family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' },
     title = 'The cab',
     caption = 'Climb into the cab with F: third or first person, with the real cab display.',
+    railway = RAILWAY,
     origin = RAIL.origin, time = { 17, 45 }, weather = 'clear',
     -- beside the locomotive, facing it: d8rail_cab seats the player in the nearest locomotive within 6 m
     player = { at = along(0, 0, 2.4), heading = (RAIL.heading + 270) % 360 },
@@ -2049,6 +2057,7 @@ Scenes['d8-rails-wreck'] = {
     family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' },
     title = 'Locomotive wrecks',
     caption = 'Find a rusted locomotive, bring an engine kit and a running-gear kit, and it runs again.',
+    railway = RAILWAY,
     origin = RAIL.origin, time = { 17, 0 }, weather = 'clear',
     -- within 4.5 m of the wreck, so its "Hold E to repair" prompt shows
     player = { at = along(0, 0, -9), heading = (RAIL.heading + 270) % 360 },
@@ -2065,6 +2074,7 @@ Scenes['d8-rails-night'] = {
     family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' },
     title = 'Night shift',
     caption = 'Headlights and a lit cab for runs after dark.',
+    railway = RAILWAY,
     origin = RAIL.origin, time = { 21, 45 }, weather = 'clear',
     player = RAIL_STANDBY,
     camera = {
@@ -2182,23 +2192,14 @@ local Order = {
 }
 
 local Notes = {
-    'd8-rails, -driver, -cab, -wreck, -night, -storage need a railway on the map, and only the server can make one: '
-        .. 'SpawnTrain, PlaceTrack and CreateObject for wrecks are server natives, /railspawn and /railwreck are '
-        .. 'restricted server chat commands, and the showcase runs only client commands, client events and client '
-        .. 'exports. Once, as admin: lay at least 20 Straight Track (2m) pieces (d8railTrackStraight2m, about 40 m) in a '
-        .. 'straight line on level ground (B for build mode, /railplace), stand on it and run /railspawn shunter '
-        .. 'minecart minecart minecart, get in (F), switch the lights on (L), set the handbrake (Space) and get out (F). '
-        .. 'd8-rails keeps track, train and lights (EnablePersistence). Then stand at the middle of the locomotive facing '
-        .. 'its front, /showcase pos, and copy x, z and heading into RAIL. For d8-rails-wreck add a Config.Wrecks entry '
-        .. '(Wreck_Loco_Rusted) in d8-rails config.lua 12 m to the left of that spot (WRECK); /railwreck ones are not saved.',
-    'd8-rails, a later option: a showcase server op that lays the line and the train per run with '
-        .. 'exports[\'d8-rails\']:PlaceManagedTrack, SpawnManagedTrain(consist, pos, { persist = false, lights = true }) '
-        .. 'and SpawnWreck, and removes them in clear (DeleteManagedTrain, RemoveManagedTrack, RemoveWreck). PlaceManagedTrack '
-        .. 'saves pieces, so they must be removed again.',
+    'd8-rails: the showcase lays its own railway for these scenes (ops.railway: 48 m of straight track with d8-rails\' '
+        .. 'PlaceManagedTrack, a shunter with three mine carts with SpawnManagedTrain, a wreck with SpawnWreck) at RAIL and '
+        .. 'takes it up again when the run ends. RAIL should be open, fairly level ground; the track lies level with the '
+        .. 'highest ground along it.',
     'd8-rails-driver is the moving look: a chase camera with demo cab telemetry (d8-rails:hud). d8-rails-cab really '
         .. 'seats the player (d8rail_cab), so its display shows the real standing train; driving for real would move the '
         .. 'saved train away from RAIL.',
-    'd8-rails-build steps with /railprev because /railbuild <piece> fails on the client: its handler is function(args), '
+    'd8-rails-build steps with /railprev because /railbuild <piece> failed on the client before d8-rails 0.1.1 (handler function(args)), '
         .. 'but client commands get (source, args, raw), so args[1] indexes a number. With that fixed (function(_, args)) '
         .. '/railbuild Switch45_3Way picks a piece directly. The shots assume the list starts at Straight Track (2m), as '
         .. 'after a start of d8-rails; the cleanup steps the full round back to where it started.',

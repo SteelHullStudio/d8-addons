@@ -331,6 +331,15 @@ local function sceneBody(r, sc, def)
             sleep(r, 1)
         end
     end
+    -- the d8-rails scenes: a railway with a train, laid once per run where the scene is (the area is loaded now)
+    if type(def.railway) == 'table' and sc.ox and sc.oz then
+        local rw = def.railway
+        ok, why = serverOp(r, 'railway', { x = sc.ox, z = sc.oz, heading = rw.heading, pieces = rw.pieces,
+            consist = rw.consist, lights = rw.lights, wreck = rw.wreck }, cfg('StepTimeout', 12) + 10)
+        if not ok then return false, why end
+        ok, why = sleep(r, 2)
+        if not ok then return false, why end
+    end
     if not propsFirst then
         ok, why = placeProps()
         if not ok then return false, why end
