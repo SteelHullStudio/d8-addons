@@ -342,6 +342,26 @@ do
     check(W.has(W.clientLog, 'only 0 of 1503 studio blocks could be placed') and left == 0, 'studio: refused blocks stop the scene with the reason, nothing is left')
 end
 
+-- 5d. leftovers in the studio's air (a run cut short by a crash) are removed when the studio is built; terrain stays
+do
+    local cfgS = deepcopy(config)
+    cfgS.Order = { 'feel-batterybanks' }
+    local W = newWorld({ config = cfgS })
+    -- the studio stands at the stage, lift metres above its ground (the stub's ground is at y 61)
+    local st, stage = cfgS.Studio, cfgS.Places[cfgS.Studio.place or 'stage']
+    local sx, sz = math.floor(stage.x), math.floor(stage.z)
+    local high = 61 + st.lift + 2
+    local old40 = 61 + 40 + 2
+    W.blocks[(sx + 3) .. ',' .. high .. ',' .. (sz + 2)] = 'feelVehicle_semi_a'
+    W.blocks[(sx - 4) .. ',' .. old40 .. ',' .. sz] = 'FeelBatteryBank01'
+    W.blocks[(sx + 1) .. ',' .. (high + 1) .. ',' .. sz] = 'terrStone'
+    W.chat('showcase', 'feel-batterybanks')
+    W.step(600 * 1000)
+    check(W.blocks[(sx + 3) .. ',' .. high .. ',' .. (sz + 2)] == nil and W.blocks[(sx - 4) .. ',' .. old40 .. ',' .. sz] == nil
+        and W.blocks[(sx + 1) .. ',' .. (high + 1) .. ',' .. sz] == 'terrStone',
+        'studio: leftovers at the current and the old height are removed, terrain stays')
+end
+
 -- 5e. the sky studio: one block to stand on, the products float in a zone without gravity, all gone afterwards
 do
     local cfgS = deepcopy(config)

@@ -83,13 +83,48 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Restore
 -- ---------------------------------------------------------------------------------------------------------------
-local function clearScene(s)
+-- Blocks that could not be put back (the player left mid-run, a crash: nobody is near, so that part of the world is
+-- not loaded and SetBlock fails) are kept on disk and put back at the next run, when the area is loaded again.
+local PENDING_KEY = 'pendingRestore'
+local function kvpGet(k) local f = native('GetResourceKvp') if not f then return nil end local ok, v = pcall(f, k) return ok and v or nil end
+local function kvpSet(k, v) local f = native('SetResourceKvp') if f then pcall(f, k, v) end end
+local function rememberRestore(x, y, z, name)
+    local list = kvpGet(PENDING_KEY)
+    if type(list) ~= 'table' then list = {} end
+    if #list < 20000 then list[#list + 1] = { x = x, y = y, z = z, name = name or 'air' } end
+    kvpSet(PENDING_KEY, list)
+end
+
+local function putBack(x, y, z, name)
     local setBlock = native('SetBlock')
+    if not setBlock then return false end
+    local ok, done = pcall(setBlock, x, y, z, name or 'air', { force = true })
+    if ok and done ~= false then return true end
+    rememberRestore(x, y, z, name)
+    return false
+end
+
+-- Put back what earlier runs could not; what still fails stays for the next time.
+local function applyPendingRestores()
+    local list = kvpGet(PENDING_KEY)
+    if type(list) ~= 'table' or #list == 0 then return 0 end
+    local setBlock = native('SetBlock')
+    if not setBlock then return 0 end
+    local left, done = {}, 0
+    for _, b in ipairs(list) do
+        local ok, r = pcall(setBlock, b.x, b.y, b.z, b.name or 'air', { force = true })
+        if ok and r ~= false then done = done + 1 else left[#left + 1] = b end
+    end
+    kvpSet(PENDING_KEY, #left > 0 and left or nil)
+    if done > 0 then log(('put back %d block(s) an earlier run could not (%d still waiting)'):format(done, #left)) end
+    return done
+end
+
+local function clearScene(s)
     for i = #s.blocks, 1, -1 do
         local b = s.blocks[i]
-        if setBlock then
-            local ok, done, why = pcall(setBlock, b.x, b.y, b.z, b.old or 'air', { force = true })
-            if not ok or done == false then log(('could not put back the block at %d %d %d: %s'):format(b.x, b.y, b.z, tostring(why or done))) end
+        if not putBack(b.x, b.y, b.z, b.old or 'air') then
+            log(('could not put back the block at %d %d %d now; it is put back at the next run'):format(b.x, b.y, b.z))
         end
     end
     s.blocks = {}
@@ -105,10 +140,9 @@ local function finish(source, why)
     sessions[source] = nil
     clearScene(s)
     if s.studioBlocks then
-        local setBlock = native('SetBlock')
         for i = #s.studioBlocks, 1, -1 do
             local b = s.studioBlocks[i]
-            if setBlock then pcall(setBlock, b.x, b.y, b.z, b.old or 'air', { force = true }) end
+            putBack(b.x, b.y, b.z, b.old or 'air')
         end
         s.studioBlocks = nil
     end
@@ -240,6 +274,28 @@ function ops.studio(source, s, d)
     local floor, wall = st.floor or 'concreteShapes:cube', st.wall or 'concreteShapes:cube'
     local x0, x1 = o.x - math.floor(W / 2), o.x + math.floor(W / 2)
     local z0, z1 = o.z - math.floor(D / 2), o.z + math.floor(D / 2)
+    -- First clean the studio's air: what earlier runs could not put back, and anything else left floating there (a
+    -- run cut short by a crash). Terrain and trees are left alone. Also the heights older versions used (SweepLifts).
+    applyPendingRestores()
+    if getBlock then
+        local removed = 0
+        local lifts = { tonumber(st.lift) or 40 }
+        for _, l in ipairs(st.SweepLifts or st.sweepLifts or { 40 }) do if tonumber(l) and tonumber(l) ~= lifts[1] then lifts[#lifts + 1] = tonumber(l) end end
+        for _, lift in ipairs(lifts) do
+            local by = o.y - (tonumber(st.lift) or 40) + lift
+            for x = x0 - 2, x1 + 2 do for z = z0 - 2, z1 + 2 do for y = by - 3, by + H + 3 do
+                local ok, b = pcall(getBlock, x, y, z)
+                local n = ok and b and b.name
+                if n and not isAir(n) then
+                    local low = n:lower()
+                    if not (low:find('^terr') or low:find('tree') or low:find('^plant') or low:find('grass') or low:find('bush')) then
+                        if pcall(setBlock, x, y, z, 'air', { force = true }) then removed = removed + 1 end
+                    end
+                end
+            end end end
+        end
+        if removed > 0 then log(('studio: %d leftover block(s) from earlier runs removed'):format(removed)) end
+    end
     -- a floating studio needs no support: no block gravity in its box (and a little around it)
     local zone = native('SetBlockGravityZone')
     if zone then pcall(zone, 'studio', { min = { x = x0 - 2, y = o.y - 3, z = z0 - 2 }, max = { x = x1 + 2, y = o.y + H + 3, z = z1 + 2 } }) end
