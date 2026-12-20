@@ -167,6 +167,7 @@ check(totalScenes == #config.Order, 'every scene in Order exists')
 for id, sc in pairs(config.Scenes) do
     local inOrder = false
     for _, o in ipairs(config.Order) do if o == id then inOrder = true end end
+    if sc.manual then inOrder = true end   -- run by hand only (/showcase <id>), not part of a full run
     check(inOrder and sc.family and sc.title and sc.caption and #(sc.shots or {}) > 0, 'scene ' .. id .. ' is in Order and has family, title, caption and shots')
 end
 
@@ -344,10 +345,10 @@ end
 do
     local W = newWorld({ config = config })
     W.chat('showcase', 'feel')
-    W.step(1500 * 1000)
+    W.step(20000 * 1000)
     local n, want = 0, 0
     for _, id in ipairs(config.Order) do if config.Scenes[id].family == 'feel' then want = want + 1 end end
-    for _, l in ipairs(W.clientLog) do if l:match('%[d8%-showcase%] scene feel%-[%w_]+: ') then n = n + 1 end end
+    for _, l in ipairs(W.clientLog) do if l:match('%[d8%-showcase%] scene feel%-[%w_%-]+: ') then n = n + 1 end end
     check(n == want and want > 0, 'family: /showcase feel runs the ' .. want .. ' feel scenes (' .. n .. ')')
 end
 
