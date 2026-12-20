@@ -2,6 +2,7 @@
 -- tracks occupied seats, and drives Day8Core's pose natives (0.7.156+; real seated and lying poses in newer cores).
 
 local warnedMissingApi = false
+local checkedCore = false
 local activeSeats = {}    -- source -> { key, pose, pos = {x,y,z}, yaw, blockName }
 local occupiedByKey = {}  -- seat key (one per seat of a sofa, per sleeping place of a bed) -> source
 
@@ -139,11 +140,21 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
     end
 
     local setPose = rawget(_G, 'SetPlayerPose')
-    -- options.floor lets the seated body lean back on low sofas so the feet reach the floor (Day8Core with real poses)
+    -- options.floor lets the seated body lean back on low sofas so the feet reach the floor (Day8Core 0.7.188+)
     local ok, res, err = pcall(setPose, source, place.pose, anchor, place.yaw, { floor = place.floor })
     if not ok or res == false then
         notifyPlayer(source, tostring(err or res or 'Could not apply pose.'), 'error')
         return
+    end
+    -- Only Day8Core 0.7.188+ (real seated and lying poses) keeps options.floor: an older core still seats the
+    -- player, but crouched. Say so once in the server log.
+    if not checkedCore then
+        checkedCore = true
+        local getPose = rawget(_G, 'GetPlayerPose')
+        local got = type(getPose) == 'function' and getPose(source) or nil
+        if type(got) == 'table' and got.floor == nil then
+            print('[d8-sit] This Day8Core is older than 0.7.188: players crouch instead of really sitting and lying. Update Day8Core for the real poses.')
+        end
     end
 
     activeSeats[source] = {

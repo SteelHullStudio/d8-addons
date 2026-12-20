@@ -1,0 +1,104 @@
+-- d8-sit: the server script on stub natives (requests from the client, the pose it sets, seats taken, old cores).
+-- Run from the repository root: luajit tests/d8-sit_server_test.lua
+
+local failed, passed = 0, 0
+local function check(ok, what)
+    if ok then passed = passed + 1 else failed = failed + 1; print('FAIL ' .. what) end
+end
+local function near(a, b, tol) return type(a) == 'number' and math.abs(a - b) <= (tol or 1e-6) end
+
+-- ---- stub natives ----
+local handlers, toClient, notes, poses, printed = {}, {}, {}, {}, {}
+local blocks = {}            -- 'x:y:z' -> block name
+local players = {}           -- source -> { position = {x,y,z} }
+local keepsFloor = true      -- Day8Core 0.7.188+ keeps options.floor; older cores do not
+function RegisterNetEvent(name, opts, fn) handlers[name] = fn end
+function AddEventHandler(name, fn) handlers[name] = handlers[name] or fn end
+function TriggerClientEvent(name, target, data) toClient[#toClient + 1] = { name = name, target = target, data = data } end
+function GetPlayer(src) return players[src] end
+function GetBlock(x, y, z) local n = blocks[x .. ':' .. y .. ':' .. z]; return n and { x = x, y = y, z = z, name = n } or nil end
+function Notify(src, text) notes[#notes + 1] = text end
+function SetPlayerPose(src, pose, pos, yaw, options)
+    if pose == 'none' then poses[src] = nil; return true end
+    poses[src] = { pose = pose, pos = pos, yaw = yaw, options = options }
+    return true
+end
+function ClearPlayerPose(src) poses[src] = nil; return true end
+function GetPlayerPose(src)
+    local p = poses[src]
+    if not p then return nil end
+    return { pose = p.pose, x = p.pos.x, y = p.pos.y, z = p.pos.z, yaw = p.yaw, floor = keepsFloor and p.options and p.options.floor or nil }
+end
+function GetCurrentResourceName() return 'd8-sit' end
+function exports() end
+function SendChatMessage() end
+local realPrint = print
+print = function(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring(select(i, ...)) end printed[#printed + 1] = table.concat(t, ' ') end
+
+for _, f in ipairs({ 'resources/d8-sit/config.default.lua', 'resources/d8-sit/shared/matcher.lua', 'resources/d8-sit/shared/furniture.lua', 'resources/d8-sit/server/main.lua' }) do
+    assert(loadfile(f))()
+end
+check(handlers['d8-sit:requestPose'] and handlers['d8-sit:requestPoseAt'] and handlers['d8-sit:requestStand'], 'the server registers its three requests')
+
+local function call(name, src, ...)
+    source = src
+    handlers[name](...)
+end
+
+-- the showcase studio: a sofa at (0,1,1) turned south (3 blocks along x), a bunk bed at (0,0,1)+(0,0,2) turned south
+blocks['-1:1:1'], blocks['0:1:1'], blocks['1:1:1'] = 'couchUglyLargeBrown', 'couchUglyLargeBrown', 'couchUglyLargeBrown'
+blocks['0:0:1'], blocks['0:0:2'] = 'bunkBedMade', 'bunkBedMade'
+players[1] = { position = { x = 0.5, y = 1, z = -0.6 } }
+players[2] = { position = { x = 1.5, y = 1, z = -0.6 } }
+local couch = { rot = 2, cx = 0.5, cz = 1.5, floor = 1, sx = 3, sy = 1, sz = 1, px = 0, py = 1, pz = 1, mminy = 1.0 }
+local bunk = { rot = 2, cx = 0.5, cz = 2.0, floor = 0, sx = 1, sy = 1, sz = 2, px = 0, py = 0, pz = 1, mminy = -0.08 }
+
+-- an older core: the seat still works, the log says why players crouch, once
+keepsFloor = false
+call('d8-sit:requestPoseAt', 1, 0, 1, 1, 0, 'sit', couch)
+local p = poses[1]
+check(p and p.pose == 'sit' and near(p.pos.x, 0.5) and near(p.pos.y, 1.38) and near(p.pos.z, 1.45) and near(p.yaw, 180) and p.options and p.options.floor == 1,
+    'scripted seat on the sofa: SetPlayerPose(sit, hips over the middle seat, facing south, floor 1)')
+local warned = 0
+for _, line in ipairs(printed) do if line:find('older than 0.7.188', 1, true) then warned = warned + 1 end end
+check(warned == 1, 'an older core is reported once in the server log (' .. warned .. ')')
+check(toClient[#toClient] and toClient[#toClient].name == 'd8-sit:poseState' and toClient[#toClient].data.active, 'the client hears it is seated')
+
+-- the same seat for a second player: refused; the next seat of the sofa: fine
+call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 0, 1, 1, 0, nil, couch)
+check(poses[2] == nil and notes[#notes]:find('already using', 1, true), 'a taken seat is refused')
+call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 1, 1, 1, 0, nil, couch)
+check(poses[2] and near(poses[2].pos.x, 1.5) and near(poses[2].yaw, 180), 'the next seat of the sofa is free')
+
+-- a shape that does not fit the block is ignored (no rotation trusted): the middle of the block, facing back
+call('d8-sit:requestStand', 2)
+local fake = { rot = 1, cx = 9, cz = 9, floor = 1, sx = 1, sy = 1, sz = 1, px = 0, py = 1, pz = 1 }
+call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', -1, 1, 1, 0, nil, fake)
+check(poses[2] and near(poses[2].pos.x, -0.5) and near(poses[2].pos.z, 1.5) and near(poses[2].yaw, 180), 'a forged shape is not used: the block centre at the keyword height')
+
+-- a block the client names wrongly is refused
+call('d8-sit:requestStand', 2)
+call('d8-sit:requestPose', 2, 'bunkBedMade', 1, 1, 1, 0, nil, couch)
+check(poses[2] == nil and notes[#notes]:find('no seat there', 1, true), 'the block must really be what the client says')
+
+-- Day8Core 0.7.188: lying on the bunk bed, no warning
+keepsFloor = true
+printed = {}
+call('d8-sit:requestStand', 1)
+check(poses[1] == nil, 'standing up clears the pose')
+players[1].position = { x = 0.5, y = 0, z = -0.8 }
+call('d8-sit:requestPoseAt', 1, 0, 0, 1, 0, 'lie', bunk)
+p = poses[1]
+check(p and p.pose == 'lie' and near(p.pos.x, 0.5) and near(p.pos.y, 0.65) and near(p.pos.z, 2.0) and near(p.yaw, 0) and p.options.floor == 0,
+    'lying on the bunk bed: the middle of the bed, head to the pillow (north)')
+check(#printed == 0, 'nothing about old cores on a 0.7.188 core')
+
+-- the resource stops: everyone seated is released
+local cleared = 0
+ClearPlayerPose = function(src) cleared = cleared + 1; poses[src] = nil; return true end
+handlers['onResourceStop']('d8-sit')
+check(cleared >= 1, 'stopping d8-sit releases seated players')
+
+print = realPrint
+print(string.format('%d passed, %d failed', passed, failed))
+if failed > 0 then os.exit(1) end
