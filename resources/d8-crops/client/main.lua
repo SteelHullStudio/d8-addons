@@ -5,7 +5,24 @@ local lastInfo = nil
 local lastTargetKey = nil
 local isShowing = false
 
+-- While our tooltip shows a growing crop, the game's own text for the aimed block ("Potato (Growing)") is hidden
+-- (Day8Core 0.7.187+, HUD part 'gamePrompt'); for a ripe crop it stays, it carries the game's harvest hint.
+local gamePromptHidden = false
+local function setGamePromptHidden(hidden)
+    if hidden == gamePromptHidden then return end
+    gamePromptHidden = hidden
+    local fn = rawget(_G, 'SetHudComponentVisible')
+    if type(fn) == 'function' then pcall(fn, 'gamePrompt', not hidden) end
+end
+
+-- "Potato (Growing)" becomes "Potato": the stage has its own line.
+local function cleanLabel(label)
+    local s = tostring(label or 'Crop'):gsub('%s*%b()%s*$', '')
+    return s ~= '' and s or 'Crop'
+end
+
 local function hideTooltip()
+    setGamePromptHidden(false)
     if isShowing then
         isShowing = false
         lastInfo = nil
@@ -27,9 +44,10 @@ local function showTooltip(payload)
     end
     isShowing = true
     lastInfo = payload
+    setGamePromptHidden((payload.percent or 0) < 100)
     SendNUIMessage({
         type = 'showCrop',
-        label = payload.label,
+        label = cleanLabel(payload.label),
         stageLabel = payload.stageLabel,
         percent = payload.percent,
         timeLabel = payload.timeLabel,
@@ -42,6 +60,7 @@ end
 local previewUntil = 0
 AddEventHandler('d8-crops:preview', function(data)
     if type(data) ~= 'table' then
+        print('[d8-crops] preview cleared (' .. type(data) .. ')')
         previewUntil = 0
         hideTooltip()
         return
@@ -49,9 +68,11 @@ AddEventHandler('d8-crops:preview', function(data)
     previewUntil = GetGameTimer() + math.floor((tonumber(data.seconds) or 8) * 1000)
     local pct = math.max(0, math.min(100, math.floor(tonumber(data.percent) or 50)))
     isShowing = true
+    setGamePromptHidden(pct < 100)
+    print(('[d8-crops] preview shown: %s, %d%% (%s s)'):format(tostring(data.label), pct, tostring(data.seconds or 8)))
     SendNUIMessage({
         type = 'showCrop',
-        label = data.label or 'Crop',
+        label = cleanLabel(data.label),
         stageLabel = data.stageLabel or D8Crops.FormatStage(data.stage, pct),
         percent = pct,
         timeLabel = data.timeLabel or 'Ready',
