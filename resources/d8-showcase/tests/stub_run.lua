@@ -304,6 +304,25 @@ do
     check(vehLeft == 0, 'resource stop: placed things are removed')
 end
 
+-- 5a. several scenes in one command run in the run order; an unknown word refuses the whole run
+do
+    local cfgM = deepcopy(config)
+    cfgM.Order = { 'feel-batterybanks', 'feel-beds', 'feel-chimneys' }
+    local W = newWorld({ config = cfgM })
+    W.chat('showcase', 'feel-chimneys', 'feel-batterybanks')
+    W.step(1000)
+    local started = nil
+    for _, l in ipairs(W.serverLog) do local n = l:match('starts a run of (%d+) scene') if n then started = tonumber(n) end end
+    check(started == 2, 'several scenes: one run with both (' .. tostring(started) .. ') ' .. table.concat(W.clientLog, ' / '):sub(1, 300))
+    local W2 = newWorld({ config = deepcopy(cfgM) })
+    W2.chat('showcase', 'feel-beds', 'nope-scene')
+    W2.step(1000)
+    local refused = false
+    for _, l in ipairs(W2.clientLog) do if l:find('nope%-scene') then refused = true end end
+    for _, l in ipairs(W2.serverLog) do if l:find('nope%-scene') then refused = true end end
+    check(refused, 'several scenes: an unknown word is named and nothing runs')
+end
+
 -- 5b. the studio: built for a studio scene, taken down at the end; zombies and loose bags go, players stay
 do
     local cfgS = deepcopy(config)
