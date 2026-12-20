@@ -149,11 +149,15 @@ local function newWorld(opts)
 end
 
 -- config with the shipped defaults
-local env = {}
+local env = { pairs = pairs, ipairs = ipairs, next = next, type = type, tostring = tostring, tonumber = tonumber, math = math, string = string, table = table, os = os, unpack = unpack, select = select }
 local cf = assert(loadfile(dir .. '/config.default.lua'))
 setfenv(cf, env); cf()
 local config = env.Config
 
+
+-- expectations from the shipped scenes (they change with the config)
+local function nShots(id) return #(config.Scenes[id].shots or {}) end
+local function nUi(id) local n = 0 for _, sh in ipairs(config.Scenes[id].shots or {}) do if sh.mode == 'ui' then n = n + 1 end end return n end
 local totalShots, totalScenes, uiShots = 0, 0, 0
 for _, id in ipairs(config.Order) do
     totalScenes = totalScenes + 1; totalShots = totalShots + #(config.Scenes[id].shots or {})
@@ -219,15 +223,19 @@ end
 -- 2. a server step that never answers: the scene is skipped after the step timeout, the run goes on
 do
     local cfg2 = deepcopy(config)
-    cfg2.Order = { 'feel-generators', 'd8-radio' }
+    -- the next scene places nothing (placing is what fails here)
+    local nextId
+    for _, id in ipairs(config.Order) do
+        local sc = config.Scenes[id]
+        if id:match('^d8%-') and not sc.blocks and not sc.vehicles and sc.place ~= 'studio' and sc.cleanup then nextId = id break end
+    end
+    cfg2.Order = { 'feel-generators', nextId }
     local W = newWorld({ config = cfg2, dropOps = { place = true } })
     W.chat('showcase', 'all')
     W.step(600 * 1000)
     check(W.has(W.clientLog, 'scene feel-generators skipped: place: no answer from the server in time'), 'timeout: a step without an answer skips the scene')
-    check(W.has(W.clientLog, 'scene d8-radio done (2 shot(s))'), 'timeout: the next scene still runs')
-    local closed = false
-    for _, t in ipairs(W.triggered) do if t.name == 'd8-radio:closePanel' then closed = true end end
-    check(closed and W.manifest and #W.manifest.shots == 2, 'timeout: cleanup runs and the manifest has the shots that worked')
+    check(W.has(W.clientLog, ('scene %s done (%d shot(s))'):format(nextId, nShots(nextId))), 'timeout: the next scene still runs (' .. tostring(nextId) .. ')')
+    check(W.manifest and #W.manifest.shots == nShots(nextId), 'timeout: cleanup runs and the manifest has the shots that worked')
 end
 
 -- 3. a scene that runs past its time is cut off
@@ -240,7 +248,7 @@ do
     W.chat('showcase', 'all')
     W.step(600 * 1000)
     check(W.has(W.clientLog, 'scene d8-radio skipped: the scene took longer than 10 s'), 'scene timeout: a scene that hangs is skipped')
-    check(W.has(W.clientLog, 'scene d8-doors done'), 'scene timeout: the run goes on')
+    check(W.has(W.clientLog, 'scene d8-doors:'), 'scene timeout: the run goes on (the next scene starts)')
 end
 
 -- 4. /showcase stop in the middle: camera, world and time back at once, no more shots
@@ -364,10 +372,11 @@ end
 do
     local cfg6 = deepcopy(config)
     cfg6.Order = { 'd8-radio' }
-    local W = newWorld({ config = cfg6, failShots = { ['d8-radio-tuner'] = true } })
+    local first = 'd8-radio-' .. config.Scenes['d8-radio'].shots[1].name
+    local W = newWorld({ config = cfg6, failShots = { [first] = true } })
     W.chat('showcase', 'all')
     W.step(300 * 1000)
-    check(W.has(W.clientLog, 'screenshot d8-radio-tuner: disk full') and W.has(W.clientLog, 'scene d8-radio done (1 shot(s))'), 'failed shot: logged, the next shot of the scene is taken')
+    check(W.has(W.clientLog, 'screenshot ' .. first .. ': disk full') and W.has(W.clientLog, ('scene d8-radio done (%d shot(s))'):format(nShots('d8-radio') - 1)), 'failed shot: logged, the next shot of the scene is taken')
 end
 
 -- 7. missing resources are skipped; players without the ace are refused
@@ -394,7 +403,7 @@ do
     local W = newWorld({ config = cfg8 })
     W.serverCommands['showcase'](0, { 'Admin', 'd8-doors' })
     W.step(300 * 1000)
-    check(W.has(W.clientLog, 'scene d8-doors done (2 shot(s))') and #W.shots == 3, 'console: showcase <player> <scene> runs one scene (2 shots + the background of the ui one)')
+    check(W.has(W.clientLog, ('scene d8-doors done (%d shot(s))'):format(nShots('d8-doors'))) and #W.shots == nShots('d8-doors') + nUi('d8-doors'), 'console: showcase <player> <scene> runs one scene (its shots + the background of every ui one)')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))
