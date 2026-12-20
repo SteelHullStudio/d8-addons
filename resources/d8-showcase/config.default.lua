@@ -98,18 +98,24 @@ for i, t in ipairs(TV_FIT) do
 end
 
 -- A game shows at most 4 world screens of one resource at once: each shot switches the others off and its own TVs
--- (their places in TV_FIT) on, and waits for their pages.
-local function tvFitShot(name, camera, on)
+-- (their places in TV_FIT) on, and waits for their pages (wait seconds, default 3).
+local function tvFitShot(name, camera, on, wait)
     local before = {}
     for _, off in ipairs(tvFitCleanup) do before[#before + 1] = off end
     for _, i in ipairs(on) do before[#before + 1] = tvFitStates[i] end
-    before[#before + 1] = { wait = 3 }
+    before[#before + 1] = { wait = wait or 3 }
     return { name = name, mode = 'clean', camera = camera, before = before }
 end
 
--- a camera straight in front of a glass middle (where d8-tv puts it for these blocks), or between two of them
+-- A camera in block coordinates (a block at x covers x to x + 1), like the glass middles d8-tv puts these TVs' screens
+-- at: the studio's origin is the middle of its block, so half a block comes off x and z.
+local function tvFitAt(pos, lookAt, fov)
+    return { pos = { pos[1] - 0.5, pos[2], pos[3] - 0.5 }, lookAt = { lookAt[1] - 0.5, lookAt[2], lookAt[3] - 0.5 }, fov = fov or 40 }
+end
+
+-- a camera straight in front of a glass middle, or between two of them
 local function tvFitCam(x, y, z, back, fov)
-    return { pos = { x, y + 0.1, z - back }, lookAt = { x, y, z }, fov = fov or 40 }
+    return tvFitAt({ x, y + 0.1, z - back }, { x, y, z }, fov)
 end
 
 -- The garden for the crop scenes: a 5 x 2 bed of farm plots on a small floor; the player looks at (0, 1, 2).
@@ -475,36 +481,40 @@ return {
                 { wait = 2 },
             },
             shots = {
-                (function() local s = tvFitShot('overview', nil, { 1, 15, 21, 28 }) s.main = true return s end)(),
+                -- four pages loading at once need a little longer
+                (function() local s = tvFitShot('overview', nil, { 1, 15, 21, 28 }, 6) s.main = true return s end)(),
                 -- the large TVs (glass 2.44 x 1.27 m), two at a time, then along the row and close from the side
                 tvFitShot('large-stand-2x2', tvFitCam(-8.51, 0.89, 9.78, 4.7), { 1, 2 }),
                 tvFitShot('large-wall-2x2', tvFitCam(-2.50, 1.02, 9.92, 4.7), { 3, 4 }),
                 tvFitShot('large-stand-3x2', tvFitCam(2.99, 0.89, 9.78, 4.7), { 5, 6 }),
                 tvFitShot('large-wall-3x2', tvFitCam(9.00, 1.02, 9.92, 4.7), { 7, 8 }),
-                tvFitShot('large-side', { pos = { 13.5, 1.4, 6.5 }, lookAt = { 0, 1.0, 9.85 }, fov = 45 }, { 5, 6, 7, 8 }),
-                tvFitShot('large-stand-side', { pos = { 3.7, 1.1, 7.8 }, lookAt = { 1.49, 0.89, 9.78 }, fov = 40 }, { 5 }),
-                tvFitShot('large-wall-side', { pos = { 1.2, 1.2, 7.9 }, lookAt = { -1.0, 1.02, 9.92 }, fov = 40 }, { 4 }),
+                tvFitShot('large-side', tvFitAt({ 13.5, 1.4, 6.5 }, { 0, 1.0, 9.85 }, 45), { 5, 6, 7, 8 }),
+                tvFitShot('large-stand-side', tvFitAt({ 3.7, 1.1, 7.8 }, { 1.49, 0.89, 9.78 }), { 5 }),
+                tvFitShot('large-wall-side', tvFitAt({ 1.2, 1.2, 7.9 }, { -1.0, 1.02, 9.92 }), { 4 }),
                 -- the small TVs (glass 1.60 x 0.77 m)
                 tvFitShot('small-stand-1x1', tvFitCam(-9.0, 0.52, 1.81, 4.0), { 9, 10 }),
                 tvFitShot('small-wall-1x1', tvFitCam(-3.0, 0.52, 1.92, 4.0), { 11, 12 }),
                 tvFitShot('small-stand-2x1', tvFitCam(3.5, 0.54, 1.76, 4.0), { 13, 14 }),
                 tvFitShot('small-wall-2x1', tvFitCam(9.5, 0.52, 1.92, 4.0), { 15, 16 }),
-                tvFitShot('small-side', { pos = { 13.5, 1.0, -1.2 }, lookAt = { 0, 0.55, 1.85 }, fov = 45 }, { 13, 14, 15, 16 }),
-                -- the extra small TVs (glass 0.93 x 0.49 m), the tube TVs (curved glass, 4:3) and the creative menu helper
+                tvFitShot('small-side', tvFitAt({ 13.5, 1.0, -1.2 }, { 0, 0.55, 1.85 }, 45), { 13, 14, 15, 16 }),
+                -- the extra small TVs (glass 0.93 x 0.49 m), the creative menu helper, and the tube TVs: their glass is
+                -- curved, so the flat screen fills the opening in the bezel in front of it; the player tube TV's glass glows,
+                -- so a strip of glass beside the screen would show (straight on, at 15 and at 40 degrees)
                 tvFitShot('extrasmall-stand', tvFitCam(-7.5, 0.34, -4.40, 2.4), { 17, 18 }),
                 tvFitShot('extrasmall-wall', tvFitCam(-3.5, 0.34, -4.05, 2.4), { 19, 20 }),
+                tvFitShot('helper', tvFitCam(8.5, 0.52, -4.19, 2.0), { 25 }),
                 tvFitShot('crt', tvFitCam(0.5, 0.41, -4.76, 2.4), { 21, 22 }),
                 tvFitShot('crt-player', tvFitCam(4.5, 0.41, -4.76, 2.4), { 23, 24 }),
-                tvFitShot('crt-close', tvFitCam(-0.5, 0.41, -4.76, 1.3), { 21 }),
-                tvFitShot('crt-side', { pos = { 0.45, 0.6, -5.55 }, lookAt = { -0.5, 0.41, -4.76 }, fov = 40 }, { 21 }),
-                tvFitShot('helper', tvFitCam(8.5, 0.52, -4.19, 2.0), { 25 }),
-                tvFitShot('extrasmall-side', { pos = { 11, 0.8, -6.6 }, lookAt = { -3, 0.4, -4.4 }, fov = 45 }, { 22, 23, 24, 25 }),
+                tvFitShot('crt-close', tvFitCam(5.5, 0.41, -4.76, 1.3), { 24 }),
+                tvFitShot('crt-15', tvFitAt({ 5.89, 0.5, -6.21 }, { 5.5, 0.41, -4.76 }), { 24 }),
+                tvFitShot('crt-40', tvFitAt({ 6.46, 0.55, -5.91 }, { 5.5, 0.41, -4.76 }), { 24 }),
+                tvFitShot('extrasmall-side', tvFitAt({ 11, 0.8, -6.6 }, { -3, 0.4, -4.4 }, 45), { 22, 23, 24, 25 }),
                 -- turned: west, north, 45 degrees, upside down, east (clock pages, so up and down show)
-                tvFitShot('turned-west', { pos = { -16.8, 8.1, 0.0 }, lookAt = { -12.08, 8.02, 0.0 }, fov = 40 }, { 26 }),
-                tvFitShot('turned-north', { pos = { -6.0, 8.1, 4.78 }, lookAt = { -6.0, 8.02, 0.08 }, fov = 40 }, { 27 }),
-                tvFitShot('turned-45', { pos = { 2.33, 7.6, 2.33 }, lookAt = { 0.2, 7.52, 0.2 }, fov = 40 }, { 28 }),
-                tvFitShot('upside-down', { pos = { 6.5, 8.05, -3.78 }, lookAt = { 6.5, 7.98, 0.92 }, fov = 40 }, { 29 }),
-                tvFitShot('turned-east', { pos = { 17.8, 8.1, 1.0 }, lookAt = { 13.08, 8.02, 1.0 }, fov = 40 }, { 30 }),
+                tvFitShot('turned-west', tvFitAt({ -16.8, 8.1, 0.0 }, { -12.08, 8.02, 0.0 }), { 26 }),
+                tvFitShot('turned-north', tvFitAt({ -6.0, 8.1, 4.78 }, { -6.0, 8.02, 0.08 }), { 27 }),
+                tvFitShot('turned-45', tvFitAt({ 2.33, 7.6, 2.33 }, { 0.2, 7.52, 0.2 }), { 28 }),
+                tvFitShot('upside-down', tvFitAt({ 6.5, 8.05, -3.78 }, { 6.5, 7.98, 0.92 }), { 29 }),
+                tvFitShot('turned-east', tvFitAt({ 17.8, 8.1, 1.0 }, { 13.08, 8.02, 1.0 }), { 30 }),
             },
             cleanup = tvFitCleanup,
         },
