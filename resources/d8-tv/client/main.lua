@@ -145,29 +145,47 @@ local function sendWithRetries(key)
     end
 end
 
--- The screen goes on the TV's glass: the model's upper part (as tall as the screen, so the stand does not count),
--- on the side the screen faces, a little in front of it. The model can arrive a moment after the state, so this
--- tries again for a while. Without the natives (an older Day8Core) the plain block mount stays.
+-- The screen goes on the TV's glass. The game draws TV models bigger or smaller than their block, so the screen is
+-- sized from the model itself: the glass is most of the model's width (Config.Screen.GlassWidth) at 16:9, with a thin
+-- top bezel (Config.Screen.GlassTop, a fraction of the width), on the side the screen faces, just in front of it.
+-- The model can arrive a moment after the state, so this tries again for a while. Without the natives (an older
+-- Day8Core) the plain block mount stays.
 local FACE = { north = { 0, 1, 0 }, east = { 1, 0, 90 }, south = { 0, -1, 180 }, west = { -1, 0, 270 } }
 local function mountOnModel(key, s)
     local bounds, move = rawget(_G, 'GetBlockModelBounds'), rawget(_G, 'SetWorldScreenTransform')
     if not (bounds and move) then return end
     s.mountGen = (s.mountGen or 0) + 1
     local gen = s.mountGen
+    local sc = (Config and Config.Screen) or {}
     CreateThread(function()
         for _ = 1, 40 do
             if screens[key] ~= s or s.mountGen ~= gen or not s.id then return end
-            local st, b = s.state or {}, nil
+            local st = s.state or {}
             local blk = st.block or {}
-            local h = tonumber(st.height) or 0.8
-            local ok, res = pcall(bounds, blk.x or blk[1] or 0, blk.y or blk[2] or 0, blk.z or blk[3] or 0, h)
-            if ok then b = res end
-            if b then
+            local bx, by, bz = blk.x or blk[1] or 0, blk.y or blk[2] or 0, blk.z or blk[3] or 0
+            local ok, b = pcall(bounds, bx, by, bz, 0)
+            if ok and b then
                 local f = FACE[st.face or 'north'] or FACE.north
-                local ext = f[1] ~= 0 and b.size.x / 2 or b.size.z / 2
-                local out = ext + ((Config and Config.Screen and Config.Screen.Offset) or 0.015)
-                local y = math.min(b.center.y, b.max.y - h / 2 - 0.04)
-                pcall(move, s.id, { x = b.center.x + f[1] * out, y = y, z = b.center.z + f[2] * out }, { 0, f[3], 0 })
+                local depth = f[1] ~= 0 and b.size.x / 2 or b.size.z / 2
+                local modelW = f[1] ~= 0 and b.size.z or b.size.x
+                local gw = modelW * (tonumber(sc.GlassWidth) or 0.955)
+                local gh = gw * 9 / 16
+                local top = b.max.y - modelW * (tonumber(sc.GlassTop) or 0.036)
+                -- a different size than the screen has: make it again at the glass size (the page reloads once)
+                if math.abs(gw - (tonumber(s.fitWidth) or tonumber(s.width) or 0)) > 0.02 and s.page then
+                    pcall(DestroyWorldScreen, s.id)
+                    local made = pcall(CreateWorldScreen, s.id, {
+                        page = s.page, block = st.block, face = st.face or 'north', width = gw, height = gh,
+                        resolution = sc.Resolution or { w = 1280, h = 720 }, maxDistance = tonumber(sc.MaxDistance) or 32,
+                    })
+                    if made then
+                        s.fitWidth = gw
+                        if hidden then pcall(SetWorldScreenVisible, s.id, false) end
+                        sendWithRetries(key)
+                    end
+                end
+                local out = depth + (tonumber(sc.Offset) or 0.004)
+                pcall(move, s.id, { x = b.center.x + f[1] * out, y = top - gh / 2, z = b.center.z + f[2] * out }, { 0, f[3], 0 })
                 return
             end
             Wait(500)

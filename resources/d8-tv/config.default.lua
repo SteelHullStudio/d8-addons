@@ -44,8 +44,11 @@ Config = {
     -- chosen from where the player stands when switching the TV on, and can be
     -- turned with the remote.
     Screen = {
-        Width = 1.4,              -- metres
+        Width = 1.4,              -- metres (on a TV whose model the game can measure, the glass size is used)
         Height = 0.8,             -- metres
+        GlassWidth = 0.955,       -- the glass as a part of the TV model's width (16:9)
+        GlassTop = 0.036,         -- the top bezel, as a part of the model's width
+        Offset = 0.004,           -- metres in front of the model
         Resolution = { w = 1280, h = 720 },
         MaxDistance = 32,         -- metres; the core stops drawing beyond this
     },
@@ -112,11 +115,12 @@ Config = {
             page = 'html/channels/slides.html',
             data = {
                 intervalSeconds = 10,
-                -- Example images from a free placeholder image service: replace with your own.
+                -- Example slides shipped with d8-tv (no internet needed). Replace them with your own: a path
+                -- next to this page (img/...) or a full https:// link to an image.
                 images = {
-                    { url = 'https://picsum.photos/seed/d8tv-1/1280/720', caption = 'Example slide 1 - replace in config' },
-                    { url = 'https://picsum.photos/seed/d8tv-2/1280/720', caption = 'Example slide 2 - replace in config' },
-                    { url = 'https://picsum.photos/seed/d8tv-3/1280/720', caption = 'Example slide 3 - replace in config' },
+                    { url = 'img/slide-1.jpg', caption = 'Welcome to Diersville - read the rules on channel 3' },
+                    { url = 'img/slide-2.jpg', caption = 'Power for the whole town: the generator yard is open' },
+                    { url = 'img/slide-3.jpg', caption = 'Scrap yard: wrecks wanted, paid by the kilo' },
                 },
             },
             -- Example background music: a public listener-supported internet

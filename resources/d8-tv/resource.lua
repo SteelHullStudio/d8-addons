@@ -1,5 +1,5 @@
 name 'd8-tv'
-version '0.2.1'
+version '0.2.2'
 author 'Steel Hull Studio'
 description 'Synced in-world TV screens with channel pages, slideshows, server info and a Minimal Dark remote.'
 min_core_version '0.7.156'
@@ -21,6 +21,7 @@ files {
     'html/channels/clock.html',
     'html/channels/slides.html',
     'html/channels/info.html',
+    'html/channels/img/*.jpg',
 }
 
 shared_scripts {
