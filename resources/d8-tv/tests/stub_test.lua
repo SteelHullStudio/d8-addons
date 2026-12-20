@@ -209,6 +209,14 @@ do
     local found = false
     for _, line in ipairs(W.printed) do if line:find('rotation 1: glass 0.660 x 0.506 m', 1, true) then found = true end end
     check(found, '/tvblock prints the glass of the aimed TV')
+
+    -- 8) the remote page hears that the screen sits on the glass (it hides TURN SCREEN then)
+    local function lastOpen() local m for _, x in ipairs(W.nui) do if x.type == 'open' then m = x end end return m end
+    W.handlers['d8-tv:openRemote']({ key = 'tv:100:50:200', title = 'tvLargeStand2x2', fitted = true, state = { on = true }, channels = {} })
+    check(lastOpen() and lastOpen().fitted == true, 'remote: a measured TV opens the remote with fitted (no TURN SCREEN)')
+    W.handlers['d8-tv:openRemote']({ key = 'tv:5:60:5', title = 'decoRetroTV', state = { on = true }, channels = {} })
+    check(lastOpen() and lastOpen().fitted == false, 'remote: another TV keeps TURN SCREEN')
+
     for _, line in ipairs(W.printed) do check(not line:find('THREAD ERROR', 1, true) and not line:find('Could not', 1, true), 'client log: ' .. line) end
 end
 

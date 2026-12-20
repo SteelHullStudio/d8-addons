@@ -394,6 +394,8 @@ RegisterNetEvent('d8-tv:openRemote', function(data)
         type = 'open',
         key = data.key,
         title = data.title,
+        -- the screen sits on the TV's measured glass: the remote hides TURN SCREEN
+        fitted = data.fitted == true,
         state = data.state,
         channels = data.channels,
         maxVolume = data.maxVolume or 1.0,
