@@ -1,0 +1,69 @@
+-- Shared helpers for normalizing emote definitions and player favourites.
+
+D8Emotes = D8Emotes or {}
+
+D8Emotes.MAX_SLOTS = 6
+
+function D8Emotes.NormalizeName(name)
+    if type(name) ~= 'string' then return nil end
+    local trimmed = name:match('^%s*(.-)%s*$'):lower()
+    if trimmed == '' or #trimmed > 64 then return nil end
+    if not trimmed:match('^[a-z0-9_%-]+$') then return nil end
+    return trimmed
+end
+
+local function normalizeVec3(v)
+    if type(v) ~= 'table' then return { 0, 0, 0 } end
+    return {
+        tonumber(v[1] or v.x) or 0,
+        tonumber(v[2] or v.y) or 0,
+        tonumber(v[3] or v.z) or 0,
+    }
+end
+
+function D8Emotes.NormalizeProp(prop)
+    if type(prop) ~= 'table' then return nil end
+    if type(prop.model) ~= 'string' or prop.model == '' then return nil end
+    local bone = (type(prop.bone) == 'string' and prop.bone ~= '') and prop.bone or 'RightHand'
+    return {
+        model = prop.model,
+        bone = bone,
+        offset = normalizeVec3(prop.offset),
+        rotation = normalizeVec3(prop.rotation),
+    }
+end
+
+function D8Emotes.NormalizeEntry(raw)
+    if type(raw) ~= 'table' then return nil end
+    local name = D8Emotes.NormalizeName(raw.name)
+    if not name then return nil end
+    if type(raw.file) ~= 'string' or raw.file == '' then return nil end
+
+    local label = (type(raw.label) == 'string' and raw.label ~= '') and raw.label or name
+    local category = (type(raw.category) == 'string' and raw.category ~= '') and raw.category or 'General'
+    local length = tonumber(raw.length) or 0
+    if length < 0 then length = 0 end
+
+    return {
+        name = name,
+        label = label,
+        category = category,
+        file = raw.file,
+        length = length,
+        loop = raw.loop == true,
+        upperBody = raw.upperBody == true,
+        prop = D8Emotes.NormalizeProp(raw.prop),
+    }
+end
+
+function D8Emotes.EmptyFavourites(maxSlots)
+    local count = math.max(1, math.min(D8Emotes.MAX_SLOTS, tonumber(maxSlots) or D8Emotes.MAX_SLOTS))
+    local slots = {}
+    for i = 1, count do
+        slots[i] = false
+    end
+    return {
+        slots = slots,
+        starred = {},
+    }
+end

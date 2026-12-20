@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotes</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="overlay" class="overlay hidden">
+        <div class="panel" role="dialog" aria-label="Emote Menu">
+            <div class="panel-header">
+                <div class="head-left">
+                    <span class="title">EMOTES</span>
+                    <span id="active-label" class="subtitle">Idle</span>
+                </div>
+                <div class="head-actions">
+                    <button id="btn-stop" class="btn btn-sm" type="button">Stop</button>
+                    <button id="btn-close" class="icon-btn" type="button" title="Close (Esc)">ESC</button>
+                </div>
+            </div>
+
+            <div id="native-notice" class="notice hidden">
+                Emotes need a newer Day8. Playback will activate once animation natives are available.
+            </div>
+
+            <div class="section-label">FAVOURITE SLOTS (KEYBINDS 1–6)</div>
+            <div id="fav-slots" class="fav-slots"></div>
+
+            <div class="toolbar">
+                <input id="search-input" class="search-input" type="text" placeholder="Search emotes..." autocomplete="off">
+            </div>
+
+            <div id="category-tabs" class="tabs"></div>
+
+            <div id="emote-list" class="emote-list"></div>
+
+            <div class="panel-footer">
+                <span class="hint">Click an emote to play · ★ to favourite · 1–6 to bind a quick-slot · /e &lt;name&gt; · /e c</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
