@@ -11,7 +11,7 @@ local function near(a, b, tol) return type(a) == 'number' and math.abs(a - b) <=
 local handlers, toClient, notes, poses, printed = {}, {}, {}, {}, {}
 local blocks = {}            -- 'x:y:z' -> block name
 local players = {}           -- source -> { position = {x,y,z} }
-local keepsFloor = true      -- Day8Core 0.7.188+ keeps options.floor; older cores do not
+local keepsLean = true       -- Day8Core 0.7.189+ keeps options.lean; older cores do not
 function RegisterNetEvent(name, opts, fn) handlers[name] = fn end
 function AddEventHandler(name, fn) handlers[name] = handlers[name] or fn end
 function TriggerClientEvent(name, target, data) toClient[#toClient + 1] = { name = name, target = target, data = data } end
@@ -27,7 +27,8 @@ function ClearPlayerPose(src) poses[src] = nil; return true end
 function GetPlayerPose(src)
     local p = poses[src]
     if not p then return nil end
-    return { pose = p.pose, x = p.pos.x, y = p.pos.y, z = p.pos.z, yaw = p.yaw, floor = keepsFloor and p.options and p.options.floor or nil }
+    return { pose = p.pose, x = p.pos.x, y = p.pos.y, z = p.pos.z, yaw = p.yaw, floor = p.options and p.options.floor or nil,
+             lean = keepsLean and p.options and p.options.lean or nil }
 end
 function GetCurrentResourceName() return 'd8-sit' end
 function exports() end
@@ -53,14 +54,14 @@ players[2] = { position = { x = 1.5, y = 1, z = -0.6 } }
 local couch = { rot = 2, cx = 0.5, cz = 1.5, floor = 1, sx = 3, sy = 1, sz = 1, px = 0, py = 1, pz = 1, mminy = 1.0 }
 local bunk = { rot = 2, cx = 0.5, cz = 2.0, floor = 0, sx = 1, sy = 1, sz = 2, px = 0, py = 0, pz = 1, mminy = -0.08 }
 
--- an older core: the seat still works, the log says why players crouch, once
-keepsFloor = false
+-- an older core: the seat still works, the log says it could be better, once
+keepsLean = false
 call('d8-sit:requestPoseAt', 1, 0, 1, 1, 0, 'sit', couch)
 local p = poses[1]
-check(p and p.pose == 'sit' and near(p.pos.x, 0.5) and near(p.pos.y, 1.38) and near(p.pos.z, 1.45) and near(p.yaw, 180) and p.options and p.options.floor == 1,
-    'scripted seat on the sofa: SetPlayerPose(sit, hips over the middle seat, facing south, floor 1)')
+check(p and p.pose == 'sit' and near(p.pos.x, 0.5) and near(p.pos.y, 1.38) and near(p.pos.z, 1.48) and near(p.yaw, 180) and p.options and p.options.floor == 1 and p.options.lean == 16,
+    'scripted seat on the sofa: SetPlayerPose(sit, hips over the middle seat, facing south, floor 1, lean 16)')
 local warned = 0
-for _, line in ipairs(printed) do if line:find('older than 0.7.188', 1, true) then warned = warned + 1 end end
+for _, line in ipairs(printed) do if line:find('older than 0.7.189', 1, true) then warned = warned + 1 end end
 check(warned == 1, 'an older core is reported once in the server log (' .. warned .. ')')
 check(toClient[#toClient] and toClient[#toClient].name == 'd8-sit:poseState' and toClient[#toClient].data.active, 'the client hears it is seated')
 
@@ -81,8 +82,8 @@ call('d8-sit:requestStand', 2)
 call('d8-sit:requestPose', 2, 'bunkBedMade', 1, 1, 1, 0, nil, couch)
 check(poses[2] == nil and notes[#notes]:find('no seat there', 1, true), 'the block must really be what the client says')
 
--- Day8Core 0.7.188: lying on the bunk bed, no warning
-keepsFloor = true
+-- Day8Core 0.7.189: lying on the bunk bed, no warning
+keepsLean = true
 printed = {}
 call('d8-sit:requestStand', 1)
 check(poses[1] == nil, 'standing up clears the pose')
@@ -91,7 +92,7 @@ call('d8-sit:requestPoseAt', 1, 0, 0, 1, 0, 'lie', bunk)
 p = poses[1]
 check(p and p.pose == 'lie' and near(p.pos.x, 0.5) and near(p.pos.y, 0.65) and near(p.pos.z, 2.0) and near(p.yaw, 0) and p.options.floor == 0,
     'lying on the bunk bed: the middle of the bed, head to the pillow (north)')
-check(#printed == 0, 'nothing about old cores on a 0.7.188 core')
+check(#printed == 0, 'nothing about old cores on a 0.7.189 core')
 
 -- the resource stops: everyone seated is released
 local cleared = 0

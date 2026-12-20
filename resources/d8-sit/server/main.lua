@@ -140,20 +140,20 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
     end
 
     local setPose = rawget(_G, 'SetPlayerPose')
-    -- options.floor lets the seated body lean back on low sofas so the feet reach the floor (Day8Core 0.7.188+)
-    local ok, res, err = pcall(setPose, source, place.pose, anchor, place.yaw, { floor = place.floor })
+    -- options: the floor (the legs put the feet flat on it) and how far the upper body leans back (Day8Core 0.7.189+)
+    local ok, res, err = pcall(setPose, source, place.pose, anchor, place.yaw, { floor = place.floor, lean = place.lean })
     if not ok or res == false then
         notifyPlayer(source, tostring(err or res or 'Could not apply pose.'), 'error')
         return
     end
-    -- Only Day8Core 0.7.188+ (real seated and lying poses) keeps options.floor: an older core still seats the
-    -- player, but crouched. Say so once in the server log.
-    if not checkedCore then
+    -- Only Day8Core 0.7.189+ keeps options.lean (the fitted seated pose: feet on the floor, hands on the thighs);
+    -- an older core still seats the player, less well. Say so once in the server log.
+    if not checkedCore and place.pose == 'sit' and place.lean ~= nil then
         checkedCore = true
         local getPose = rawget(_G, 'GetPlayerPose')
         local got = type(getPose) == 'function' and getPose(source) or nil
-        if type(got) == 'table' and got.floor == nil then
-            print('[d8-sit] This Day8Core is older than 0.7.188: players crouch instead of really sitting and lying. Update Day8Core for the real poses.')
+        if type(got) == 'table' and got.lean == nil then
+            print('[d8-sit] This Day8Core is older than 0.7.189: players do not sit as well as they could. Update Day8Core for the fitted poses.')
         end
     end
 

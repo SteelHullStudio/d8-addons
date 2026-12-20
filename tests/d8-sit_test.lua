@@ -40,8 +40,13 @@ end
 -- d8-sit: couchUglyLargeBrown at (0, 1, 1) rotation 2 (faces south), 3 blocks along x; sitAt the middle block
 local couch = { rot = 2, cx = 0.5, cz = 1.5, floor = 1, sx = 3, sy = 1, sz = 1, px = 0, py = 1, pz = 1 }
 local p = D8Sit.Place('couchUglyLargeBrown', { x = 0, y = 1, z = 1 }, couch, 'sit', 0, { x = 0.5, z = -0.6 })
-check(p and p.pose == 'sit' and near(p.yaw, 180) and near(p.x, 0.5) and near(p.z, 1.45) and near(p.y, 1.38) and p.floor == 1 and p.measured,
-    'sofa facing south: the hips 5 cm in front of the middle of the seat, facing away from the backrest (' .. (p and string.format('%.3f %.3f %.3f yaw %.0f', p.x, p.y, p.z, p.yaw) or '-') .. ')')
+check(p and p.pose == 'sit' and near(p.yaw, 180) and near(p.x, 0.5) and near(p.z, 1.48) and near(p.y, 1.38) and p.floor == 1 and p.lean == 16 and p.measured,
+    'sofa facing south: the hips 12 cm in front of the backrest, leaning back 16 degrees, facing away from it (' .. (p and string.format('%.3f %.3f %.3f yaw %.0f', p.x, p.y, p.z, p.yaw) or '-') .. ')')
+local stoolLean = D8Sit.Place('barStoolBlue', { x = 0, y = 0, z = 0 }, { rot = 0, cx = 0.5, cz = 0.5, floor = 0, sx = 1, sy = 1, sz = 1, px = 0, py = 0, pz = 0 }, nil, 0)
+check(stoolLean and stoolLean.lean == 0, 'a stool has no backrest: no lean')
+local leanless = 0
+for _, f in ipairs(D8Sit.Furniture) do if f.seats and type(f.lean) ~= 'number' then leanless = leanless + 1 end end
+check(leanless == 0, 'every seat in the table says how far the back leans (' .. leanless .. ' without)')
 local left = D8Sit.Place('couchUglyLargeBrown', { x = -1, y = 1, z = 1 }, couch, 'sit', 0)
 local right = D8Sit.Place('couchUglyLargeBrown', { x = 1, y = 1, z = 1 }, couch, 'sit', 0)
 check(near(left.x, -0.5) and near(right.x, 1.5) and left.key ~= right.key and left.key ~= p.key, 'each block of the sofa is its own seat')

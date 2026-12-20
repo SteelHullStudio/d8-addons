@@ -6,7 +6,9 @@
 --
 --   front  = the way a seat faces at rotation 0 (degrees: 0 north, 90 east, 180 south, 270 west)
 --   y      = height of the seat point (where the hips rest, cushions pressed a little) or of the mattress
---   seats  = { x, z } of each seat: where the hips go. A sofa has one per block. The back leans on the backrest.
+--   seats  = { x, z } of each seat: where the hip joints go, about 12 cm in front of the backrest's face (the
+--            bottom touches the backrest). A sofa has one per block.
+--   lean   = degrees the upper body leans back against the backrest (a deep sofa more, a wooden chair less)
 --   backless = 'line' (a bench: face the side the player came from) or 'round' (a stool: face where they came from)
 --   lie    = { x, y, z, head }: lying along a long sofa or bench; head = the way the head points at rotation 0
 --   beds   = { { x, y, z, head } ... }: where the middle of the body goes (a king size bed has two), and w = half
@@ -23,39 +25,39 @@ D8Sit = D8Sit or {}
 
 D8Sit.Furniture = {
     -- sofas and armchairs (the soft ones are 2 cm lower than the cushion)
-    { match = '^couchuglylarge', front = 0, y = 0.38, seats = { { -1, 0.05 }, { 0, 0.05 }, { 1, 0.05 } }, lie = { 0, 0.38, 0.21, 270 }, bottom = 0 },
-    { match = '^couchuglysmall', front = 0, y = 0.45, seats = { { -0.5, 0.04 }, { 0.5, 0.04 } }, bottom = 0 },
-    { match = '^couchuglysingle', front = 0, y = 0.52, seats = { { 0, 0.02 } }, bottom = 0 },
+    { match = '^couchuglylarge', front = 0, lean = 16, y = 0.38, seats = { { -1, 0.02 }, { 0, 0.02 }, { 1, 0.02 } }, lie = { 0, 0.38, 0.21, 270 }, bottom = 0 },
+    { match = '^couchuglysmall', front = 0, lean = 14, y = 0.45, seats = { { -0.5, 0.02 }, { 0.5, 0.02 } }, bottom = 0 },
+    { match = '^couchuglysingle', front = 0, lean = 12, y = 0.52, seats = { { 0, 0.02 } }, bottom = 0 },
     { match = '^couchmodernarm', none = true },
-    { match = '^couchmoderncorner', front = 0, y = 0.50, seats = { { -0.2, 0.04 } }, bottom = 0 },
-    { match = '^couchmodern', front = 0, y = 0.50, seats = { { 0, 0.04 } } },
+    { match = '^couchmoderncorner', front = 0, lean = 14, y = 0.50, seats = { { -0.2, 0.02 } }, bottom = 0 },
+    { match = '^couchmodern', front = 0, lean = 14, y = 0.50, seats = { { 0, 0.02 } } },
     { match = '^sectional%a-couchsofaarm', none = true },
-    { match = '^sectional%a-couchsofacorner', front = 0, y = 0.43, seats = { { -0.1, 0.02 } }, bottom = 0 },
-    { match = '^sectional%a-couchsofa', front = 0, y = 0.47, seats = { { 0, 0.11 } }, bottom = 0 },
-    { match = '^sectionalleatherchair', front = 0, y = 0.47, seats = { { 0, 0.19 } }, bottom = 0 },
-    { match = '^sectionalplaidchair', front = 0, y = 0.42, seats = { { 0, 0.18 } }, bottom = 0 },
+    { match = '^sectional%a-couchsofacorner', front = 0, lean = 12, y = 0.43, seats = { { -0.1, 0.02 } }, bottom = 0 },
+    { match = '^sectional%a-couchsofa', front = 0, lean = 12, y = 0.47, seats = { { 0, 0.08 } }, bottom = 0 },
+    { match = '^sectionalleatherchair', front = 0, lean = 12, y = 0.47, seats = { { 0, 0.17 } }, bottom = 0 },
+    { match = '^sectionalplaidchair', front = 0, lean = 12, y = 0.42, seats = { { 0, 0.17 } }, bottom = 0 },
     { match = '^theaterseatup', none = true },
-    { match = '^theaterseatdown', front = 0, y = 0.50, seats = { { 0, 0.02 } }, bottom = -0.01 },
+    { match = '^theaterseatdown', front = 0, lean = 10, y = 0.50, seats = { { 0, 0.02 } }, bottom = -0.01 },
     { match = '^decocarseatflipped', none = true },
-    { match = '^decocarseatupright', front = 0, y = 0.17, seats = { { -0.16, -0.11 } }, bottom = -0.07 },
+    { match = '^decocarseatupright', front = 0, lean = 10, y = 0.17, seats = { { -0.16, -0.11 } }, bottom = -0.07 },
     -- chairs and stools
-    { match = '^chaircamping', front = 0, y = 0.49, seats = { { 0, -0.06 } }, bottom = 0 },
-    { match = '^chairfoldingmetalunfolded', front = 0, y = 0.58, seats = { { 0, 0.04 } }, bottom = -0.01 },
+    { match = '^chaircamping', front = 0, lean = 10, y = 0.49, seats = { { 0, -0.06 } }, bottom = 0 },
+    { match = '^chairfoldingmetalunfolded', front = 0, lean = 4, y = 0.58, seats = { { 0, 0.04 } }, bottom = -0.01 },
     { match = '^chairfoldingmetalfolded', none = true },
-    { match = '^chairwood', front = 0, y = 0.48, seats = { { 0, -0.06 } }, bottom = 0 },
-    { match = '^woodchair', front = 0, y = 0.48, seats = { { 0, -0.06 } } },
-    { match = '^oldchair', front = 180, y = 0.57, seats = { { 0, 0.06 } }, bottom = 0.01 },
-    { match = '^officechair', front = 0, y = 0.60, seats = { { 0, 0.04 } }, bottom = 0 },
-    { match = '^barstool', front = 0, y = 0.74, seats = { { 0, 0 } }, backless = 'round', bottom = 0 },
-    { match = '^schoolseat01', front = 0, y = 0.56, seats = { { 0, -0.16 } }, bottom = 0 },
-    { match = '^schoolseat02', front = 0, y = 0.76, seats = { { 0, -0.11 } }, bottom = 0 },
-    { match = '^wheelchair', front = 0, y = 0.55, seats = { { 0, -0.06 } }, bottom = 0 },
+    { match = '^chairwood', front = 0, lean = 4, y = 0.48, seats = { { 0, -0.06 } }, bottom = 0 },
+    { match = '^woodchair', front = 0, lean = 4, y = 0.48, seats = { { 0, -0.06 } } },
+    { match = '^oldchair', front = 180, lean = 5, y = 0.57, seats = { { 0, 0.06 } }, bottom = 0.01 },
+    { match = '^officechair', front = 0, lean = 8, y = 0.60, seats = { { 0, 0.04 } }, bottom = 0 },
+    { match = '^barstool', front = 0, lean = 0, y = 0.74, seats = { { 0, 0 } }, backless = 'round', bottom = 0 },
+    { match = '^schoolseat01', front = 0, lean = 4, y = 0.56, seats = { { 0, -0.16 } }, bottom = 0 },
+    { match = '^schoolseat02', front = 0, lean = 4, y = 0.76, seats = { { 0, -0.11 } }, bottom = 0 },
+    { match = '^wheelchair', front = 0, lean = 6, y = 0.55, seats = { { 0, -0.06 } }, bottom = 0 },
     -- benches
     { match = '^churchpewpile', none = true },
-    { match = '^churchpew', front = 0, y = 0.47, seats = { { 0, 0.04 } }, bottom = 0 },
-    { match = '^parkbencha', front = 0, y = 0.49, seats = { { -0.5, -0.01 }, { 0.5, -0.01 } }, lie = { 0, 0.49, 0.15, 270 }, bottom = 0 },
-    { match = '^parkbenchb', front = 0, y = 0.48, seats = { { -0.5, 0.12 }, { 0.5, 0.12 } }, backless = 'line', lie = { 0, 0.48, 0.12, 270 }, bottom = -0.01 },
-    { match = '^fastfoodboothbench', front = 90, y = 0.68, seats = { { -0.28, -0.5 }, { -0.28, 0.5 } }, lie = { -0.17, 0.68, 0, 180 }, bottom = -0.01 },
+    { match = '^churchpew', front = 0, lean = 5, y = 0.47, seats = { { 0, 0.04 } }, bottom = 0 },
+    { match = '^parkbencha', front = 0, lean = 8, y = 0.49, seats = { { -0.5, -0.01 }, { 0.5, -0.01 } }, lie = { 0, 0.49, 0.15, 270 }, bottom = 0 },
+    { match = '^parkbenchb', front = 0, lean = 0, y = 0.48, seats = { { -0.5, 0.12 }, { 0.5, 0.12 } }, backless = 'line', lie = { 0, 0.48, 0.12, 270 }, bottom = -0.01 },
+    { match = '^fastfoodboothbench', front = 90, lean = 4, y = 0.68, seats = { { -0.28, -0.5 }, { -0.28, 0.5 } }, lie = { -0.17, 0.68, 0, 180 }, bottom = -0.01 },
     -- beds (head at the pillow, the middle of the body halfway between the boards)
     { match = '^bunkbedmessy', beds = { { 0, 0.68, 0, 180 } }, w = 0.5, bottom = -0.08 },
     { match = '^bunkbedmattress', beds = { { 0, 0.64, 0, 180 } }, w = 0.5, bottom = -0.08 },
@@ -142,7 +144,7 @@ end
 --- cell: { x, y, z } the block that was aimed at (any block of a multi-block). shape: D8Sit.ShapeFromBounds (may be nil).
 --- mode: 'sit' | 'lie' | nil (nil: beds lie, the rest sits). heading: the way the player faced when choosing it.
 --- from: { x, z } where the player stands (optional; picks the side of a bed and the way to face on a bench).
---- Returns { pose, x, y, z, yaw, floor, key, measured } or nil and a reason.
+--- Returns { pose, x, y, z, yaw, floor, lean, key, measured } or nil and a reason (lean nil: Day8Core's default).
 function D8Sit.Place(blockName, cell, shape, mode, heading, from)
     if type(cell) ~= 'table' then return nil, 'no block' end
     local bx, by, bz = math.floor(tonumber(cell.x) or 0), math.floor(tonumber(cell.y) or 0), math.floor(tonumber(cell.z) or 0)
@@ -180,7 +182,7 @@ function D8Sit.Place(blockName, cell, shape, mode, heading, from)
                 local lz = b[3] + sideZ * edge * sgn + hz * along
                 local wx, wz = toWorld(cx, cz, turn, lx, lz)
                 local faceFrame = math.deg(atan2(sideX * sgn, sideZ * sgn))
-                return { pose = 'sit', x = wx, y = floorY + b[2], z = wz, yaw = wrap(faceFrame + turn), floor = floorY,
+                return { pose = 'sit', x = wx, y = floorY + b[2], z = wz, yaw = wrap(faceFrame + turn), floor = floorY, lean = 0,
                          key = key .. ':e' .. sgn, measured = true }
             end
             -- lie: the nearest sleeping place of the bed
@@ -220,7 +222,7 @@ function D8Sit.Place(blockName, cell, shape, mode, heading, from)
         local wx, wz = toWorld(cx, cz, turn, lx, lz)
         local yaw = wrap(front + turn)
         if f.backless == 'round' then yaw = wrap(heading + 180) end
-        return { pose = 'sit', x = wx, y = floorY + f.y, z = wz, yaw = yaw, floor = floorY,
+        return { pose = 'sit', x = wx, y = floorY + f.y, z = wz, yaw = yaw, floor = floorY, lean = f.lean,
                  key = key .. ':s' .. best, measured = true }
     end
 
