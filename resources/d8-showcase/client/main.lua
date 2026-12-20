@@ -32,7 +32,7 @@ local function nowS() return GetGameTimer() / 1000 end
 -- ---------------------------------------------------------------------------------------------------------------
 local function cancelled(r)
     if r ~= run or r.stopping then return 'stopped' end
-    if not r.cleaning and r.deadline and nowS() > r.deadline then return 'the scene took longer than ' .. cfg('SceneTimeout', 120) .. ' s' end
+    if not r.cleaning and r.deadline and nowS() > r.deadline then return 'the scene took longer than ' .. (r.sceneTimeout or cfg('SceneTimeout', 120)) .. ' s' end
     return nil
 end
 
@@ -217,6 +217,14 @@ local function shotOpts(sc, shot)
 end
 
 local function takeShot(r, sc, shot)
+    -- a shot may have a camera of its own (a close-up after the scene's wide view); the next shots keep it
+    if type(shot.camera) == 'table' then
+        local cam = cameraOpts(sc, shot.camera)
+        local set, err = SetCinematicCamera(cam)
+        if not set then return false, 'camera: ' .. tostring(err) end
+        local moved, mwhy = sleep(r, (tonumber(cam.duration) or 0) + 0.4)
+        if not moved then return false, mwhy end
+    end
     local ok, why = doActions(r, sc, shot.before)
     if not ok then return false, why end
     ok, why = sleep(r, tonumber(shot.delay) or cfg('ShotDelay', 0.8))
@@ -408,7 +416,9 @@ local function runScene(r, id)
     local def = cfg('Scenes', {})[id] or rotationScene(id)
     if type(def) ~= 'table' then log('no scene ' .. tostring(id)) return end
     local sc = { id = id, family = def.family, resource = def.resource, title = def.title, caption = def.caption, given = {} }
-    r.deadline = nowS() + cfg('SceneTimeout', 120)
+    -- a scene with many shots may take longer than the usual limit (timeout = seconds)
+    r.sceneTimeout = tonumber(def.timeout) or cfg('SceneTimeout', 120)
+    r.deadline = nowS() + r.sceneTimeout
     log(('scene %s: %s'):format(id, def.title or ''))
     local ok, why, taken = sceneBody(r, sc, def)
     r.deadline = nil

@@ -15,6 +15,8 @@
 --   'clean' : no HUD, no NUI pages, no crosshair, no hands (raw picture for titles and frames added later)
 --   'ui'    : like clean, but the scene's own page (page = 'resource', default: the scene's resource) stays
 --   'full'  : everything as the player sees it (HUD and pages), only the crosshair and hands off
+-- A shot may have a camera of its own (camera = { ... } as for the scene; the shots after it keep it), and a scene
+-- with many shots may take longer than SceneTimeout (timeout = seconds).
 
 -- A small floor under the player and the props, for scenes in the sky studio that need the player's own aim.
 local function pad(x0, x1, z0, z1)
@@ -62,6 +64,52 @@ local CHANNELS = {
 local function tvState(channel)
     return { event = 'd8-tv:state', args = { 'showcase-tv', { channel = channel, block = { at = { 0, 0, 3 } }, face = 'south',
         width = 2.2, height = 1.25, elapsed = 4, slideOffset = 0, volume = 0 } } }
+end
+
+-- d8-tv-fit: every vanilla TV block with its screen on, to check that each screen covers exactly its TV's glass.
+-- Three rows face south (rotation 2): the large TVs (z 9), the small ones (z 1), the extra small ones and the tube
+-- TVs (z -5). Above them float TVs turned the other ways: west, north, 45 degrees, upside down and east.
+-- { block, x, y, z, rotation, channel }
+local TV_FIT = {
+    { 'tvLargeStand2x2', -11, 0, 9, 2 }, { 'tvLargeStand2x2EBS', -8, 0, 9, 2 },
+    { 'tvLargeWall2x2', -5, 0, 9, 2 }, { 'tvLargeWall2x2EBS', -2, 0, 9, 2 },
+    { 'tvLargeStand3x2', 1, 0, 9, 2 }, { 'tvLargeStand3x2EBS', 4, 0, 9, 2 },
+    { 'tvLargeWall3x2', 7, 0, 9, 2 }, { 'tvLargeWall3x2EBS', 10, 0, 9, 2 },
+    { 'tvSmallStand1x1', -11, 0, 1, 2 }, { 'tvSmallStand1x1EBS', -8, 0, 1, 2 },
+    { 'tvSmallWall1x1', -5, 0, 1, 2 }, { 'tvSmallWall1x1EBS', -2, 0, 1, 2 },
+    { 'tvSmallStand2x1', 1, 0, 1, 2 }, { 'tvSmallStand2x1EBS', 4, 0, 1, 2 },
+    { 'tvSmallWall2x1', 7, 0, 1, 2 }, { 'tvSmallWall2x1EBS', 10, 0, 1, 2 },
+    { 'tvExtraSmallStand1x1', -9, 0, -5, 2 }, { 'tvExtraSmallStand1x1EBS', -7, 0, -5, 2 },
+    { 'tvExtraSmallWall1x1', -5, 0, -5, 2 }, { 'tvExtraSmallWall1x1EBS', -3, 0, -5, 2 },
+    { 'tvCRT', -1, 0, -5, 2 }, { 'tvCRTNoGndAlign', 1, 0, -5, 2 },
+    { 'tvCRT_PlayerOff', 3, 0, -5, 2 }, { 'tvCRT_PlayerOn', 5, 0, -5, 2 },
+    { 'tvBlockVariantHelper', 8, 0, -5, 2 },
+    { 'tvLargeWall2x2', -13, 7, 0, 3, 'news' }, { 'tvLargeWall2x2', -6, 7, 0, 0, 'news' },
+    { 'tvSmallWall1x1', 0, 7, 0, 24, 'news' }, { 'tvLargeWall3x2', 6, 8, 0, 6, 'news' },
+    { 'tvLargeWall2x2', 13, 7, 0, 1, 'news' },
+}
+local tvFitBlocks, tvFitStates, tvFitCleanup = {}, {}, {}
+for i, t in ipairs(TV_FIT) do
+    local key = ('fit-%d-%s'):format(i, t[1])
+    tvFitBlocks[#tvFitBlocks + 1] = { name = t[1], at = { t[2], t[3], t[4] }, rotation = t[5] }
+    tvFitStates[i] = { event = 'd8-tv:state', args = { key, { channel = t[6] or 'info', block = { at = { t[2], t[3], t[4] } },
+        blockName = t[1], face = 'south', elapsed = 4, slideOffset = 0, volume = 0 } } }
+    tvFitCleanup[#tvFitCleanup + 1] = { event = 'd8-tv:state', args = { key } }
+end
+
+-- A game shows at most 4 world screens of one resource at once: each shot switches the others off and its own TVs
+-- (their places in TV_FIT) on, and waits for their pages.
+local function tvFitShot(name, camera, on)
+    local before = {}
+    for _, off in ipairs(tvFitCleanup) do before[#before + 1] = off end
+    for _, i in ipairs(on) do before[#before + 1] = tvFitStates[i] end
+    before[#before + 1] = { wait = 3 }
+    return { name = name, mode = 'clean', camera = camera, before = before }
+end
+
+-- a camera straight in front of a glass middle (where d8-tv puts it for these blocks), or between two of them
+local function tvFitCam(x, y, z, back, fov)
+    return { pos = { x, y + 0.1, z - back }, lookAt = { x, y, z }, fov = fov or 40 }
 end
 
 -- The garden for the crop scenes: a 5 x 2 bed of farm plots on a small floor; the player looks at (0, 1, 2).
@@ -411,6 +459,54 @@ return {
                 } },
             },
             cleanup = { { event = 'd8-tv:closeRemote' }, { event = 'd8-tv:state', args = { 'showcase-tv' } } },
+        },
+
+        -- Not part of a full run: /showcase d8-tv-fit. Every vanilla TV with its screen on, close up, from the side
+        -- (no gap and nothing sticking out) and turned every way, to check d8-tv's model table (TV_FIT above).
+        ['d8-tv-fit'] = {
+            family = 'd8', resource = 'd8-tv-fit', requires = { 'd8-tv' }, manual = true,
+            title = 'TV screens on every vanilla TV',
+            caption = 'Each screen covers exactly the glass of its TV: every model, multi-block TVs, the tube TV and turned TVs.',
+            place = 'studio', time = { 12, 30 }, weather = 'clear', timeout = 300,
+            blocks = tvFitBlocks,
+            camera = { pos = { 0, 7, -16 }, lookAt = { 0, 0.8, 3 }, fov = 55 },
+            setup = {
+                { event = 'd8-tv:info', args = { { name = 'Navezgane Survivors', players = 14, maxPlayers = 24, day = 12, hour = 12, minute = 30 } } },
+                { wait = 2 },
+            },
+            shots = {
+                (function() local s = tvFitShot('overview', nil, { 1, 15, 21, 28 }) s.main = true return s end)(),
+                -- the large TVs (glass 2.44 x 1.27 m), two at a time, then along the row and close from the side
+                tvFitShot('large-stand-2x2', tvFitCam(-8.51, 0.89, 9.78, 4.7), { 1, 2 }),
+                tvFitShot('large-wall-2x2', tvFitCam(-2.50, 1.02, 9.92, 4.7), { 3, 4 }),
+                tvFitShot('large-stand-3x2', tvFitCam(2.99, 0.89, 9.78, 4.7), { 5, 6 }),
+                tvFitShot('large-wall-3x2', tvFitCam(9.00, 1.02, 9.92, 4.7), { 7, 8 }),
+                tvFitShot('large-side', { pos = { 13.5, 1.4, 6.5 }, lookAt = { 0, 1.0, 9.85 }, fov = 45 }, { 5, 6, 7, 8 }),
+                tvFitShot('large-stand-side', { pos = { 3.7, 1.1, 7.8 }, lookAt = { 1.49, 0.89, 9.78 }, fov = 40 }, { 5 }),
+                tvFitShot('large-wall-side', { pos = { 1.2, 1.2, 7.9 }, lookAt = { -1.0, 1.02, 9.92 }, fov = 40 }, { 4 }),
+                -- the small TVs (glass 1.60 x 0.77 m)
+                tvFitShot('small-stand-1x1', tvFitCam(-9.0, 0.52, 1.81, 4.0), { 9, 10 }),
+                tvFitShot('small-wall-1x1', tvFitCam(-3.0, 0.52, 1.92, 4.0), { 11, 12 }),
+                tvFitShot('small-stand-2x1', tvFitCam(3.5, 0.54, 1.76, 4.0), { 13, 14 }),
+                tvFitShot('small-wall-2x1', tvFitCam(9.5, 0.52, 1.92, 4.0), { 15, 16 }),
+                tvFitShot('small-side', { pos = { 13.5, 1.0, -1.2 }, lookAt = { 0, 0.55, 1.85 }, fov = 45 }, { 13, 14, 15, 16 }),
+                -- the extra small TVs (glass 0.93 x 0.49 m), the tube TVs (curved glass, 4:3) and the creative menu helper
+                tvFitShot('extrasmall-stand', tvFitCam(-7.5, 0.34, -4.40, 2.4), { 17, 18 }),
+                tvFitShot('extrasmall-wall', tvFitCam(-3.5, 0.34, -4.05, 2.4), { 19, 20 }),
+                tvFitShot('crt', tvFitCam(0.5, 0.41, -4.76, 2.4), { 21, 22 }),
+                tvFitShot('crt-player', tvFitCam(4.5, 0.41, -4.76, 2.4), { 23, 24 }),
+                tvFitShot('crt-close', tvFitCam(-0.5, 0.41, -4.76, 1.3), { 21 }),
+                tvFitShot('crt-side', { pos = { 0.45, 0.6, -5.55 }, lookAt = { -0.5, 0.41, -4.76 }, fov = 40 }, { 21 }),
+                tvFitShot('helper', tvFitCam(8.5, 0.52, -4.19, 2.0), { 25 }),
+                tvFitShot('extrasmall-side', { pos = { 11, 0.8, -6.6 }, lookAt = { -3, 0.4, -4.4 }, fov = 45 }, { 22, 23, 24, 25 }),
+                -- turned: west, north, 45 degrees, upside down, east (clock pages, so up and down show)
+                tvFitShot('turned-west', { pos = { -16.8, 8.1, 0.0 }, lookAt = { -12.08, 8.02, 0.0 }, fov = 40 }, { 26 }),
+                tvFitShot('turned-north', { pos = { -6.0, 8.1, 4.78 }, lookAt = { -6.0, 8.02, 0.08 }, fov = 40 }, { 27 }),
+                tvFitShot('turned-45', { pos = { 2.33, 7.6, 2.33 }, lookAt = { 0.2, 7.52, 0.2 }, fov = 40 }, { 28 }),
+                tvFitShot('upside-down', { pos = { 6.5, 8.05, -3.78 }, lookAt = { 6.5, 7.98, 0.92 }, fov = 40 }, { 29 }),
+                tvFitShot('turned-east', { pos = { 17.8, 8.1, 1.0 }, lookAt = { 13.08, 8.02, 1.0 }, fov = 40 }, { 30 }),
+            },
+            cleanup = tvFitCleanup,
         },
 
         ['d8-buildassist'] = {

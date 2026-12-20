@@ -468,5 +468,33 @@ do
     check(W.has(W.clientLog, ('scene d8-doors done (%d shot(s))'):format(nShots('d8-doors'))) and #W.shots == nShots('d8-doors') + nUi('d8-doors'), 'console: showcase <player> <scene> runs one scene (its shots + the background of every ui one)')
 end
 
+-- 9. the TV fit scene (by hand only): every shot with its own camera, never more than 4 d8-tv screens on at once
+do
+    local id = 'd8-tv-fit'
+    local W = newWorld({ config = deepcopy(config) })
+    W.chat('showcase', id)
+    W.step(600 * 1000)
+    check(W.has(W.clientLog, ('scene %s done (%d shot(s))'):format(id, nShots(id))), id .. ': every shot taken (' .. nShots(id) .. ')')
+    local on, most, placed = {}, 0, true
+    for _, t in ipairs(W.triggered) do
+        if t.name == 'd8-tv:state' then
+            local key, st = t.args[1], t.args[2]
+            if st then
+                on[key] = true
+                if type(st.block) ~= 'table' or type(st.block.x) ~= 'number' or type(st.blockName) ~= 'string' then placed = false end
+            else
+                on[key] = nil
+            end
+            local n = 0
+            for _ in pairs(on) do n = n + 1 end
+            if n > most then most = n end
+        end
+    end
+    check(most > 0 and most <= 4, id .. ': at most 4 TV screens on at once (' .. most .. ')')
+    check(placed, id .. ': every TV state has its block\'s world position and name')
+    check(next(on) == nil, id .. ': every screen is off again after the scene')
+    check(W.cameraCalls >= nShots(id), id .. ': the shots set their own cameras (' .. W.cameraCalls .. ' camera moves)')
+end
+
 print(('%d passed, %d failed'):format(passes, failures))
 os.exit(failures == 0 and 0 or 1)
