@@ -397,9 +397,15 @@ function ops.place(source, s, d)
         if ok and done ~= false then
             local entry = { x = x, y = y, z = z, old = (old and not isAir(old)) and old or 'air' }
             -- a paint of the game on the new block (SetBlockPaint, Day8Core 0.7.180): taken off again when it goes
+            -- paint may be a list: the first that exists (a resource's texture, then a game paint)
             if b.paint then
                 local paint = native('SetBlockPaint')
-                if paint and pcall(paint, x, y, z, b.paint) then entry.painted = true end
+                local tries = type(b.paint) == 'table' and b.paint or { b.paint }
+                for _, p in ipairs(tries) do
+                    local okp, done = false, false
+                    if paint then okp, done = pcall(paint, x, y, z, p) end
+                    if okp and done then entry.painted = true break end
+                end
             end
             s.blocks[#s.blocks + 1] = entry
             placed = placed + 1

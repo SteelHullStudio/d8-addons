@@ -77,11 +77,12 @@ local function garden(front, back)
 end
 
 -- A short wall of freshly poured concrete (placed for the player, so d8-concrete cures it) in front of the player.
--- Three concrete blocks in a row as they look while curing: wet (dark), nearly dry (grey) and cured (the block's own
--- texture). Painted by the showcase itself; d8-concrete leaves them alone (they are not poured by a player).
+-- Three concrete blocks in a row as they look while curing: wet (d8-concrete's wet texture, else the game's dark grey),
+-- nearly dry (grey) and cured (the block's own texture). Painted by the showcase itself; d8-concrete leaves them alone
+-- (they are not poured by a player).
 local function stagesRow()
     local t = {}
-    for i, paint in ipairs({ 'Concrete_dark_grey', 'Concrete_grey', false }) do
+    for i, paint in ipairs({ { 'd8_wet_concrete', 'Concrete_dark_grey' }, 'Concrete_grey', false }) do
         t[#t + 1] = { name = 'concreteShapes:cube', at = { i - 2, 0, 2 }, paint = paint or nil }
     end
     return withPad(t, -2, 2, -1, 1)
