@@ -285,7 +285,8 @@ local function sceneBody(r, sc, def)
     sc.oy = tonumber(place.y)
     local p = def.player or {}
     -- with a camera of its own the player stands out of view; a scene that needs the player's aim keeps its spot
-    if def.place == 'studio' and def.camera and r.studio and r.studio.spot then p = { at = r.studio.spot, heading = 0 } end
+    -- keepPlayer: the player is part of the shot (sitting on the sofa) and keeps the scene's own spot
+    if def.place == 'studio' and def.camera and not def.keepPlayer and r.studio and r.studio.spot then p = { at = r.studio.spot, heading = 0 } end
     local tp = nil
     if sc.ox and sc.oz then
         local at = p.at or { 0, 0, 0 }

@@ -53,10 +53,31 @@ RegisterNetEvent('d8-concrete:info', function(data)
     })
 end)
 
+-- Shows a tooltip without aiming at real concrete, for a showcase or a tutorial: TriggerEvent('d8-concrete:preview',
+-- { label, stage, percent, remaining, raining, finished, canFinish, seconds }). The aim check pauses meanwhile.
+local previewUntil = 0
+AddEventHandler('d8-concrete:preview', function(data)
+    if type(data) ~= 'table' then
+        previewUntil = 0
+        hide()
+        return
+    end
+    previewUntil = GetGameTimer() + math.floor((tonumber(data.seconds) or 8) * 1000)
+    showing = true
+    SendNUIMessage({
+        type = 'showCure', label = data.label or 'Concrete', stage = data.stage or 'Setting',
+        percent = tonumber(data.percent) or 40, remaining = data.remaining, raining = data.raining == true,
+        finished = data.finished == true, canFinish = data.canFinish == true,
+        finishCommand = C.Sub('Finishing', 'Command', 'finish'),
+    })
+end)
+
 CreateThread(function()
     while true do
         Wait(math.max(200, tonumber(C.Sub('Tooltip', 'PollIntervalMs', 400)) or 400))
-        if C.Sub('Tooltip', 'Enabled', true) == false or IsNuiFocused() then
+        if GetGameTimer() < previewUntil then
+            -- a preview is showing: leave it alone
+        elseif C.Sub('Tooltip', 'Enabled', true) == false or IsNuiFocused() then
             hide()
             lastKey = nil
         else

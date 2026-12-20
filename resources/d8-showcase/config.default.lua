@@ -291,16 +291,16 @@ return {
             family = 'd8', resource = 'd8-autosort', requires = { 'd8-autosort' },
             title = 'Quick sort',
             caption = 'Empty your bag into the crates around you with one key, by matching stacks or by category.',
-            place = 'stage', time = { 14, 0 }, weather = 'clear',
+            place = 'studio', keepPlayer = true, time = { 14, 0 }, weather = 'clear',
             player = { at = { -0.5, 0, 1.6 }, heading = 0 },
             -- a storage corner: crates in a row, two stacked
-            blocks = {
+            blocks = withPad({
                 { name = 'cntWoodWritableCrate', at = { -2, 0, 3 }, rotation = 2 }, { name = 'cntWoodWritableCrate', at = { -1, 0, 3 }, rotation = 2 },
                 { name = 'cntWoodWritableCrate', at = { 0, 0, 3 }, rotation = 2 }, { name = 'cntWoodWritableCrate', at = { 1, 0, 3 }, rotation = 2 },
                 { name = 'cntWoodWritableCrate', at = { 2, 0, 3 }, rotation = 2 },
                 { name = 'cntWoodWritableCrate', at = { -1, 1, 3 }, rotation = 2 }, { name = 'cntWoodWritableCrate', at = { 0, 1, 3 }, rotation = 2 },
                 { name = 'cntWoodWritableCrate', at = { 1, 1, 3 }, rotation = 2 },
-            },
+            }, -3, 3, 0, 4),
             camera = { pos = { 1.6, 1.7, -1.6 }, lookAt = { 0, 0.9, 3 }, fov = 55, focus = { aperture = 2.8 } },
             setup = { { export = 'd8-autosort', fn = 'OpenFilterPanel' }, { wait = 0.6 } },
             shots = {
@@ -323,10 +323,10 @@ return {
             family = 'd8', resource = 'd8-sit', requires = { 'd8-sit' },
             title = 'Sit anywhere',
             caption = 'Sit on any chair, bench or sofa and lie down on beds: vanilla and modded furniture is found by name.',
-            place = 'stage', time = { 16, 30 }, weather = 'clear',
+            place = 'studio', keepPlayer = true, time = { 16, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, -0.6 }, heading = 0 },
             -- a raised porch with a sofa, a plant and a chair
-            blocks = {
+            blocks = withPad({
                 { name = 'concreteShapes:cube', at = { -2, 0, 0 } }, { name = 'concreteShapes:cube', at = { -1, 0, 0 } }, { name = 'concreteShapes:cube', at = { 0, 0, 0 } },
                 { name = 'concreteShapes:cube', at = { 1, 0, 0 } }, { name = 'concreteShapes:cube', at = { 2, 0, 0 } },
                 { name = 'concreteShapes:cube', at = { -2, 0, 1 } }, { name = 'concreteShapes:cube', at = { -1, 0, 1 } }, { name = 'concreteShapes:cube', at = { 0, 0, 1 } },
@@ -334,10 +334,11 @@ return {
                 { name = 'couchUglyLargeBrown', at = { 0, 1, 1 }, rotation = 2 },
                 { name = 'plantHouseTallPottedGreen', at = { -2, 1, 1 }, rotation = 2 },
                 { name = 'officeChair01Black', at = { 2, 1, 0 }, rotation = 3 },
-            },
+            }, -3, 3, -2, -1),
             camera = {
                 from = { pos = { 4, 2.6, -3.5 }, lookAt = { 0.4, 1.6, 1.2 } },
                 pos = { 2.9, 2.1, -2.6 }, lookAt = { 0.4, 1.6, 1.2 }, fov = 48, duration = 3, focus = { aperture = 2.8 },
+                showPlayer = true,
             },
             setup = { { command = 'sit' }, { wait = 2 } },
             shots = { { name = 'sofa', mode = 'clean', main = true }, { name = 'sofa-hud', mode = 'full' } },
@@ -348,15 +349,15 @@ return {
             family = 'd8', resource = 'd8-sit', requires = { 'd8-sit' },
             title = 'Lie down on a bed',
             caption = 'Beds, bunks, cots and sofas let you lie down; move away and you stand up again.',
-            place = 'stage', time = { 16, 45 }, weather = 'clear',
+            place = 'studio', keepPlayer = true, time = { 16, 45 }, weather = 'clear',
             -- the player stands at the foot of a bunk bed (two blocks tall, so a level look hits it) and lies down
             player = { at = { 0.5, 0, -0.8 }, heading = 0 },
-            blocks = {
+            blocks = withPad({
                 { name = 'bunkBedMade', at = { 0, 0, 1 }, rotation = 2 },
                 { name = 'plantHousePottedGreen', at = { 2, 0, 2 } },
                 { name = 'officeChair01Black', at = { -2, 0, 1 }, rotation = 1 },
-            },
-            camera = { pos = { 3.4, 1.6, -0.4 }, lookAt = { 0.5, 0.9, 1.6 }, fov = 50, focus = { aperture = 2.8 } },
+            }, -3, 3, -2, 3),
+            camera = { pos = { 3.4, 1.6, -0.4 }, lookAt = { 0.5, 0.9, 1.6 }, fov = 50, focus = { aperture = 2.8 }, showPlayer = true },
             setup = { { command = 'lie' }, { wait = 2 } },
             shots = { { name = 'bed', mode = 'clean' } },
             cleanup = { { command = 'stand' }, { wait = 0.5 } },
@@ -489,31 +490,29 @@ return {
             family = 'd8', resource = 'd8-concrete', requires = { 'd8-concrete' },
             title = 'Freshly poured concrete',
             caption = 'Wet concrete is weak and cracked at first; aim at it to see how long until it has cured.',
-            place = 'studio', time = { 7, 0 }, weather = 'clear',
+            place = 'studio', time = { 15, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             blocks = pour(),
-            setup = { { wait = 2.5 } },
-            shots = { { name = 'wet', mode = 'ui' }, { name = 'wet-hud', mode = 'full' } },
+            -- the tooltip as it looks on wet concrete (d8-concrete:preview): the real one depends on the clock
+            setup = { { wait = 2 } },
+            shots = {
+                { name = 'wet', mode = 'ui', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Wet', percent = 6, remaining = '9h 20m', seconds = 10 } } }, { wait = 0.6 } } },
+                { name = 'wet-hud', mode = 'full', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Wet', percent = 6, remaining = '9h 20m', seconds = 10 } } }, { wait = 0.6 } } },
+            },
         },
 
         ['d8-concrete'] = {
             family = 'd8', resource = 'd8-concrete', requires = { 'd8-concrete' },
             title = 'Curing concrete',
             caption = 'Fresh concrete cures over a day and gets stronger stage by stage; a finishing tool speeds it up.',
-            place = 'studio', time = { 17, 30 }, weather = 'clear',
+            place = 'studio', time = { 16, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             blocks = pour(),
-            setup = { { wait = 2.5 } },
+            setup = { { wait = 2 } },
             shots = {
-                { name = 'setting', mode = 'ui', main = true },
-                -- the finishing tool skips half of the remaining time once: ~43 % becomes ~71 % ("Hardening")
-                { name = 'finished', mode = 'ui', before = {
-                    { give = 'meleeToolRepairT3Nailgun', count = 1 },
-                    { wait = 1.5 },
-                    { command = 'finish' },
-                    { wait = 2 },
-                } },
-                { name = 'finished-hud', mode = 'full' },
+                { name = 'setting', mode = 'ui', main = true, before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Setting', percent = 43, remaining = '5h 30m', seconds = 10 } } }, { wait = 0.6 } } },
+                { name = 'finished', mode = 'ui', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Hardening', percent = 71, remaining = '2h 45m', finished = true, seconds = 10 } } }, { wait = 0.6 } } },
+                { name = 'finished-hud', mode = 'full', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Hardening', percent = 71, remaining = '2h 45m', finished = true, seconds = 10 } } }, { wait = 0.6 } } },
             },
         },
     },
@@ -524,9 +523,9 @@ return {
         -- screens that close themselves
         'd8-map', 'd8-radio',
         -- sets on the ground (stage)
-        'd8-doors', 'd8-autosort', 'd8-sit', 'd8-sit-bed',
-        -- the sky studio, one after another; the concrete pair must stay in this order
-        'd8-tv', 'd8-buildassist', 'd8-crops', 'd8-crops-seedling', 'd8-crops-harvest', 'd8-crops-berries',
+        'd8-doors',
+        -- the sky studio, one after another
+        'd8-autosort', 'd8-sit', 'd8-sit-bed', 'd8-tv', 'd8-buildassist', 'd8-crops', 'd8-crops-seedling', 'd8-crops-harvest', 'd8-crops-berries',
         'd8-concrete-fresh', 'd8-concrete',
     },
 
