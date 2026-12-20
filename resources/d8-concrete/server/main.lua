@@ -220,10 +220,26 @@ local function sameName(a, b)
     return type(a) == 'string' and type(b) == 'string' and a:lower() == b:lower()
 end
 
---- Sets the stage's weakness (damage mode). Stand-ins keep their own hit points.
+--- The stage's look: its paint, or the block's own texture (nil). Needs SetBlockPaint (Day8Core 0.7.180).
+local function paint(e, which)
+    if not C.Cfg('PaintStages', true) then return end
+    local set = rawget(_G, 'SetBlockPaint')
+    if not set then
+        warnOnce('paint', 'This Day8Core has no SetBlockPaint (0.7.180 or newer): curing concrete keeps its texture.')
+        return
+    end
+    local ok, done, why = pcall(set, e.x, e.y, e.z, which)
+    if ok and not done and which ~= nil then warnOnce('paint:' .. tostring(which), 'paint ' .. tostring(which) .. ': ' .. tostring(why)) end
+end
+
+local function weaknessAsDamage() return C.Cfg('WeaknessAsDamage', false) == true end
+
+--- Sets the stage's weakness (damage mode, when WeaknessAsDamage is on) and its look. Stand-ins keep their own hit
+--- points.
 local function applyStage(e, st, idx)
     local stage = C.Stages()[idx]
-    if e.mode == 'damage' and stage and (tonumber(st.maxDamage) or 0) > 0 then
+    if stage then paint(e, stage.paint) end
+    if e.mode == 'damage' and weaknessAsDamage() and stage and (tonumber(st.maxDamage) or 0) > 0 then
         local d, weakness = Cure.StageDamage(st.damage, e.wd, st.maxDamage, stage.strength)
         local ok, done = pcall(SetBlockDamage, e.x, e.y, e.z, d)
         if ok and done then e.wd = weakness end
@@ -240,8 +256,11 @@ local function finish(e, st)
         local damage = info and math.floor(share * (info.maxDamage or 0)) or 0
         pcall(SetBlock, e.x, e.y, e.z, e.name, { rotation = st.rotation or 0, damage = damage })
     else
-        local hits = math.max(0, (tonumber(st.damage) or 0) - (e.wd or 0))
-        pcall(SetBlockDamage, e.x, e.y, e.z, hits)
+        if (e.wd or 0) > 0 then
+            local hits = math.max(0, (tonumber(st.damage) or 0) - (e.wd or 0))
+            pcall(SetBlockDamage, e.x, e.y, e.z, hits)
+        end
+        paint(e, nil)
     end
 end
 
@@ -309,10 +328,15 @@ local function start(source, b)
         local st = blockState(e.x, e.y, e.z)
         if not st or st.isAir or not sameName(st.name, b.name) or (tonumber(st.maxDamage) or 0) <= 0 then return end
         local first = C.Stages()[1]
-        local d, weakness = Cure.StageDamage(st.damage, 0, st.maxDamage, first.strength)
-        local ok, done = pcall(SetBlockDamage, e.x, e.y, e.z, d)
-        if not ok or not done then return end
-        e.wd = weakness
+        if weaknessAsDamage() then
+            local d, weakness = Cure.StageDamage(st.damage, 0, st.maxDamage, first.strength)
+            local ok, done = pcall(SetBlockDamage, e.x, e.y, e.z, d)
+            if not ok or not done then return end
+            e.wd = weakness
+        end
+        paint(e, first.paint)
+    else
+        paint(e, (C.Stages()[1] or {}).paint)
     end
 
     addEntry(key, e)

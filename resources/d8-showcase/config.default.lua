@@ -77,6 +77,16 @@ local function garden(front, back)
 end
 
 -- A short wall of freshly poured concrete (placed for the player, so d8-concrete cures it) in front of the player.
+-- Three concrete blocks in a row as they look while curing: wet (dark), nearly dry (grey) and cured (the block's own
+-- texture). Painted by the showcase itself; d8-concrete leaves them alone (they are not poured by a player).
+local function stagesRow()
+    local t = {}
+    for i, paint in ipairs({ 'Concrete_dark_grey', 'Concrete_grey', false }) do
+        t[#t + 1] = { name = 'concreteShapes:cube', at = { i - 2, 0, 2 }, paint = paint or nil }
+    end
+    return withPad(t, -2, 2, -1, 1)
+end
+
 local function pour()
     local t = {}
     for x = -1, 1 do
@@ -489,7 +499,7 @@ return {
         ['d8-concrete-fresh'] = {
             family = 'd8', resource = 'd8-concrete', requires = { 'd8-concrete' },
             title = 'Freshly poured concrete',
-            caption = 'Wet concrete is weak and cracked at first; aim at it to see how long until it has cured.',
+            caption = 'Fresh concrete is dark and wet at first; aim at it to see how long until it has cured.',
             place = 'studio', time = { 15, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             blocks = pour(),
@@ -498,6 +508,19 @@ return {
             shots = {
                 { name = 'wet', mode = 'ui', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Wet', percent = 6, remaining = '9h 20m', seconds = 10 } } }, { wait = 0.6 } } },
                 { name = 'wet-hud', mode = 'full', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Wet', percent = 6, remaining = '9h 20m', seconds = 10 } } }, { wait = 0.6 } } },
+            },
+        },
+
+        ['d8-concrete-stages'] = {
+            family = 'd8', resource = 'd8-concrete', requires = { 'd8-concrete' },
+            title = 'Concrete that cures',
+            caption = 'Poured concrete starts dark and wet, dries to grey and cures into finished concrete over a day.',
+            place = 'studio', time = { 12, 30 }, weather = 'clear',
+            player = { at = { 0.5, 0, 0.5 }, heading = 0 },
+            blocks = stagesRow(),
+            setup = { { wait = 2 } },
+            shots = {
+                { name = 'stages', mode = 'clean', main = true },
             },
         },
 
@@ -510,7 +533,7 @@ return {
             blocks = pour(),
             setup = { { wait = 2 } },
             shots = {
-                { name = 'setting', mode = 'ui', main = true, before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Setting', percent = 43, remaining = '5h 30m', seconds = 10 } } }, { wait = 0.6 } } },
+                { name = 'setting', mode = 'ui', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Setting', percent = 43, remaining = '5h 30m', seconds = 10 } } }, { wait = 0.6 } } },
                 { name = 'finished', mode = 'ui', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Hardening', percent = 71, remaining = '2h 45m', finished = true, seconds = 10 } } }, { wait = 0.6 } } },
                 { name = 'finished-hud', mode = 'full', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Hardening', percent = 71, remaining = '2h 45m', finished = true, seconds = 10 } } }, { wait = 0.6 } } },
             },
@@ -526,7 +549,7 @@ return {
         'd8-doors',
         -- the sky studio, one after another
         'd8-autosort', 'd8-sit', 'd8-sit-bed', 'd8-tv', 'd8-buildassist', 'd8-crops', 'd8-crops-seedling', 'd8-crops-harvest', 'd8-crops-berries',
-        'd8-concrete-fresh', 'd8-concrete',
+        'd8-concrete-fresh', 'd8-concrete', 'd8-concrete-stages',
     },
 
     Notes = {

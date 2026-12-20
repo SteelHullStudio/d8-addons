@@ -298,7 +298,7 @@ local function sceneBody(r, sc, def)
         local blocks, vehicles = {}, {}
         for _, b in ipairs(def.blocks or {}) do
             local w = abs(sc, b.at)
-            blocks[#blocks + 1] = { name = b.name, x = w.x, y = w.y, z = w.z, rotation = b.rotation, asPlayer = b.asPlayer }
+            blocks[#blocks + 1] = { name = b.name, x = w.x, y = w.y, z = w.z, rotation = b.rotation, asPlayer = b.asPlayer, paint = b.paint }
         end
         for _, v in ipairs(def.vehicles or {}) do
             local w = abs(sc, v.at)

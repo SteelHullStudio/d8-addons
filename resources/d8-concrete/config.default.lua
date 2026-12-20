@@ -10,12 +10,22 @@ Config = {
     -- from then on. The first stage must start at 0 and the last end at 1 with
     -- strength 1. Wet concrete without a stand-in block (see WetStandIns) gets
     -- its weakness as block damage, so it also shows cracks until it cures.
+    -- paint: how the block looks in that stage, a paint of the game (painting.xml, as the paint brush has them;
+    -- Day8Core 0.7.180 or newer). Wet concrete is dark, then it dries to grey, and cured concrete loses the paint
+    -- and shows the block's own texture again.
     Stages = {
-        { at = 0.0, strength = 0.25, label = 'Wet' },
-        { at = 0.35, strength = 0.5, label = 'Setting' },
-        { at = 0.7, strength = 0.8, label = 'Hardening' },
+        { at = 0.0, strength = 0.25, label = 'Wet', paint = 'Concrete_dark_grey' },
+        { at = 0.35, strength = 0.5, label = 'Setting', paint = 'Concrete_grey' },
+        { at = 0.7, strength = 0.8, label = 'Hardening', paint = 'Concrete_grey' },
         { at = 1.0, strength = 1.0, label = 'Cured' },
     },
+
+    -- Paint the stages (see paint above). Off: curing concrete keeps the block's own texture.
+    PaintStages = true,
+
+    -- Wet concrete is weaker: true gives a block its stage's weakness as damage (it then also shows the game's
+    -- cracks until it cures, over the paint). Off by default so the stages look clean; the cure still takes its time.
+    WeaknessAsDamage = false,
 
     -- Which blocks are concrete. A block matches when its shape family
     -- (concreteShapes for concreteShapes:cube) is in Families, its exact name

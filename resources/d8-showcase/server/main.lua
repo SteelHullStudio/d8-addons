@@ -52,6 +52,7 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 local tidy   -- defined with the scene steps below; prepare uses it
 local layRailBed   -- defined with the railway step below
+local d8WeatherPreset   -- defined with the scene steps below
 
 local function isAir(name)
     return name == nil or name == 'air' or name == 'Air'
@@ -124,6 +125,10 @@ end
 local function clearScene(s)
     for i = #s.blocks, 1, -1 do
         local b = s.blocks[i]
+        if b.painted then
+            local paint = native('SetBlockPaint')
+            if paint then pcall(paint, b.x, b.y, b.z, nil) end
+        end
         if not putBack(b.x, b.y, b.z, b.old or 'air') then
             log(('could not put back the block at %d %d %d now; it is put back at the next run'):format(b.x, b.y, b.z))
         end
@@ -153,6 +158,7 @@ local function finish(source, why)
     if s.weather then
         local clear = native('ClearBiomeWeather')
         if clear then pcall(clear) end
+        if s.d8weather then pcall(function() exports['d8-weather']:ResetWeather('all') end) end
     end
     if s.time then
         local set = native('SetWorldTimeOfDay')
@@ -173,6 +179,16 @@ end
 -- Steps a scene asks for
 -- ---------------------------------------------------------------------------------------------------------------
 local ops = {}
+
+-- The showcase's weather names and d8-weather's presets (d8-weather 0.1.3 exports ApplyPreset / ResetWeather).
+local D8_WEATHER_PRESETS = { clear = 'clear', soft = 'clear', storm = 'storm', blizzard = 'blizzard', fog = 'fog', night = 'aurora' }
+d8WeatherPreset = function(name)
+    local state = native('GetResourceState')
+    if not (state and state('d8-weather') == 'started') then return nil end
+    local ok, has = pcall(function() return exports['d8-weather'].ApplyPreset ~= nil end)
+    if not ok or not has then return nil end
+    return (cfg('WeatherD8Presets', nil) or D8_WEATHER_PRESETS)[name]
+end
 
 function ops.prepare(source, s, d)
     if type(d.pos) == 'table' then
@@ -206,11 +222,34 @@ function ops.prepare(source, s, d)
                     end)
                 end
             end
+            -- With d8-weather on the server its own preset sets the sky: biome weather, atmosphere (clouds, fog, view
+            -- distance) and phenomena such as the aurora together. Only its values make a real blizzard; the showcase
+            -- then holds just the temperature, so a storm does not frost the screen of a player in light clothes.
+            local d8preset = d8WeatherPreset(d.weather)
             local held = {}
-            for k, v in pairs(preset) do held[k] = v end
-            held.priority = held.priority or 1000
-            for _, biome in ipairs(cfg('Biomes', { 'pine_forest' })) do pcall(set, biome, held) end
+            if d8preset then
+                held.temp = preset.temp
+                if d.weather == 'clear' or d.weather == 'soft' then for k, v in pairs(preset) do held[k] = v end end
+            else
+                for k, v in pairs(preset) do held[k] = v end
+            end
+            held.priority = preset.priority or 1000
+            for _, biome in ipairs(cfg('Biomes', { 'pine_forest' })) do
+                if d8preset then pcall(function() exports['d8-weather']:ApplyPreset(biome, d8preset) end) end
+                local clear = native('ClearBiomeWeather')
+                if clear then pcall(clear, biome) end
+                if next(held) ~= nil then pcall(set, biome, held) end
+            end
             s.weather = true
+            s.d8weather = s.d8weather or d8preset ~= nil
+            local get = native('GetBiomeWeather')
+            if get then
+                local ok, w = pcall(get, (cfg('Biomes', { 'pine_forest' }))[1])
+                if ok and type(w) == 'table' then
+                    log(('weather %s%s: rain %.2f snow %.2f cloud %.0f fog %.2f temp %.0f'):format(d.weather,
+                        d8preset and (' (d8-weather ' .. d8preset .. ')') or '', w.rain or 0, w.snow or 0, w.cloud or 0, w.fog or 0, w.temp or 0))
+                end
+            end
         end
     end
     return true
@@ -356,7 +395,13 @@ function ops.place(source, s, d)
         if b.asPlayer then opts.by = source end
         local ok, done, why = pcall(setBlock, x, y, z, b.name, opts)
         if ok and done ~= false then
-            s.blocks[#s.blocks + 1] = { x = x, y = y, z = z, old = (old and not isAir(old)) and old or 'air' }
+            local entry = { x = x, y = y, z = z, old = (old and not isAir(old)) and old or 'air' }
+            -- a paint of the game on the new block (SetBlockPaint, Day8Core 0.7.180): taken off again when it goes
+            if b.paint then
+                local paint = native('SetBlockPaint')
+                if paint and pcall(paint, x, y, z, b.paint) then entry.painted = true end
+            end
+            s.blocks[#s.blocks + 1] = entry
             placed = placed + 1
         else
             failed[#failed + 1] = tostring(b.name) .. ': ' .. tostring(why or done)

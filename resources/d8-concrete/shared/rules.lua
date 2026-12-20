@@ -4,9 +4,9 @@
 D8Concrete = D8Concrete or {}
 
 local DEFAULT_STAGES = {
-    { at = 0.0, strength = 0.25, label = 'Wet' },
-    { at = 0.35, strength = 0.5, label = 'Setting' },
-    { at = 0.7, strength = 0.8, label = 'Hardening' },
+    { at = 0.0, strength = 0.25, label = 'Wet', paint = 'Concrete_dark_grey' },
+    { at = 0.35, strength = 0.5, label = 'Setting', paint = 'Concrete_grey' },
+    { at = 0.7, strength = 0.8, label = 'Hardening', paint = 'Concrete_grey' },
     { at = 1.0, strength = 1.0, label = 'Cured' },
 }
 
@@ -146,6 +146,7 @@ function D8Concrete.Stages()
                     at = D8Concrete.Clamp(s.at, 0, 1),
                     strength = D8Concrete.Clamp(s.strength or 1, 0.01, 1),
                     label = type(s.label) == 'string' and s.label or ('Stage ' .. (#list + 1)),
+                    paint = (type(s.paint) == 'string' or type(s.paint) == 'number') and s.paint or nil,
                 }
             end
         end
