@@ -15,22 +15,74 @@ local function lowerList(list)
     return out
 end
 
--- True when a block name counts as a TV according to Config.
+-- The words of a block name, lower case: tvSmallStand1x1 -> tv small stand 1 x 1, decoRetroTV -> deco retro tv,
+-- cntVendingMachine -> cnt vending machine.
+function D8Tv.NameWords(name)
+    local words = {}
+    if type(name) ~= 'string' then return words end
+    local s = name:gsub('(%l)(%u)', '%1 %2'):gsub('(%u)(%u%l)', '%1 %2'):gsub('(%a)(%d)', '%1 %2'):gsub('(%d)(%a)', '%1 %2')
+    for w in s:gmatch('%w+') do words[#words + 1] = w:lower() end
+    return words
+end
+
+-- A keyword of up to three letters ('tv') must be a whole word of the name; a longer one may be any part of it.
+local function keywordIn(lower, words, kw)
+    if #kw <= 3 then
+        for _, w in ipairs(words) do
+            if w == kw then return true end
+        end
+        return false
+    end
+    return lower:find(kw, 1, true) ~= nil
+end
+
+local tvCache = {}
+
+-- For tests and config reloads (D8Tv.ResetIndex clears this too).
+function D8Tv.ClearTvCache() tvCache = {} end
+
+-- True when a block name counts as a TV: a name in TvBlockNames; else not when an ExcludeBlockKeywords keyword
+-- matches or for the vanilla blocks in D8Tv.NotTvs; else a block of the model table (shared/models.lua) when it is
+-- marked as a TV there; else when a TvBlockKeywords keyword matches (modded TVs).
 function D8Tv.IsTvBlock(name)
     if type(name) ~= 'string' or name == '' then return false end
+    local cached = tvCache[name]
+    if cached ~= nil then return cached end
     local lower = name:lower()
     local cfg = Config or {}
+    local result = false
+    local decided = false
 
-    for _, ex in ipairs(lowerList(cfg.ExcludeBlockKeywords)) do
-        if lower:find(ex, 1, true) then return false end
-    end
     for _, exact in ipairs(lowerList(cfg.TvBlockNames)) do
-        if lower == exact then return true end
+        if lower == exact then result, decided = true, true break end
     end
-    for _, kw in ipairs(lowerList(cfg.TvBlockKeywords)) do
-        if lower:find(kw, 1, true) then return true end
+    local words = D8Tv.NameWords(name)
+    if not decided then
+        for _, ex in ipairs(lowerList(cfg.ExcludeBlockKeywords)) do
+            if keywordIn(lower, words, ex) then result, decided = false, true break end
+        end
     end
-    return false
+    if not decided and D8Tv.NotTvs then
+        for n in pairs(D8Tv.NotTvs) do
+            if n:lower() == lower then result, decided = false, true break end
+        end
+    end
+    if not decided and D8Tv.KnownBlock then
+        local b = D8Tv.KnownBlock(name)
+        if b then result, decided = b.tv ~= false, true end
+    end
+    if not decided then
+        for _, kw in ipairs(lowerList(cfg.TvBlockKeywords)) do
+            if keywordIn(lower, words, kw) then result = true break end
+        end
+    end
+    tvCache[name] = result
+    return result
+end
+
+-- True when the screen of this block goes on a measured glass (a model in the table), so it has no face to turn.
+function D8Tv.IsFitted(name)
+    return D8Tv.GlassSize ~= nil and D8Tv.GlassSize(name) ~= nil
 end
 
 function D8Tv.BlockKey(x, y, z)
@@ -81,8 +133,12 @@ function D8Tv.ChannelMenu()
     return out
 end
 
--- Screen size in metres for a block name.
+-- Screen size in metres for a block name: the glass of a model in the table, else the configured size.
 function D8Tv.ScreenSize(blockName)
+    if D8Tv.GlassSize then
+        local gw, gh = D8Tv.GlassSize(blockName)
+        if gw then return gw, gh end
+    end
     local screen = (Config and Config.Screen) or {}
     local w, h = tonumber(screen.Width) or 1.4, tonumber(screen.Height) or 0.8
     local lower = type(blockName) == 'string' and blockName:lower() or ''

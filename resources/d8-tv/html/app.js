@@ -24,6 +24,7 @@
         on: false,
         channel: null,
         face: null,
+        fitted: false,
         volume: 0.6,
         maxVolume: 1,
         channels: [],
@@ -79,10 +80,12 @@
         prevBtn.disabled = !isSlides;
         nextBtn.disabled = !isSlides;
         rotateBtn.disabled = !state.on;
+        // a TV whose glass d8-tv knows has its screen on the glass: nothing to turn
+        rotateBtn.classList.toggle('hidden', state.fitted);
         volumeHintEl.classList.toggle('hidden', !(state.on && ch && !ch.hasAudio));
         renderChannels();
         if (state.on) {
-            setStatus('On' + (state.face ? ' · screen faces ' + state.face : ''), 'ok');
+            setStatus('On' + (state.face && !state.fitted ? ' · screen faces ' + state.face : ''), 'ok');
         } else {
             setStatus('Off', '');
         }
@@ -121,6 +124,7 @@
         state.maxVolume = typeof msg.maxVolume === 'number' ? msg.maxVolume : 1;
         state.channel = null;
         state.face = null;
+        state.fitted = msg.fitted === true;
         state.volume = 0.6;
         subtitleEl.textContent = msg.title || '';
 

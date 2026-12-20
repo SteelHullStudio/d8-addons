@@ -2,18 +2,28 @@
 -- Copy to config.lua in this folder to customize without editing defaults.
 
 Config = {
-    -- Block names that act as TVs. Case-insensitive substrings of the block
-    -- name from blocks.xml. Use /tvblock while looking at a block to see its name.
+    -- Which blocks are TVs. Every vanilla TV is known by name (shared/models.lua) and gets its screen exactly on its
+    -- glass; the keywords below find modded TVs. A keyword of up to three letters ('tv') must be a whole word of the
+    -- block name (tvSmallStand, decoRetroTV, but not cntVendingMachine or heatVent); a longer one may be any part of it.
+    -- Not case-sensitive. Use /tvblock while looking at a block to see its name.
     TvBlockKeywords = {
         'television',
         'tv',
     },
 
-    -- Exact block names (case-insensitive) that also count as TVs.
+    -- Exact block names (not case-sensitive) that always count as TVs. The computer monitors and laptops of the game
+    -- are measured too: add for example 'decoComputerMonitor' or 'decoLaptop' to show channels on them.
     TvBlockNames = {},
 
-    -- Substrings that exclude a block even if a keyword matches.
-    ExcludeBlockKeywords = {},
+    -- Keywords (same rule as above) that keep a block from being a TV even if a keyword matches: loot containers
+    -- ('cnt...', like the store pallets of boxed TVs) keep their own use.
+    ExcludeBlockKeywords = { 'cnt' },
+
+    -- Modded TVs whose glass you measured: same format as shared/models.lua (TvModels: the glass in the model's own
+    -- space; TvBlocks: the model a block shows and its ModelOffset / MultiBlockDim from blocks.xml). Added to the
+    -- vanilla table, and a TvBlocks entry with the name of a vanilla block replaces that one.
+    TvModels = {},
+    TvBlocks = {},
 
     -- Default key that opens the remote for the TV you look at.
     DefaultKey = 'J',
@@ -40,21 +50,22 @@ Config = {
     -- Players with this ace may control every TV (7DTD admins always may).
     AdminAce = 'd8tv.admin',
 
-    -- The screen drawn on the TV block. The face (north/south/east/west) is
-    -- chosen from where the player stands when switching the TV on, and can be
-    -- turned with the remote.
+    -- The screen drawn on the TV. On a TV of the model table (every vanilla TV) it covers exactly the TV's glass,
+    -- whichever way the TV was placed; the page gets the glass's own aspect (the vanilla flat TVs are wider than
+    -- 16:9, the tube TV is 4:3). On another (modded) TV the face (north/south/east/west) is chosen from where the
+    -- player stands when switching the TV on, can be turned with the remote, and the sizes below are used.
     Screen = {
-        Width = 1.4,              -- metres (on a TV whose model the game can measure, the glass size is used)
-        Height = 0.8,             -- metres
-        GlassWidth = 0.955,       -- the glass as a part of the TV model's width (16:9)
-        GlassTop = 0.036,         -- the top bezel, as a part of the model's width
-        Offset = 0.004,           -- metres in front of the model
-        Resolution = { w = 1280, h = 720 },
+        Width = 1.4,              -- metres, on a TV the table does not know
+        Height = 0.8,             -- metres, on a TV the table does not know
+        GlassWidth = 0.955,       -- unknown TVs: the glass as a part of the model's width (16:9)
+        GlassTop = 0.036,         -- unknown TVs: the top bezel, as a part of the model's width
+        Offset = 0.003,           -- metres in front of the glass (in front of the model on an unknown TV)
+        Resolution = { w = 1280, h = 720 },   -- page pixels; on a known TV the height, the width follows the glass
         MaxDistance = 32,         -- metres; the core stops drawing beyond this
     },
 
-    -- Per-block size overrides: the first entry whose keyword is part of the
-    -- block name wins.
+    -- Size overrides for TVs the table does not know: the first entry whose
+    -- keyword is part of the block name wins.
     ScreenOverrides = {
         { keyword = 'large', width = 2.2, height = 1.25 },
         { keyword = 'small', width = 0.9, height = 0.5 },

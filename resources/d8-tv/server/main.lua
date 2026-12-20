@@ -79,6 +79,18 @@ local function center(block)
     return { x = block.x + 0.5, y = block.y + 0.5, z = block.z + 0.5 }
 end
 
+-- A TV of several blocks (a 2x2 TV) is one TV: its first (parent) block stands for it, whichever part was used.
+local function parentBlock(x, y, z)
+    local fn = rawget(_G, 'GetBlockState')
+    if type(fn) ~= 'function' then return x, y, z end
+    local ok, st = pcall(fn, x, y, z)
+    if ok and type(st) == 'table' and st.isChild and type(st.parent) == 'table' then
+        local px, py, pz = tonumber(st.parent.x), tonumber(st.parent.y), tonumber(st.parent.z)
+        if px and py and pz then return math.floor(px), math.floor(py), math.floor(pz) end
+    end
+    return x, y, z
+end
+
 -- =============================================================================
 -- State helpers
 -- =============================================================================
@@ -86,6 +98,7 @@ local function clientState(t)
     return {
         key = t.key,
         block = t.block,
+        blockName = t.blockName,
         face = t.face,
         channel = t.channel,
         elapsed = math.max(0, (GetGameTimer() - t.startedAt) / 1000),
@@ -210,7 +223,7 @@ end
 -- Opening the remote
 -- =============================================================================
 local function openRemote(source, x, y, z, knownName)
-    local bx, by, bz = math.floor(x), math.floor(y), math.floor(z)
+    local bx, by, bz = parentBlock(math.floor(x), math.floor(y), math.floor(z))
     local block = { x = bx, y = by, z = bz }
 
     local ppos = getPlayerPos(source)
@@ -244,6 +257,8 @@ local function openRemote(source, x, y, z, knownName)
     TriggerClientEvent('d8-tv:openRemote', source, {
         key = key,
         title = blockName,
+        -- the screen sits on the TV's measured glass: there is no side to turn it to
+        fitted = D8Tv.IsFitted(blockName),
         state = st,
         channels = D8Tv.ChannelMenu(),
         maxVolume = D8Tv.Clamp(cfg('MaxVolume', 1.0), 0.05, 1.0),
@@ -370,7 +385,7 @@ RegisterNetEvent('d8-tv:control', {
         t.slideOffset = (t.slideOffset or 0) + action.slide
         changed = true
     end
-    if action.rotate == true then
+    if action.rotate == true and not D8Tv.IsFitted(t.blockName) then
         t.face = D8Tv.NextFace(t.face)
         changed = true
     end
