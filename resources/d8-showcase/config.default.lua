@@ -519,7 +519,9 @@ return {
             place = 'studio', time = { 12, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
             blocks = stagesRow(),
-            setup = { { wait = 2 } },
+            -- a little above the row, looking down at it: the three blocks fill the picture, the town behind them
+            camera = { pos = { 0, 1.6, -0.6 }, lookAt = { 0, 0.3, 2.5 }, fov = 50 },
+            setup = { { wait = 3 } },
             shots = {
                 { name = 'stages', mode = 'clean', main = true },
             },
