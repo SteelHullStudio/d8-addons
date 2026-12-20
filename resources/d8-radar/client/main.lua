@@ -14,7 +14,7 @@ local VALID_THEMES = {
 local prefs = {
     visible = Config and Config.VisibleByDefault == true or false,
     theme = (Config and VALID_THEMES[Config.DefaultTheme] and Config.DefaultTheme) or 'dark',
-    position = (Config and Config.DefaultPosition) or 'top-right',
+    position = (Config and Config.DefaultPosition) or 'top-left',
     size = (Config and Config.DefaultSize) or 236,
     rotate = not (Config and Config.DefaultRotate == false),
     sweep = not (Config and Config.SweepAnimation == false),

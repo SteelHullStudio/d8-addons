@@ -45,8 +45,8 @@ html, body {
     padding: 7px 10px 6px;
 }
 
-.pos-bottom-right { right: 16px; bottom: 16px; }
-.pos-bottom-left { left: 16px; bottom: 16px; }
+.pos-bottom-right { right: 16px; bottom: 40px; }   /* room for the Day8 mark below it */
+.pos-bottom-left { left: 16px; bottom: 40px; }
 .pos-top-right { right: 16px; top: 16px; }
 .pos-top-left { left: 16px; top: 16px; }
 

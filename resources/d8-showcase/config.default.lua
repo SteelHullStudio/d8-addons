@@ -949,7 +949,7 @@ Scenes['orp-hygiene'] = {
     place = 'diersville', time = { 15, 0 }, weather = 'clear',
     player = { at = { -6, 0, 2 }, heading = 180 },
     setup = {
-        { event = 'orp-hygiene:status', args = { { name = 'hygiene', label = 'Dirty 28%', kind = 'illness', icon = 'orpSoap' } } },
+        { event = 'orp-hygiene:status', args = { { name = 'hygiene', label = 'Dirty · hygiene 28%', kind = 'illness', icon = 'orpSoap' } } },
         note('You smell. Find a shower, a sink or some water.', 'info', nil, 14),
         { wait = 1 },
     },

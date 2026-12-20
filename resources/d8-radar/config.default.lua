@@ -9,7 +9,9 @@ Config = {
     DefaultTheme = 'dark',
 
     -- Default corner: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
-    DefaultPosition = 'top-right',
+    -- The same spot as d8-minimap: both use N, so N swaps the minimap and the radar. Top right is the game's
+    -- biome box.
+    DefaultPosition = 'top-left',
 
     -- Voxel scan radius and height levels passed to GetRadarVoxels(radius, heightLevels).
     Radius = 18,

@@ -106,7 +106,7 @@
         prefs: {
             visible: false,
             theme: 'dark',
-            position: 'top-right',
+            position: 'top-left',
             size: 236,
             rotate: true,
             sweep: true,
@@ -137,7 +137,7 @@
 
     function applyPrefsToDom() {
         const p = state.prefs;
-        hudEl.className = 'hud pos-' + (p.position || 'top-right') + (p.visible ? '' : ' hidden');
+        hudEl.className = 'hud pos-' + (p.position || 'top-left') + (p.visible ? '' : ' hidden');
         const sz = Math.max(180, Math.min(320, Number(p.size) || 236));
         if (canvas.width !== sz || canvas.height !== sz) {
             canvas.width = sz;
