@@ -160,6 +160,17 @@ function ops.prepare(source, s, d)
         local set = native('SetBiomeWeather')
         if preset and set then
             -- a high priority holds it while a weather resource on the server keeps setting its own (Day8Core 0.7.175)
+            -- clear or soft weather: weather events of a weather resource (a storm rolling in) would darken the shot;
+            -- they are stopped, and the resource starts new ones later as it always does
+            if d.weather == 'clear' or d.weather == 'soft' then
+                local state = native('GetResourceState')
+                if state and state('d8-weather') == 'started' then
+                    pcall(function()
+                        local w = exports['d8-weather']
+                        for _, ev in ipairs(w:GetActiveEvents() or {}) do w:StopWeatherEvent(ev.id) end
+                    end)
+                end
+            end
             local held = {}
             for k, v in pairs(preset) do held[k] = v end
             held.priority = held.priority or 1000

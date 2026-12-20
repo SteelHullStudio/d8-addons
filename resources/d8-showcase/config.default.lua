@@ -3288,15 +3288,16 @@ Config = {
     -- Weather presets for scenes (SetBiomeWeather on every biome; undone when the run ends).
     Biomes = { 'pine_forest', 'burnt_forest', 'desert', 'snow', 'wasteland' },
     Weather = {
-        clear = { rain = 0, snow = 0, cloud = 5, fog = 0, wind = 6 },
-        soft = { rain = 0, snow = 0, cloud = 35, fog = 0, wind = 10 },
+        -- spectrum 'biome': the sky's own colours, so a storm colour from a weather resource cannot darken the shot
+        clear = { rain = 0, snow = 0, cloud = 5, fog = 0, wind = 6, spectrum = 'biome' },
+        soft = { rain = 0, snow = 0, cloud = 35, fog = 0, wind = 10, spectrum = 'biome' },
     },
 
     -- Named places in Navezgane (all pine forest, flat).
-    -- The studio for the product scenes (place = 'studio'), 40 blocks above the stage, taken down when the run ends.
+    -- The studio for the product scenes (place = 'studio'), 70 blocks above the stage (above the treetops), taken down when the run ends.
     -- style 'sky' (default): no floor or walls, the products float high above the land with the view behind them;
     -- style 'box': a concrete floor with three walls. Either way the studio is a zone without block gravity.
-    Studio = { style = 'sky', place = 'stage', lift = 40, width = 31, depth = 21, height = 12, spot = { 0, 0, -18 },
+    Studio = { style = 'sky', place = 'stage', lift = 70, width = 31, depth = 21, height = 12, spot = { 0, 0, -18 },
         floor = 'concreteShapes:cube', wall = 'concreteShapes:cube' },
 
     -- Zombies, animals and loose items this close to a scene are removed before it starts.
@@ -3345,6 +3346,11 @@ Config = {
 for _, set in ipairs({ DAY8_SCENES, EXTRA_SCENES, ORP_SCENES, FEEL_SCENES }) do
     for id, sc in pairs(set.Scenes) do Config.Scenes[id] = sc end
     for _, id in ipairs(set.Order) do Config.Order[#Config.Order + 1] = id end
+end
+-- scenes that stay out of a full run (start them by name): close-ups that added nothing in review
+for _, id in ipairs({ 'feel-wirerelays-large-detail', 'feel-wirerelays-switchboard-detail' }) do
+    if Config.Scenes[id] then Config.Scenes[id].manual = true end
+    for i = #Config.Order, 1, -1 do if Config.Order[i] == id then table.remove(Config.Order, i) end end
 end
 -- weather presets the weather scenes need (storm, blizzard, fog, night), unless the server owner set their own
 for name, preset in pairs(EXTRA_SCENES.WeatherPresets or {}) do
