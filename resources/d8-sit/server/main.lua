@@ -84,9 +84,13 @@ local function checkedShape(blockName, bx, by, bz, shape)
     local cx, cz = tonumber(shape.cx), tonumber(shape.cz)
     if not cx or not cz then return nil end
     if math.abs((bx + 0.5) - cx) > sx / 2 + 0.01 or math.abs((bz + 0.5) - cz) > sz / 2 + 0.01 then return nil end
+    local floor = tonumber(shape.floor) or by
+    if math.abs(floor - by) > 8 then floor = by end
+    local mminy = tonumber(shape.mminy)
+    if mminy and math.abs(mminy - floor) > 1 then mminy = nil end
     return {
-        rot = tonumber(shape.rot) or 0, cx = cx, cz = cz, floor = tonumber(shape.floor) or by,
-        sx = sx, sy = tonumber(shape.sy) or 1, sz = sz, px = px, py = py, pz = pz,
+        rot = tonumber(shape.rot) or 0, cx = cx, cz = cz, floor = floor,
+        sx = sx, sy = tonumber(shape.sy) or 1, sz = sz, px = px, py = py, pz = pz, mminy = mminy,
     }
 end
 

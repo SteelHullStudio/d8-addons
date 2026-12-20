@@ -22,9 +22,17 @@ end
 local function shapeAt(x, y, z)
     local fn = rawget(_G, 'GetBlockBounds')
     if type(fn) ~= 'function' then return nil end
-    local ok, b = pcall(fn, math.floor(x), math.floor(y), math.floor(z))
+    x, y, z = math.floor(x), math.floor(y), math.floor(z)
+    local ok, b = pcall(fn, x, y, z)
     if not ok then return nil end
-    return D8Sit.ShapeFromBounds(b)
+    -- the drawn model: on terrain the game lifts or lowers it, the seat goes with it
+    local model
+    local mfn = rawget(_G, 'GetBlockModelBounds')
+    if type(mfn) == 'function' then
+        local mok, m = pcall(mfn, x, y, z)
+        if mok then model = m end
+    end
+    return D8Sit.ShapeFromBounds(b, model)
 end
 
 local function myHeading()

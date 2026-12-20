@@ -86,6 +86,20 @@ check(near(stool.yaw, 210) and near(stool.y, 0.74), 'a stool: face back the way 
 local chairLie, why = D8Sit.Place('officeChair01Black', { x = 0, y = 0, z = 0 }, { rot = 0, cx = 0.5, cz = 0.5, floor = 0, sx = 1, sy = 1, sz = 1, px = 0, py = 0, pz = 0 }, 'lie', 0)
 check(chairLie == nil and why == 'too short to lie down on', 'no lying on a chair')
 
+-- ---- a model the game drew higher or lower (on terrain) ----
+local cs = { rot = 0, cx = 0.5, cz = 0.5, floor = 10, sx = 1, sy = 1, sz = 1, px = 0, py = 10, pz = 0 }
+cs.mminy = 10.2
+local lifted = D8Sit.Place('chairCampingBlue', { x = 0, y = 10, z = 0 }, cs, nil, 0)
+check(near(lifted.y, 10.69) and near(lifted.floor, 10.2), 'a camping chair the game drew 20 cm higher: the seat and the floor go up with it')
+cs.mminy = 9.0
+local wrong = D8Sit.Place('chairCampingBlue', { x = 0, y = 10, z = 0 }, cs, nil, 0)
+check(near(wrong.y, 10.49) and near(wrong.floor, 10), 'a model bottom far from the block (not what was measured) is not trusted')
+cs.mminy = 9.92
+local bunkLegs = D8Sit.Place('bunkBedMade', { x = 0, y = 10, z = 0 }, { rot = 0, cx = 0.5, cz = 0, floor = 10, sx = 1, sy = 1, sz = 2, px = 0, py = 10, pz = 0, mminy = 9.92 }, nil, 0)
+check(near(bunkLegs.y, 10.65), 'bed legs reaching 8 cm into the block below are the bed as measured, not a lowered bed')
+check(D8Sit.ShapeFromBounds({ rotation = 2, center = { x = 1, y = 2, z = 3 }, min = { x = 0, y = 2, z = 3 }, size = { x = 2, y = 1, z = 1 }, parent = { x = 1, y = 2, z = 3 } },
+      { min = { x = 0, y = 1.95, z = 3 } }).mminy == 1.95, 'the client passes the drawn model\'s bottom on')
+
 -- ---- not measured: modded furniture and missing shapes ----
 local mod = D8Sit.Place('mySofaDeluxe', { x = 3, y = 4, z = 5 }, nil, nil, 90)
 check(mod and mod.pose == 'sit' and near(mod.x, 3.5) and near(mod.z, 5.5) and near(mod.y, 4.45) and near(mod.yaw, 270) and not mod.measured,
