@@ -5,8 +5,8 @@ D8Concrete = D8Concrete or {}
 
 local DEFAULT_STAGES = {
     { at = 0.0, strength = 0.25, label = 'Wet', paint = 'wet' },
-    { at = 0.35, strength = 0.5, label = 'Setting', paint = 'Concrete_grey' },
-    { at = 0.7, strength = 0.8, label = 'Hardening', paint = 'Concrete_grey' },
+    { at = 0.35, strength = 0.5, label = 'Setting', paint = 'drying' },
+    { at = 0.7, strength = 0.8, label = 'Hardening', paint = 'drying' },
     { at = 1.0, strength = 1.0, label = 'Cured' },
 }
 

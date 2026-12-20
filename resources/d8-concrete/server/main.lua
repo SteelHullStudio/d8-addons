@@ -220,27 +220,34 @@ local function sameName(a, b)
     return type(a) == 'string' and type(b) == 'string' and a:lower() == b:lower()
 end
 
---- The paint name of the wet stage: the wet concrete texture when it is registered, else the fallback paint.
-local wetPaint = nil
-local function registerWet()
-    wetPaint = C.Cfg('WetFallback', 'Concrete_dark_grey')
+--- The paint names of the textured stages ('wet', 'drying'): the resource's texture when it is registered, else the
+--- fallback paint of the game.
+local TEXTURES = {
+    wet = { name = 'd8_wet_concrete', cfg = 'WetTexture', fallback = 'WetFallback', default = 'Concrete_dark_grey' },
+    drying = { name = 'd8_drying_concrete', cfg = 'DryingTexture', fallback = 'DryingFallback', default = 'Concrete_grey' },
+}
+local texturePaint = {}
+local function registerTexture(key)
+    local t = TEXTURES[key]
+    texturePaint[key] = C.Cfg(t.fallback, t.default)
     local reg = rawget(_G, 'RegisterBlockTexture')
-    local wt = C.Cfg('WetTexture', nil)
-    if not reg or type(wt) ~= 'table' or type(wt.diffuse) ~= 'string' then return end
-    local ok, id, why = pcall(reg, 'd8_wet_concrete', { diffuse = wt.diffuse, normal = wt.normal, specular = wt.specular, base = 'Concrete' })
+    local files = C.Cfg(t.cfg, nil)
+    if not reg or type(files) ~= 'table' or type(files.diffuse) ~= 'string' then return end
+    local ok, id, why = pcall(reg, t.name, { diffuse = files.diffuse, normal = files.normal, specular = files.specular, base = 'Concrete' })
     if ok and id then
-        wetPaint = 'd8_wet_concrete'
+        texturePaint[key] = t.name
     else
-        warnOnce('wettex', 'wet concrete texture not added (' .. tostring(ok and why or id) .. '): the wet stage uses ' .. tostring(wetPaint))
+        warnOnce('tex:' .. key, key .. ' concrete texture not added (' .. tostring(ok and why or id) .. '): it uses ' .. tostring(texturePaint[key]))
     end
 end
+local function registerTextures() for key in pairs(TEXTURES) do registerTexture(key) end end
 
 --- The stage's look: its paint, or the block's own texture (nil). Needs SetBlockPaint (Day8Core 0.7.180).
 local function paint(e, which)
     if not C.Cfg('PaintStages', true) then return end
-    if which == 'wet' then
-        if wetPaint == nil then registerWet() end
-        which = wetPaint
+    if TEXTURES[which] then
+        if texturePaint[which] == nil then registerTexture(which) end
+        which = texturePaint[which]
     end
     local set = rawget(_G, 'SetBlockPaint')
     if not set then
@@ -645,4 +652,4 @@ exports('GetTrackedCount', function()
 end)
 
 -- The wet texture is registered as the resource starts (players get it when they join).
-CreateThread(function() Wait(0); if wetPaint == nil then registerWet() end end)
+CreateThread(function() Wait(0); registerTextures() end)

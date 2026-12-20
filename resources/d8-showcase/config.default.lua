@@ -82,16 +82,16 @@ end
 -- (they are not poured by a player).
 local function stagesRow()
     local t = {}
-    for i, paint in ipairs({ { 'd8_wet_concrete', 'Concrete_dark_grey' }, 'Concrete_grey', false }) do
+    for i, paint in ipairs({ { 'd8_wet_concrete', 'Concrete_dark_grey' }, { 'd8_drying_concrete', 'Concrete_grey' }, false }) do
         t[#t + 1] = { name = 'concreteShapes:cube', at = { i - 2, 0, 2 }, paint = paint or nil }
     end
     return withPad(t, -2, 2, -1, 1)
 end
 
-local function pour()
+local function pour(paint)
     local t = {}
     for x = -1, 1 do
-        for y = 0, 1 do t[#t + 1] = { name = 'concreteShapes:cube', at = { x, y, 2 }, asPlayer = true } end
+        for y = 0, 1 do t[#t + 1] = { name = 'concreteShapes:cube', at = { x, y, 2 }, asPlayer = true, paint = paint } end
     end
     return withPad(t, -2, 2, -1, 1)
 end
@@ -503,7 +503,7 @@ return {
             caption = 'Fresh concrete is dark and wet at first; aim at it to see how long until it has cured.',
             place = 'studio', time = { 15, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
-            blocks = pour(),
+            blocks = pour({ 'd8_wet_concrete', 'Concrete_dark_grey' }),
             -- the tooltip as it looks on wet concrete (d8-concrete:preview): the real one depends on the clock
             setup = { { wait = 2 } },
             shots = {
@@ -533,7 +533,7 @@ return {
             caption = 'Fresh concrete cures over a day and gets stronger stage by stage; a finishing tool speeds it up.',
             place = 'studio', time = { 16, 30 }, weather = 'clear',
             player = { at = { 0.5, 0, 0.5 }, heading = 0 },
-            blocks = pour(),
+            blocks = pour({ 'd8_drying_concrete', 'Concrete_grey' }),
             setup = { { wait = 2 } },
             shots = {
                 { name = 'setting', mode = 'ui', before = { { event = 'd8-concrete:preview', args = { { label = 'Concrete', stage = 'Setting', percent = 43, remaining = '5h 30m', seconds = 10 } } }, { wait = 0.6 } } },

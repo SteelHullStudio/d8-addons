@@ -11,12 +11,12 @@ Config = {
     -- strength 1. Wet concrete without a stand-in block (see WetStandIns) gets
     -- its weakness as block damage, so it also shows cracks until it cures.
     -- paint: how the block looks in that stage, a paint of the game (painting.xml, as the paint brush has them;
-    -- Day8Core 0.7.180 or newer) or 'wet' for the wet concrete texture below. Wet concrete is dark, then it dries
+    -- Day8Core 0.7.180 or newer), or 'wet' / 'drying' for the textures below. Wet concrete is dark, then it dries
     -- to grey, and cured concrete loses the paint and shows the block's own texture again.
     Stages = {
         { at = 0.0, strength = 0.25, label = 'Wet', paint = 'wet' },
-        { at = 0.35, strength = 0.5, label = 'Setting', paint = 'Concrete_grey' },
-        { at = 0.7, strength = 0.8, label = 'Hardening', paint = 'Concrete_grey' },
+        { at = 0.35, strength = 0.5, label = 'Setting', paint = 'drying' },
+        { at = 0.7, strength = 0.8, label = 'Hardening', paint = 'drying' },
         { at = 1.0, strength = 1.0, label = 'Cured' },
     },
 
@@ -32,6 +32,14 @@ Config = {
         specular = 'textures/wet_concrete_s.png',
     },
     WetFallback = 'Concrete_dark_grey',
+
+    -- Nearly dry concrete: the same grain, lighter (setting and hardening). Without the files: DryingFallback.
+    DryingTexture = {
+        diffuse = 'textures/drying_concrete_d.png',
+        normal = 'textures/drying_concrete_n.png',
+        specular = 'textures/drying_concrete_s.png',
+    },
+    DryingFallback = 'Concrete_grey',
 
     -- Wet concrete is weaker: true gives a block its stage's weakness as damage (it then also shows the game's
     -- cracks until it cures, over the paint). Off by default so the stages look clean; the cure still takes its time.
