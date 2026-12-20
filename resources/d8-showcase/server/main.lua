@@ -401,11 +401,18 @@ function ops.place(source, s, d)
             if b.paint then
                 local paint = native('SetBlockPaint')
                 local tries = type(b.paint) == 'table' and b.paint or { b.paint }
+                local why = {}
                 for _, p in ipairs(tries) do
-                    local okp, done = false, false
-                    if paint then okp, done = pcall(paint, x, y, z, p) end
-                    if okp and done then entry.painted = true break end
+                    local okp, done, err = false, false, nil
+                    if paint then okp, done, err = pcall(paint, x, y, z, p) end
+                    if okp and done then
+                        entry.painted = true
+                        if #why > 0 then log(('paint %s at %d %d %d: used %s (%s)'):format(tostring(tries[1]), x, y, z, tostring(p), table.concat(why, '; '))) end
+                        break
+                    end
+                    why[#why + 1] = tostring(p) .. ': ' .. tostring(okp and err or done)
                 end
+                if not entry.painted then log(('paint at %d %d %d failed: %s'):format(x, y, z, table.concat(why, '; '))) end
             end
             s.blocks[#s.blocks + 1] = entry
             placed = placed + 1

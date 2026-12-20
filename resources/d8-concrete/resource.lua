@@ -1,5 +1,5 @@
 name 'd8-concrete'
-version '0.1.4'
+version '0.1.5'
 author 'Steel Hull Studio'
 description 'Classic concrete curing: freshly poured concrete starts wet and weak and cures to full strength over in-game time.'
 min_core_version '0.7.156'

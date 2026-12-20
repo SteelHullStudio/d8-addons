@@ -236,6 +236,7 @@ local function registerTexture(key)
     local ok, id, why = pcall(reg, t.name, { diffuse = files.diffuse, normal = files.normal, specular = files.specular, base = 'Concrete' })
     if ok and id then
         texturePaint[key] = t.name
+        print(('[d8-concrete] %s concrete texture is paint %s (%s)'):format(key, tostring(id), t.name))
     else
         warnOnce('tex:' .. key, key .. ' concrete texture not added (' .. tostring(ok and why or id) .. '): it uses ' .. tostring(texturePaint[key]))
     end
