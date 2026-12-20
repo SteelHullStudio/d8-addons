@@ -154,8 +154,11 @@ local cf = assert(loadfile(dir .. '/config.default.lua'))
 setfenv(cf, env); cf()
 local config = env.Config
 
-local totalShots, totalScenes = 0, 0
-for _, id in ipairs(config.Order) do totalScenes = totalScenes + 1; totalShots = totalShots + #(config.Scenes[id].shots or {}) end
+local totalShots, totalScenes, uiShots = 0, 0, 0
+for _, id in ipairs(config.Order) do
+    totalScenes = totalScenes + 1; totalShots = totalShots + #(config.Scenes[id].shots or {})
+    for _, sh in ipairs(config.Scenes[id].shots or {}) do if sh.mode == 'ui' then uiShots = uiShots + 1 end end
+end
 check(totalScenes == #config.Order, 'every scene in Order exists')
 for id, sc in pairs(config.Scenes) do
     local inOrder = false
@@ -171,7 +174,11 @@ do
     local order, names = {}, {}
     for _, l in ipairs(W.clientLog) do local id = l:match('^%[d8%-showcase%] scene ([%w%-_]+):') if id then order[#order + 1] = id end end
     check(table.concat(order, ',') == table.concat(config.Order, ','), 'full run: scenes run in Order (' .. #order .. ' of ' .. #config.Order .. ')')
-    check(#W.shots == totalShots, ('full run: every shot taken (%d of %d)'):format(#W.shots, totalShots))
+    -- every 'ui' shot also takes its background (the same view without pages) for the card maker
+    check(#W.shots == totalShots + uiShots, ('full run: every shot taken, ui shots with their background (%d of %d)'):format(#W.shots, totalShots + uiShots))
+    local bgOk = true
+    for _, e in ipairs(W.manifest.shots) do if e.mode == 'ui' and e.bg ~= e.file:gsub('%.png$', '-bg.png') then bgOk = false end end
+    check(bgOk, 'full run: ui entries name their background picture')
     check(W.manifest and #W.manifest.shots == totalShots, 'full run: the manifest lists every shot')
     local okNames = true
     for _, s in ipairs(W.shots) do
@@ -179,7 +186,9 @@ do
         if s.opts.aspect ~= '16:9' or s.opts.superSize ~= 'auto' or not s.opts.hidePlayerHands then okNames = false end
     end
     check(okNames, 'full run: files are <family>-<resource>-<shot>, 16:9, superSize auto, no hands')
-    local m = W.manifest.shots[1]
+    local m
+    for _, e in ipairs(W.manifest.shots) do if e.file == 'd8-world-golden.png' then m = e end end
+    m = m or {}
     check(m.family == 'd8' and m.resource == 'world' and m.file == 'd8-world-golden.png' and m.caption ~= '' and m.title ~= '', 'full run: manifest entries carry family, resource, title, caption and file')
     local first = W.shots[1]
     check(first.opts.hideHud == true and W.shots[2].opts.hideCrosshair == true and not W.shots[2].opts.hideHud, 'full run: clean shots hide the HUD, full shots keep it')
@@ -385,7 +394,7 @@ do
     local W = newWorld({ config = cfg8 })
     W.serverCommands['showcase'](0, { 'Admin', 'd8-doors' })
     W.step(300 * 1000)
-    check(W.has(W.clientLog, 'scene d8-doors done (2 shot(s))') and #W.shots == 2, 'console: showcase <player> <scene> runs one scene')
+    check(W.has(W.clientLog, 'scene d8-doors done (2 shot(s))') and #W.shots == 3, 'console: showcase <player> <scene> runs one scene (2 shots + the background of the ui one)')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

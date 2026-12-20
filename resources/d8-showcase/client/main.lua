@@ -18,6 +18,7 @@ local function cfg(name, default)
 end
 
 local function log(msg) print('[d8-showcase] ' .. msg) end
+local shotBook = {}   -- file -> manifest entry, for every picture of this game session
 
 local function native(name)
     local f = rawget(_G, name)
@@ -224,24 +225,36 @@ local function takeShot(r, sc, shot)
         ok, why = sleep(r, 0.1)
         if not ok then return false, why end
     end
+    local function capture(name, opts)
+        local path, err = TakeScreenshot(name, opts)
+        if not path then return false, 'screenshot ' .. name .. ': ' .. tostring(err) end
+        local untilT2 = nowS() + cfg('ShotTimeout', 15)
+        while true do
+            local state, fail = GetScreenshotStatus(path)
+            if state == 'saved' then return path end
+            if state == 'failed' then return false, 'screenshot ' .. name .. ': ' .. tostring(fail) end
+            if nowS() > untilT2 then return false, 'screenshot ' .. name .. ': not saved in time' end
+            local slept, swhy = sleep(r, 0.1)
+            if not slept then return false, swhy end
+        end
+    end
     local name = shortName(sc) .. '-' .. (shot.name or 'shot')
-    local path, err = TakeScreenshot(name, shotOpts(sc, shot))
-    if not path then return false, 'screenshot ' .. name .. ': ' .. tostring(err) end
-    untilT = nowS() + cfg('ShotTimeout', 15)
-    while true do
-        local state, fail = GetScreenshotStatus(path)
-        if state == 'saved' then break end
-        if state == 'failed' then return false, 'screenshot ' .. name .. ': ' .. tostring(fail) end
-        if nowS() > untilT then return false, 'screenshot ' .. name .. ': not saved in time' end
-        ok, why = sleep(r, 0.1)
-        if not ok then return false, why end
+    local path, err = capture(name, shotOpts(sc, shot))
+    if not path then return false, err end
+    -- the same view without any page right after a 'ui' shot: the difference between the two is exactly where the
+    -- screen is, so the card maker can enlarge it without anyone measuring
+    local bg
+    if (shot.mode or 'clean') == 'ui' and cfg('UiBackground', true) ~= false then
+        local bgPath = capture(name .. '-bg', shotOpts(sc, { mode = 'clean' }))
+        if bgPath then bg = name .. '-bg.png' end
     end
     local entry = {
         family = sc.family or 'd8', resource = sc.resource or sc.id, scene = sc.id, shot = shot.name or 'shot',
         mode = shot.mode or 'clean', title = sc.title or sc.id, caption = sc.caption or '',
-        file = name .. '.png', path = path,
+        file = name .. '.png', path = path, bg = bg, zoom = shot.zoom, kicker = sc.kicker, main = shot.main,
     }
     r.manifest[#r.manifest + 1] = entry
+    shotBook[entry.file] = entry
     log('shot ' .. ((json and json.encode) and json.encode(entry) or name))
     return true
 end
@@ -396,7 +409,11 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 local function saveManifest(r)
     if #r.manifest == 0 then return end
-    local data = { generator = RES, shots = r.manifest }
+    -- every picture of this game session, not only this run: a later /showcase orp keeps the d8 entries
+    local all = {}
+    for _, e in pairs(shotBook) do all[#all + 1] = e end
+    table.sort(all, function(a, b) return a.file < b.file end)
+    local data = { generator = RES, shots = all }
     local save = native('SaveScreenshotManifest')
     local path, why
     if save then path, why = save(data) end

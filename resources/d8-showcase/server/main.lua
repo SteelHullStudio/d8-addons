@@ -156,7 +156,11 @@ function ops.prepare(source, s, d)
         local preset = (cfg('Weather', {}) or {})[d.weather]
         local set = native('SetBiomeWeather')
         if preset and set then
-            for _, biome in ipairs(cfg('Biomes', { 'pine_forest' })) do pcall(set, biome, preset) end
+            -- a high priority holds it while a weather resource on the server keeps setting its own (Day8Core 0.7.175)
+            local held = {}
+            for k, v in pairs(preset) do held[k] = v end
+            held.priority = held.priority or 1000
+            for _, biome in ipairs(cfg('Biomes', { 'pine_forest' })) do pcall(set, biome, held) end
             s.weather = true
         end
     end
