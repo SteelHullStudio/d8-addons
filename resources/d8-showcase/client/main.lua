@@ -179,9 +179,12 @@ local function cameraOpts(sc, cam)
         return {
             from = { pos = at(a0), lookAt = t },
             pos = at(a1), lookAt = t, fov = o.fov, duration = tonumber(o.duration) or 5, focus = cam.focus or o.focus,
+            showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze,
         }
     end
-    local opts = { pos = abs(sc, cam.pos), fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus }
+    -- showPlayer draws the player's own body (the game's third-person view), e.g. when they sit or lie down
+    local opts = { pos = abs(sc, cam.pos), fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus,
+        showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze }
     if cam.lookAt then opts.lookAt = abs(sc, cam.lookAt) else opts.rot = cam.rot end
     if type(cam.from) == 'table' then
         opts.from = { pos = abs(sc, cam.from.pos), fov = cam.from.fov }

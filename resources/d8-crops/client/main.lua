@@ -60,6 +60,7 @@ AddEventHandler('d8-crops:preview', function(data)
 end)
 
 RegisterNetEvent('d8-crops:cropInfo', function(data)
+    if GetGameTimer() < previewUntil then return end   -- an answer to an earlier look must not replace a preview
     if type(data) ~= 'table' or not data.isCrop then
         hideTooltip()
         return
