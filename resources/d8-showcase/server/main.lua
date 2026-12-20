@@ -51,6 +51,7 @@ end
 -- Ground: the first free block above solid ground at (x, z) (the y a player's feet stand on)
 -- ---------------------------------------------------------------------------------------------------------------
 local tidy   -- defined with the scene steps below; prepare uses it
+local layRailBed   -- defined with the railway step below
 
 local function isAir(name)
     return name == nil or name == 'air' or name == 'Air'
@@ -376,6 +377,44 @@ end
 -- A short railway for the d8-rails scenes, laid once per run with d8-rails' own exports and taken up when the run ends:
 -- a straight line of 2 m pieces centred on (x, z) along heading, a train on it, and optionally a locomotive wreck.
 -- d = { x, z, heading, pieces, consist = { 'shunter', 'minecart', ... }, lights, wreck = { fwd, right } }
+local RAIL_BED = 'terrGravel'
+
+-- Gravel one block deep under the line (a second one where the ground falls away) and air above it, three blocks wide.
+-- Returns the y the track rests on and the changed blocks (to put back), or nil when the blocks cannot be read.
+layRailBed = function(x, z, fx, fz, half)
+    local getBlock, setBlock = native('GetBlock'), native('SetBlock')
+    if not (getBlock and setBlock) then return nil end
+    local top
+    for i = -half, half do
+        local g = groundAt(x + fx * i, z + fz * i)
+        if g and (not top or g > top) then top = g end
+    end
+    if not top then return nil end
+    local bed, seen = {}, {}
+    local function put(bx, by, bz, name, onlyIntoAir)
+        local key = bx .. ',' .. by .. ',' .. bz
+        if seen[key] then return end
+        seen[key] = true
+        local old = 'air'
+        local ok, b = pcall(getBlock, bx, by, bz)
+        if ok and b and not isAir(b.name) then old = b.name end
+        if old == name or (onlyIntoAir and old ~= 'air') then return end
+        local ok2, done = pcall(setBlock, bx, by, bz, name, { force = true })
+        if ok2 and done ~= false then bed[#bed + 1] = { x = bx, y = by, z = bz, old = old } end
+    end
+    for i = -half, half do
+        for side = -1, 1 do
+            -- right of the heading is (fz, -fx)
+            local bx = math.floor(x + fx * i + fz * side + 0.5)
+            local bz = math.floor(z + fz * i - fx * side + 0.5)
+            put(bx, top - 1, bz, RAIL_BED)
+            put(bx, top - 2, bz, RAIL_BED, true)
+            for yy = top, top + 3 do put(bx, yy, bz, 'air') end
+        end
+    end
+    return top, bed
+end
+
 function ops.railway(source, s, d)
     if s.railway then return true, nil, { y = s.railway.y } end
     local state = native('GetResourceState')
@@ -386,14 +425,21 @@ function ops.railway(source, s, d)
     local pieces = math.max(6, math.min(60, tonumber(d.pieces) or 24))
     local half = pieces   -- 2 m a piece: half the length in metres
     local fx, fz = math.sin(math.rad(h)), math.cos(math.rad(h))
-    -- level with the highest ground along the line, so no piece runs into a hill
     local height = native('GetTerrainHeight')
+    -- A bed for the line: road, grass and plants lie on top of the terrain, so track laid at the terrain height ends
+    -- up under the asphalt. Three blocks wide: gravel at the highest ground along the line, air above it; every
+    -- block is put back when the railway is taken up.
     local y
-    for i = -half, half, 4 do
-        local gy = height and tonumber(height(x + fx * i, z + fz * i))
-        if gy and (not y or gy > y) then y = gy end
+    local bedTop, bed = layRailBed(x, z, fx, fz, half + 3)
+    if bedTop then
+        y = bedTop + 0.02
+    else
+        for i = -half, half, 4 do
+            local gy = height and tonumber(height(x + fx * i, z + fz * i))
+            if gy and (not y or gy > y) then y = gy end
+        end
+        y = (y or 62) + 0.05
     end
-    y = (y or 62) + 0.05
     local ids = {}
     local first, why = rails:PlaceManagedTrack('Track_Straight_2m', vector3(x - fx * half, y, z - fz * half), h, { snap = true, checkGround = false })
     if not first then return false, 'railway: ' .. tostring(why or 'the first piece could not be laid') end
@@ -406,7 +452,7 @@ function ops.railway(source, s, d)
         if not nextId then break end
         ids[#ids + 1] = nextId
     end
-    local o = { pieces = ids, y = y }
+    local o = { pieces = ids, y = y, bed = bed }
     s.railway = o
     local find = native('FindTrack')
     local tp = find and find(vector3(x, y, z), 4.0)
@@ -435,6 +481,11 @@ takeUpRailway = function(s)
         if o.wreck then rails:RemoveWreck(o.wreck) end
         for i = #o.pieces, 1, -1 do rails:RemoveManagedTrack(o.pieces[i]) end
     end)
+    -- the bed after the track: the ground the railway was laid on comes back as it was
+    for i = #(o.bed or {}), 1, -1 do
+        local b = o.bed[i]
+        putBack(b.x, b.y, b.z, b.old)
+    end
 end
 
 function ops.clear(source, s, d)

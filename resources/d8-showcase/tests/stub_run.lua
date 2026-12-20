@@ -102,7 +102,8 @@ local function newWorld(opts)
     S.ClearBiomeWeather = function() W.weatherCleared = W.weatherCleared + 1; return true end
     S.GetTerrainHeight = function() return 60.2 end
     S.GetBlock = function(x, y, z) local k = x .. ',' .. y .. ',' .. z if W.blocks[k] then return { name = W.blocks[k] } end return { name = y < 61 and 'terrGrass' or 'air' } end
-    S.SetBlock = function(x, y, z, name) local k = x .. ',' .. y .. ',' .. z if name == 'air' then W.blocks[k] = nil else W.blocks[k] = name end return true end
+    -- the world's own block at a spot (ground below 61) is no leftover: putting it back clears the entry
+    S.SetBlock = function(x, y, z, name) local k = x .. ',' .. y .. ',' .. z if name == (y < 61 and 'terrGrass' or 'air') then W.blocks[k] = nil else W.blocks[k] = name end return true end
     S.SpawnVehicle = function(item) W.nextVeh = W.nextVeh + 1; W.vehicles[W.nextVeh] = item; return W.nextVeh end
     S.DeleteVehicle = function(id) W.vehicles[id] = nil; return true end
     S.SetPlayerSafe = function(src, on) W.safe = on; return true end

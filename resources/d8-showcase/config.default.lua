@@ -1811,12 +1811,15 @@ end
 -- Weather presets (Config.Weather); d8-weather reads the same values and classifies storm and blizzard itself
 -- =====================================================================================================================
 local WEATHER = {
-    storm = { rain = 1, snow = 0, cloud = 100, fog = 0.35, wind = 60, temp = 50 },
+    storm = { rain = 1, snow = 0, cloud = 100, fog = 0.35, wind = 60, temp = 66 },
     blizzard = { rain = 0, snow = 1, cloud = 100, fog = 0.6, wind = 70, temp = 12 },
-    fog = { rain = 0, snow = 0, cloud = 80, fog = 0.9, wind = 5, temp = 52 },
+    fog = { rain = 0, snow = 0, cloud = 80, fog = 0.9, wind = 5, temp = 64 },
     -- a clear, windless night: d8-weather's aurora needs no cloud at all and no rain, between 22:00 and 04:00
-    night = { rain = 0, snow = 0, cloud = 0, fog = 0, wind = 4, temp = 30 },
+    night = { rain = 0, snow = 0, cloud = 0, fog = 0, wind = 4, temp = 60 },
 }
+-- seconds a weather scene waits after setting its weather: the game blends a new weather in slowly, and a shot taken
+-- at once still shows the old sky
+local WEATHER_BLEND = 20
 
 -- =====================================================================================================================
 -- d8-weather: the client snapshot its server sends (WeatherBuildClientSnapshot), for the biome of the scenes
@@ -1933,7 +1936,7 @@ Scenes['d8-weather'] = {
     -- on the open ground south of town: the storm's lightning is real and strikes around the player
     place = 'stage', time = { 16, 0 }, weather = 'storm',
     player = { at = { 0, 0, -6 }, heading = 20 },
-    setup = { { wait = 1.5 }, weatherState('storm', WEATHER.storm), { wait = 1 } },
+    setup = { { wait = WEATHER_BLEND }, weatherState('storm', WEATHER.storm), { wait = 1 } },
     shots = {
         { name = 'storm', mode = 'ui', main = true },
         { name = 'storm-clean', mode = 'clean' },
@@ -1950,7 +1953,7 @@ Scenes['d8-weather-blizzard'] = {
     caption = 'Snow, frost on the edges of your screen and a biting wind; stay exposed and the cold slows you down.',
     place = 'diersville', time = { 14, 30 }, weather = 'blizzard',
     player = { at = { 30, 0, -3 }, heading = 270 },
-    setup = { { wait = 1.5 }, weatherState('blizzard', WEATHER.blizzard), { wait = 1 } },
+    setup = { { wait = WEATHER_BLEND }, weatherState('blizzard', WEATHER.blizzard), { wait = 1 } },
     shots = {
         { name = 'blizzard', mode = 'ui' },
         { name = 'blizzard-clean', mode = 'clean' },
@@ -1966,7 +1969,7 @@ Scenes['d8-weather-fog'] = {
     place = 'diersville', time = { 20, 15 }, weather = 'fog',
     player = { at = { -10, 0, 2 }, heading = 90 },
     -- d8-weather counts fog as no precipitation, so its badge reads "Clear" above the warning
-    setup = { { wait = 1.5 }, weatherState('none', WEATHER.fog, { HORDE_FOG }), { wait = 1 } },
+    setup = { { wait = WEATHER_BLEND }, weatherState('none', WEATHER.fog, { HORDE_FOG }), { wait = 1 } },
     shots = {
         { name = 'hordefog', mode = 'ui' },
         { name = 'hordefog-clean', mode = 'clean' },
@@ -2002,7 +2005,7 @@ Scenes['d8-weather-aurora'] = {
     player = { at = { 0, 0, 0 }, heading = 0 },
     -- a little upwards, over the treeline to the north
     camera = { pos = { 0, 2, -4 }, lookAt = { 0, 14, 60 }, fov = 62 },
-    setup = { { wait = 2 }, weatherState('none', WEATHER.night, {}, { aurora = true, rainbow = false, mirage = false }), { wait = 1 } },
+    setup = { { wait = WEATHER_BLEND }, weatherState('none', WEATHER.night, {}, { aurora = true, rainbow = false, mirage = false }), { wait = 1 } },
     shots = {
         { name = 'aurora', mode = 'ui' },
         { name = 'aurora-hud', mode = 'full' },
@@ -3335,8 +3338,9 @@ Config = {
     Biomes = { 'pine_forest', 'burnt_forest', 'desert', 'snow', 'wasteland' },
     Weather = {
         -- spectrum 'biome': the sky's own colours, so a storm colour from a weather resource cannot darken the shot
-        clear = { rain = 0, snow = 0, cloud = 5, fog = 0, wind = 6, spectrum = 'biome' },
-        soft = { rain = 0, snow = 0, cloud = 35, fog = 0, wind = 10, spectrum = 'biome' },
+        -- temp: a mild day, so a player in light clothes gets no frost on the screen (the game's cold effect)
+        clear = { rain = 0, snow = 0, cloud = 5, fog = 0, wind = 6, temp = 74, spectrum = 'biome' },
+        soft = { rain = 0, snow = 0, cloud = 35, fog = 0, wind = 10, temp = 72, spectrum = 'biome' },
     },
 
     -- Named places in Navezgane (all pine forest, flat).

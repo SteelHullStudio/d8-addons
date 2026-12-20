@@ -437,6 +437,8 @@ local function endRun(r, why)
     if run == r then run = nil end
     local clear = native('ClearCinematicCamera')
     if clear then pcall(clear) end
+    local hc = native('SetHudComponentVisible')
+    if hc then pcall(hc, 'questTracker', true) end
     saveManifest(r)
     TriggerServerEvent('d8-showcase:finish', why or 'done', r.runId)
     log(('run ended (%s): %d picture(s)'):format(why or 'done', #r.manifest))
@@ -464,6 +466,9 @@ local function startRun(ids, runId)
     end
     local r = { ids = ids, manifest = {}, beat = nowS(), runId = runId }
     run = r
+    -- the game's quest tracker (a new character's tutorial list) is not part of what a resource shows
+    local hc = native('SetHudComponentVisible')
+    if hc then pcall(hc, 'questTracker', false) end
     CreateThread(function()
         log(('run of %d scene(s): %s'):format(#ids, table.concat(ids, ', ')))
         local i = 1
