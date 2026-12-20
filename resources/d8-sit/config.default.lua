@@ -20,8 +20,10 @@ Config = {
     -- Show subtle HUD notifications when sitting, lying down, or standing up.
     ShowNotifications = true,
 
-    -- Block name substrings (case-insensitive) that allow sitting.
-    -- Matches both vanilla and modded blocks automatically.
+    -- Words in a block name (case-insensitive) that allow sitting. A keyword matches a whole word of the name (its
+    -- camelCase parts: 'officeChair01Black' has office, chair, 01, black), its plural and a few compounds (armchair,
+    -- wheelchair, loveseat). The game's own furniture is measured in shared/furniture.lua (seat height, which way it
+    -- faces, the seats of a sofa, the length of a bed); these keywords are for modded blocks, at offsetY above the floor.
     SitKeywords = {
         { keyword = 'chair',    offsetY = 0.45 },
         { keyword = 'sofa',     offsetY = 0.45 },
@@ -35,7 +37,7 @@ Config = {
         { keyword = 'throne',   offsetY = 0.50 },
     },
 
-    -- Block name substrings (case-insensitive) that allow lying down.
+    -- Words in a block name (case-insensitive) that allow lying down (daybed, sunbed and waterbed count as 'bed').
     LieKeywords = {
         { keyword = 'bed',      offsetY = 0.58 },
         { keyword = 'mattress', offsetY = 0.35 },
@@ -45,7 +47,8 @@ Config = {
         { keyword = 'sleeping', offsetY = 0.25 },
     },
 
-    -- Substrings that should NEVER be treated as sittable/lieable (e.g. broken debris, frames).
+    -- Words that make a block never sittable/lieable (e.g. broken debris, frames). Folded, fallen and leaning chairs,
+    -- piles, sofa arm pieces, a bench press and flipped seats are never seats either.
     ExcludeKeywords = {
         'broken',
         'destroyed',

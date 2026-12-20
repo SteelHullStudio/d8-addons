@@ -1,9 +1,9 @@
--- d8-sit server controller: validates seat requests, tracks occupied seats,
--- and drives Day8Core 0.7.156+ pose natives safely.
+-- d8-sit server controller: validates seat requests, places the player on the seat or bed (shared/furniture.lua),
+-- tracks occupied seats, and drives Day8Core's pose natives (0.7.156+; real seated and lying poses in newer cores).
 
 local warnedMissingApi = false
 local activeSeats = {}    -- source -> { key, pose, pos = {x,y,z}, yaw, blockName }
-local occupiedByKey = {}  -- seatKey -> source
+local occupiedByKey = {}  -- seat key (one per seat of a sofa, per sleeping place of a bed) -> source
 
 local function hasPoseNatives()
     local setPose = rawget(_G, 'SetPlayerPose')
@@ -54,8 +54,10 @@ local function getPlayerPos(source)
     if p and p.position then
         return p.position
     end
-    if p and p.entityId then
-        return GetEntityCoords(p.entityId)
+    -- GetEntityCoords is a client native; only use it where a server has it
+    local coords = rawget(_G, 'GetEntityCoords')
+    if p and p.entityId and type(coords) == 'function' then
+        return coords(p.entityId)
     end
     return nil
 end
@@ -67,8 +69,29 @@ local function dist3(a, b)
     return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+-- The shape info from the client (GetBlockBounds as numbers) is only used when the server can confirm it: the parent
+-- block carries the same name and the aimed block lies inside the bounds. The rotation itself only turns the seat.
+local function checkedShape(blockName, bx, by, bz, shape)
+    if type(shape) ~= 'table' then return nil end
+    local getBlock = rawget(_G, 'GetBlock')
+    local px, py, pz = tonumber(shape.px), tonumber(shape.py), tonumber(shape.pz)
+    if not px or not py or not pz then return nil end
+    if type(getBlock) == 'function' then
+        local parent = getBlock(math.floor(px), math.floor(py), math.floor(pz))
+        if not parent or parent.name ~= blockName then return nil end
+    end
+    local sx, sz = tonumber(shape.sx) or 1, tonumber(shape.sz) or 1
+    local cx, cz = tonumber(shape.cx), tonumber(shape.cz)
+    if not cx or not cz then return nil end
+    if math.abs((bx + 0.5) - cx) > sx / 2 + 0.01 or math.abs((bz + 0.5) - cz) > sz / 2 + 0.01 then return nil end
+    return {
+        rot = tonumber(shape.rot) or 0, cx = cx, cz = cz, floor = tonumber(shape.floor) or by,
+        sx = sx, sy = tonumber(shape.sy) or 1, sz = sz, px = px, py = py, pz = pz,
+    }
+end
+
 -- Client requests to sit or lie on a targeted block.
-local function poseAt(source, blockName, bx, by, bz, yaw, preferredMode)
+local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, shape)
     if not hasPoseNatives() then
         notifyPlayer(source, 'Seating requires Day8Core 0.7.156 or newer.', 'error')
         return
@@ -77,22 +100,24 @@ local function poseAt(source, blockName, bx, by, bz, yaw, preferredMode)
     if preferredMode ~= nil and preferredMode ~= 'sit' and preferredMode ~= 'lie' then
         preferredMode = nil
     end
+    bx, by, bz = math.floor(bx), math.floor(by), math.floor(bz)
 
-    local pose, offsetY = D8Sit.MatchBlock(blockName, preferredMode)
-    if not pose then
-        notifyPlayer(source, 'You cannot sit or lie on that block.', 'error')
+    local ppos = getPlayerPos(source)
+    local place, why = D8Sit.Place(blockName, { x = bx, y = by, z = bz }, checkedShape(blockName, bx, by, bz, shape),
+        preferredMode, heading, ppos)
+    if not place then
+        notifyPlayer(source, why == 'too short to lie down on' and 'That is too short to lie down on.' or 'You cannot sit or lie on that block.', 'error')
         return
     end
 
-    local ppos = getPlayerPos(source)
     local maxDist = (Config and Config.MaxServerDistance) or 4.5
-    local targetCenter = { x = math.floor(bx) + 0.5, y = math.floor(by) + offsetY, z = math.floor(bz) + 0.5 }
-    if ppos and dist3(ppos, targetCenter) > maxDist then
+    local anchor = { x = place.x, y = place.y, z = place.z }
+    if ppos and dist3(ppos, anchor) > maxDist then
         notifyPlayer(source, 'Move closer to use that seat.', 'error')
         return
     end
 
-    local key = D8Sit.SeatKey(bx, by, bz)
+    local key = place.key
     if (not Config or Config.PreventDoubleOccupancy ~= false) then
         local holder = occupiedByKey[key]
         if holder and holder ~= source and GetPlayer(holder) then
@@ -109,50 +134,60 @@ local function poseAt(source, blockName, bx, by, bz, yaw, preferredMode)
         end
     end
 
-    local cleanYaw = (type(yaw) == 'number' and yaw == yaw) and (yaw % 360) or 0
     local setPose = rawget(_G, 'SetPlayerPose')
-    local ok, res, err = pcall(setPose, source, pose, targetCenter, cleanYaw)
+    -- options.floor lets the seated body lean back on low sofas so the feet reach the floor (Day8Core with real poses)
+    local ok, res, err = pcall(setPose, source, place.pose, anchor, place.yaw, { floor = place.floor })
     if not ok or res == false then
-        notifyPlayer(source, tostring(err or 'Could not apply pose.'), 'error')
+        notifyPlayer(source, tostring(err or res or 'Could not apply pose.'), 'error')
         return
     end
 
     activeSeats[source] = {
         key = key,
-        pose = pose,
-        pos = targetCenter,
-        yaw = cleanYaw,
+        pose = place.pose,
+        pos = anchor,
+        yaw = place.yaw,
         blockName = blockName,
     }
     occupiedByKey[key] = source
 
     TriggerClientEvent('d8-sit:poseState', source, {
         active = true,
-        pose = pose,
-        pos = targetCenter,
-        yaw = cleanYaw,
+        pose = place.pose,
+        pos = anchor,
+        yaw = place.yaw,
         blockName = blockName,
     })
 
-    notifyPlayer(source, pose == 'lie' and 'Lying down.' or 'Sitting down.', 'success')
+    notifyPlayer(source, place.pose == 'lie' and 'Lying down.' or 'Sitting down.', 'success')
 end
 
 RegisterNetEvent('d8-sit:requestPose', {
     rate = 3,
     burst = 6,
-    maxBytes = 512,
-    args = { 'string', 'number', 'number', 'number', 'number', 'string?' },
-}, function(blockName, bx, by, bz, yaw, preferredMode)
-    poseAt(source, blockName, bx, by, bz, yaw, preferredMode)
+    maxBytes = 1024,
+    args = { 'string', 'number', 'number', 'number', 'number', 'string?', { type = 'table', max = 12, optional = true } },
+}, function(blockName, bx, by, bz, heading, preferredMode, shape)
+    local source = source
+    -- the block must really be there (the client only says what it aimed at)
+    local getBlock = rawget(_G, 'GetBlock')
+    if type(getBlock) == 'function' then
+        local b = getBlock(math.floor(bx), math.floor(by), math.floor(bz))
+        if not b or b.name ~= blockName then
+            notifyPlayer(source, 'There is no seat there.', 'error')
+            return
+        end
+    end
+    poseAt(source, blockName, bx, by, bz, heading, preferredMode, shape)
 end)
 
 -- A seat chosen by a script instead of by aiming (exports SitAt on the client): the server reads the block itself.
 RegisterNetEvent('d8-sit:requestPoseAt', {
     rate = 3,
     burst = 6,
-    maxBytes = 256,
-    args = { 'number', 'number', 'number', 'number', 'string?' },
-}, function(bx, by, bz, yaw, preferredMode)
+    maxBytes = 1024,
+    args = { 'number', 'number', 'number', 'number', 'string?', { type = 'table', max = 12, optional = true } },
+}, function(bx, by, bz, heading, preferredMode, shape)
     local source = source
     local getBlock = rawget(_G, 'GetBlock')
     local b = type(getBlock) == 'function' and getBlock(math.floor(bx), math.floor(by), math.floor(bz)) or nil
@@ -160,7 +195,7 @@ RegisterNetEvent('d8-sit:requestPoseAt', {
         notifyPlayer(source, 'There is no seat there.', 'error')
         return
     end
-    poseAt(source, b.name, bx, by, bz, yaw, preferredMode)
+    poseAt(source, b.name, bx, by, bz, heading, preferredMode, shape)
 end)
 
 -- Client requests to stand up.

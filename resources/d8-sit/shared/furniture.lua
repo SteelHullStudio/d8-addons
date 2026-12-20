@@ -1,0 +1,235 @@
+-- d8-sit: where the game's own chairs, sofas, benches and beds put a player.
+--
+-- The numbers were measured from the furniture models themselves (their meshes and colliders), in each piece's own
+-- frame at rotation 0: x is east, z is north, the floor of its block is y = 0 and x = z = 0 is the middle of all the
+-- blocks it takes (the middle of a 3-block sofa, of a 2-block bed).
+--
+--   front  = the way a seat faces at rotation 0 (degrees: 0 north, 90 east, 180 south, 270 west)
+--   y      = height of the seat point (where the hips rest, cushions pressed a little) or of the mattress
+--   seats  = { x, z } of each seat: where the hips go. A sofa has one per block. The back leans on the backrest.
+--   backless = 'line' (a bench: face the side the player came from) or 'round' (a stool: face where they came from)
+--   lie    = { x, y, z, head }: lying along a long sofa or bench; head = the way the head points at rotation 0
+--   beds   = { { x, y, z, head } ... }: where the middle of the body goes (a king size bed has two), and w = half
+--            the width of the bed, for sitting on its edge
+--   none   = true: matches the name but is not a seat (a sofa's arm piece, a folded chair, a pile of pews)
+--
+-- Blocks not listed here still work through the keywords in the config: the seat is then the middle of the block at
+-- the keyword's height and the player faces back the way they came.
+
+D8Sit = D8Sit or {}
+
+D8Sit.Furniture = {
+    -- sofas and armchairs (the soft ones are 2 cm lower than the cushion)
+    { match = '^couchuglylarge', front = 0, y = 0.38, seats = { { -1, 0.05 }, { 0, 0.05 }, { 1, 0.05 } }, lie = { 0, 0.38, 0.21, 270 } },
+    { match = '^couchuglysmall', front = 0, y = 0.45, seats = { { -0.5, 0.04 }, { 0.5, 0.04 } } },
+    { match = '^couchuglysingle', front = 0, y = 0.52, seats = { { 0, 0.02 } } },
+    { match = '^couchmodernarm', none = true },
+    { match = '^couchmoderncorner', front = 0, y = 0.50, seats = { { -0.2, 0.04 } } },
+    { match = '^couchmodern', front = 0, y = 0.50, seats = { { 0, 0.04 } } },
+    { match = '^sectional%a-couchsofaarm', none = true },
+    { match = '^sectional%a-couchsofacorner', front = 0, y = 0.43, seats = { { -0.1, 0.02 } } },
+    { match = '^sectional%a-couchsofa', front = 0, y = 0.47, seats = { { 0, 0.11 } } },
+    { match = '^sectionalleatherchair', front = 0, y = 0.47, seats = { { 0, 0.19 } } },
+    { match = '^sectionalplaidchair', front = 0, y = 0.42, seats = { { 0, 0.18 } } },
+    { match = '^theaterseatup', none = true },
+    { match = '^theaterseatdown', front = 0, y = 0.50, seats = { { 0, 0.02 } } },
+    { match = '^decocarseatflipped', none = true },
+    { match = '^decocarseatupright', front = 0, y = 0.17, seats = { { -0.16, -0.11 } } },
+    -- chairs and stools
+    { match = '^chaircamping', front = 0, y = 0.49, seats = { { 0, -0.06 } } },
+    { match = '^chairfoldingmetalunfolded', front = 0, y = 0.58, seats = { { 0, 0.04 } } },
+    { match = '^chairfoldingmetalfolded', none = true },
+    { match = '^chairwood', front = 0, y = 0.48, seats = { { 0, -0.06 } } },
+    { match = '^woodchair', front = 0, y = 0.48, seats = { { 0, -0.06 } } },
+    { match = '^oldchair', front = 180, y = 0.57, seats = { { 0, 0.06 } } },
+    { match = '^officechair', front = 0, y = 0.60, seats = { { 0, 0.04 } } },
+    { match = '^barstool', front = 0, y = 0.74, seats = { { 0, 0 } }, backless = 'round' },
+    { match = '^schoolseat01', front = 0, y = 0.56, seats = { { 0, -0.16 } } },
+    { match = '^schoolseat02', front = 0, y = 0.76, seats = { { 0, -0.11 } } },
+    { match = '^wheelchair', front = 0, y = 0.55, seats = { { 0, -0.06 } } },
+    -- benches
+    { match = '^churchpewpile', none = true },
+    { match = '^churchpew', front = 0, y = 0.47, seats = { { 0, 0.04 } } },
+    { match = '^parkbencha', front = 0, y = 0.49, seats = { { -0.5, -0.01 }, { 0.5, -0.01 } }, lie = { 0, 0.49, 0.15, 270 } },
+    { match = '^parkbenchb', front = 0, y = 0.48, seats = { { -0.5, 0.12 }, { 0.5, 0.12 } }, backless = 'line', lie = { 0, 0.48, 0.12, 270 } },
+    { match = '^fastfoodboothbench', front = 90, y = 0.68, seats = { { -0.28, -0.5 }, { -0.28, 0.5 } }, lie = { -0.17, 0.68, 0, 180 } },
+    -- beds (head at the pillow, the middle of the body halfway between the boards)
+    { match = '^bunkbedmessy', beds = { { 0, 0.68, 0, 180 } }, w = 0.5 },
+    { match = '^bunkbedmattress', beds = { { 0, 0.64, 0, 180 } }, w = 0.5 },
+    { match = '^bunkbed', beds = { { 0, 0.65, 0, 180 } }, w = 0.5 },
+    { match = '^bed02', beds = { { -0.5, 0.64, -0.09, 0 }, { 0.5, 0.64, -0.09, 0 } }, w = 1.1 },
+    { match = '^hospitalbed', beds = { { 0, 0.62, -0.03, 180 } }, w = 0.47 },
+    { match = '^gurneybed', beds = { { 0, 0.71, 0, 180 } }, w = 0.27 },
+    { match = '^mattressflat', beds = { { 0, 0.24, -0.5, 180 } }, w = 0.5 },
+    { match = '^mattresscurled', none = true },
+}
+
+function D8Sit.FindFurniture(blockName)
+    if type(blockName) ~= 'string' then return nil end
+    local lower = blockName:lower()
+    for _, f in ipairs(D8Sit.Furniture) do
+        if lower:find(f.match) then return f end
+    end
+    return nil
+end
+
+-- Lua 5.2 (the game's Lua) has math.atan2; newer Lua has math.atan(y, x)
+local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+
+local function wrap(deg)
+    deg = deg % 360
+    if deg < 0 then deg = deg + 360 end
+    return deg
+end
+
+--- Degrees a block is turned about the vertical (Unity: clockwise seen from above), or nil for tipped blocks.
+function D8Sit.RotationYaw(rotation)
+    rotation = tonumber(rotation)
+    if not rotation then return nil end
+    if rotation >= 0 and rotation <= 3 then return rotation * 90 end
+    if rotation >= 24 and rotation <= 27 then return 45 + (rotation - 24) * 90 end
+    return nil
+end
+
+-- A point of the furniture's own frame (x east, z north at rotation 0) in the world: turned by yaw about the middle.
+local function toWorld(cx, cz, yaw, x, z)
+    local r = math.rad(yaw)
+    local c, s = math.cos(r), math.sin(r)
+    return cx + x * c + z * s, cz - x * s + z * c
+end
+
+-- A world point in the furniture's own frame.
+local function toLocal(cx, cz, yaw, wx, wz)
+    local r = math.rad(yaw)
+    local c, s = math.cos(r), math.sin(r)
+    local dx, dz = wx - cx, wz - cz
+    return dx * c - dz * s, dx * s + dz * c
+end
+
+local function headingVec(yaw)
+    local r = math.rad(yaw)
+    return math.sin(r), math.cos(r)
+end
+
+--- What the shape info from the client must look like: GetBlockBounds turned into plain numbers.
+--- { rot = block rotation, cx, cz = middle of all its blocks (world metres), floor = lowest block y, sx, sy, sz = size in blocks,
+---   px, py, pz = the parent block }
+function D8Sit.ShapeFromBounds(b)
+    if type(b) ~= 'table' or type(b.center) ~= 'table' or type(b.min) ~= 'table' then return nil end
+    local p = b.parent or b.min
+    return {
+        rot = tonumber(b.rotation) or 0,
+        cx = tonumber(b.center.x), cz = tonumber(b.center.z), floor = tonumber(b.min.y),
+        sx = tonumber(b.size and b.size.x) or 1, sy = tonumber(b.size and b.size.y) or 1, sz = tonumber(b.size and b.size.z) or 1,
+        px = tonumber(p.x), py = tonumber(p.y), pz = tonumber(p.z),
+    }
+end
+
+local function validShape(shape)
+    if type(shape) ~= 'table' then return false end
+    for _, k in ipairs({ 'cx', 'cz', 'floor', 'sx', 'sy', 'sz' }) do
+        local v = shape[k]
+        if type(v) ~= 'number' or v ~= v or v == math.huge or v == -math.huge then return false end
+    end
+    return shape.sx >= 1 and shape.sx <= 8 and shape.sy >= 1 and shape.sy <= 8 and shape.sz >= 1 and shape.sz <= 8
+end
+
+--- Where the player goes for a seat or bed block.
+--- cell: { x, y, z } the block that was aimed at (any block of a multi-block). shape: D8Sit.ShapeFromBounds (may be nil).
+--- mode: 'sit' | 'lie' | nil (nil: beds lie, the rest sits). heading: the way the player faced when choosing it.
+--- from: { x, z } where the player stands (optional; picks the side of a bed and the way to face on a bench).
+--- Returns { pose, x, y, z, yaw, floor, key, measured } or nil and a reason.
+function D8Sit.Place(blockName, cell, shape, mode, heading, from)
+    if type(cell) ~= 'table' then return nil, 'no block' end
+    local bx, by, bz = math.floor(tonumber(cell.x) or 0), math.floor(tonumber(cell.y) or 0), math.floor(tonumber(cell.z) or 0)
+    heading = tonumber(heading) or 0
+    local f = D8Sit.FindFurniture(blockName)
+    if f and f.none then return nil, 'not a seat' end
+
+    local turn = validShape(shape) and D8Sit.RotationYaw(shape.rot) or nil
+    if f and turn then
+        local cx, cz, floorY = shape.cx, shape.cz, shape.floor
+        -- the aimed block in the furniture's frame picks the seat (or the side of a wide bed)
+        local ax, az = toLocal(cx, cz, turn, bx + 0.5, bz + 0.5)
+        local fx, fz = ax, az
+        if type(from) == 'table' and tonumber(from.x) and tonumber(from.z) then
+            fx, fz = toLocal(cx, cz, turn, tonumber(from.x), tonumber(from.z))
+        end
+        local key = string.format('%d:%d:%d', math.floor(cx * 2), math.floor(floorY), math.floor(cz * 2))
+
+        if f.beds then
+            if mode == 'sit' then
+                -- on the edge of the bed, on the side the player stands, facing out
+                local b = f.beds[1]
+                local hx, hz = headingVec(b[4])               -- along the bed (towards the head), frame
+                local sideX, sideZ = hz, -hx                    -- across the bed
+                local across = (fx - b[1]) * sideX + (fz - b[3]) * sideZ
+                local sgn = across >= 0 and 1 or -1
+                local edge = math.max(0.1, (f.w or 0.5) - 0.22)
+                local along = math.max(-0.5, math.min(0.5, (ax - b[1]) * hx + (az - b[3]) * hz))
+                local lx = b[1] + sideX * edge * sgn + hx * along
+                local lz = b[3] + sideZ * edge * sgn + hz * along
+                local wx, wz = toWorld(cx, cz, turn, lx, lz)
+                local faceFrame = math.deg(atan2(sideX * sgn, sideZ * sgn))
+                return { pose = 'sit', x = wx, y = floorY + b[2], z = wz, yaw = wrap(faceFrame + turn), floor = floorY,
+                         key = key .. ':e' .. sgn, measured = true }
+            end
+            -- lie: the nearest sleeping place of the bed
+            local best, bestD
+            for i, b in ipairs(f.beds) do
+                local d = (ax - b[1]) ^ 2 + (az - b[3]) ^ 2
+                if not bestD or d < bestD then best, bestD = i, d end
+            end
+            local b = f.beds[best]
+            local wx, wz = toWorld(cx, cz, turn, b[1], b[3])
+            return { pose = 'lie', x = wx, y = floorY + b[2], z = wz, yaw = wrap(b[4] + turn), floor = floorY,
+                     key = key .. ':b' .. best, measured = true }
+        end
+
+        if mode == 'lie' then
+            local l = f.lie
+            if not l then return nil, 'too short to lie down on' end
+            local wx, wz = toWorld(cx, cz, turn, l[1], l[3])
+            return { pose = 'lie', x = wx, y = floorY + l[2], z = wz, yaw = wrap(l[4] + turn), floor = floorY,
+                     key = key .. ':l', measured = true }
+        end
+
+        -- sit: the seat nearest to the aimed block
+        local best, bestD
+        for i, s in ipairs(f.seats or { { 0, 0 } }) do
+            local d = (ax - s[1]) ^ 2 + (az - s[2]) ^ 2
+            if not bestD or d < bestD then best, bestD = i, d end
+        end
+        local s = f.seats and f.seats[best] or { 0, 0 }
+        local front = f.front or 0
+        local lx, lz = s[1], s[2]
+        if f.backless == 'line' then
+            -- a bench without a back: face the side the player is on (front or back)
+            local fwx, fwz = headingVec(front)
+            if (fx - lx) * fwx + (fz - lz) * fwz < 0 then front = front + 180 end
+        end
+        local wx, wz = toWorld(cx, cz, turn, lx, lz)
+        local yaw = wrap(front + turn)
+        if f.backless == 'round' then yaw = wrap(heading + 180) end
+        return { pose = 'sit', x = wx, y = floorY + f.y, z = wz, yaw = yaw, floor = floorY,
+                 key = key .. ':s' .. best, measured = true }
+    end
+
+    -- Not measured (a modded block, or tipped over): the middle of the block at the keyword's height.
+    local pose, offsetY = D8Sit.MatchBlock(blockName, mode)
+    if not pose then return nil, 'not a seat' end
+    local cx, cz, floorY = bx + 0.5, bz + 0.5, by
+    if validShape(shape) and pose == 'lie' then
+        cx, cz, floorY = shape.cx, shape.cz, shape.floor
+    end
+    local yaw = wrap(heading + 180)
+    if pose == 'lie' and validShape(shape) then
+        -- along the bed's long side, the head at the end away from the player
+        local alongX = shape.sx > shape.sz
+        local px, pz = bx + 0.5, bz + 0.5
+        if type(from) == 'table' and tonumber(from.x) then px, pz = tonumber(from.x), tonumber(from.z) end
+        if alongX then yaw = (px <= cx) and 90 or 270 else yaw = (pz <= cz) and 0 or 180 end
+    end
+    return { pose = pose, x = cx, y = floorY + offsetY, z = cz, yaw = yaw, floor = floorY,
+             key = string.format('%d:%d:%d', bx, by, bz), measured = false }
+end

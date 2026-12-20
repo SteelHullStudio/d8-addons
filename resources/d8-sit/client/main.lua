@@ -18,6 +18,30 @@ local function standUp()
     return true
 end
 
+-- The block's real extent and rotation (multi-block sofas and beds), as plain numbers for the server.
+local function shapeAt(x, y, z)
+    local fn = rawget(_G, 'GetBlockBounds')
+    if type(fn) ~= 'function' then return nil end
+    local ok, b = pcall(fn, math.floor(x), math.floor(y), math.floor(z))
+    if not ok then return nil end
+    return D8Sit.ShapeFromBounds(b)
+end
+
+local function myHeading()
+    local ped = PlayerPedId()
+    return (ped and GetEntityHeading(ped)) or 0
+end
+
+local function canUse(blockName, preferredMode)
+    local f = D8Sit.FindFurniture(blockName)
+    if f then
+        if f.none then return false end
+        if preferredMode == 'lie' and not f.beds and not f.lie then return false, 'That is too short to lie down on.' end
+        return true
+    end
+    return D8Sit.MatchBlock(blockName, preferredMode) ~= nil
+end
+
 local function trySit(preferredMode)
     if currentSeat then
         standUp()
@@ -38,21 +62,18 @@ local function trySit(preferredMode)
     end
 
     local blockName = hit.block or hit.name or ''
-    local pose = D8Sit.MatchBlock(blockName, preferredMode)
-    if not pose then
-        localNotify('That block is not sittable.', 'info')
+    local ok, why = canUse(blockName, preferredMode)
+    if not ok then
+        localNotify(why or 'That block is not sittable.', 'info')
         return false
     end
 
     local bp = hit.blockPos or hit.pos
     if not bp then return false end
 
-    local ped = PlayerPedId()
-    local heading = (ped and GetEntityHeading(ped)) or 0
-    -- Face away from the backrest (reverse player approach heading)
-    local seatYaw = (heading + 180.0) % 360.0
-
-    TriggerServerEvent('d8-sit:requestPose', blockName, bp.x, bp.y, bp.z, seatYaw, preferredMode)
+    -- The server places the player from the block itself: the seat faces away from its backrest, a bed lies along
+    -- its length. The heading only matters for stools and blocks the furniture table does not know.
+    TriggerServerEvent('d8-sit:requestPose', blockName, bp.x, bp.y, bp.z, myHeading(), preferredMode, shapeAt(bp.x, bp.y, bp.z))
     return true
 end
 
@@ -129,7 +150,7 @@ CreateThread(function()
             canInteract = function(hit)
                 if currentSeat then return false end
                 local name = hit and (hit.block or hit.name)
-                return D8Sit.MatchBlock(name, nil) ~= nil
+                return canUse(name, nil) == true
             end,
             onSelect = function()
                 trySit(nil)
@@ -140,15 +161,14 @@ end)
 
 -- Seats the player on a given block without aiming (scripts, tutorials, the showcase):
 -- TriggerEvent('d8-sit:sitAt', { x, y, z }, 'sit' | 'lie' | nil, yaw) or exports['d8-sit']:SitAt(x, y, z, mode, yaw).
--- yaw is where the player faces (degrees); without it the player faces back towards where they stand.
+-- The game's own furniture places the player itself (facing away from the backrest, along the bed); yaw (degrees,
+-- where the player faces) is used for stools and for blocks d8-sit does not know. Without it the player faces back
+-- towards where they stand.
 local function sitAt(x, y, z, mode, yaw)
     if type(x) ~= 'number' or type(y) ~= 'number' or type(z) ~= 'number' then return false end
     if mode ~= nil and mode ~= 'sit' and mode ~= 'lie' then mode = nil end
-    if type(yaw) ~= 'number' then
-        local ped = PlayerPedId()
-        yaw = (((ped and GetEntityHeading(ped)) or 0) + 180.0) % 360.0
-    end
-    TriggerServerEvent('d8-sit:requestPoseAt', x, y, z, yaw, mode)
+    local heading = type(yaw) == 'number' and ((yaw + 180.0) % 360.0) or myHeading()
+    TriggerServerEvent('d8-sit:requestPoseAt', x, y, z, heading, mode, shapeAt(x, y, z))
     return true
 end
 
