@@ -937,7 +937,7 @@ Scenes['orp-health'] = {
     },
     shots = { { name = 'conditions', mode = 'ui', page = 'orp-hud' }, { name = 'conditions-hud', mode = 'full' } },
     cleanup = {
-        { event = 'orp-health:status', args = { {} } },
+        { event = 'orp-health:refresh' },   -- the real status back from the server (orp-health 0.1.2)
         { event = 'playerStatsChanged', args = { STATS_GOOD } },
     },
 }
@@ -1031,6 +1031,8 @@ Scenes['orp-chat'] = {
     place = 'backdrop', time = { 12, 30 }, weather = 'clear',
     player = { at = { 0, 0, 0 }, heading = 90 },
     setup = {
+        -- the lines stay on screen until the cleanup (orp-chat 0.2.3)
+        { event = 'orp-chat:hold', args = { true } },
         sys('[ffd200]Welcome to Outpost Roleplay.[-] Read the rules with /rules, find work at the Job Centre.'),
         chat('Anyone know if the hardware store restocked forged iron?', 'Daniel Reyes'),
         chat('Bob had 500 this morning, Joel too.', 'Rosa Lindqvist'),
@@ -1040,6 +1042,7 @@ Scenes['orp-chat'] = {
         sys('Paycheck: $250 on your bank.'),
     },
     shots = { { name = 'feed', mode = 'ui' }, { name = 'feed-hud', mode = 'full' } },
+    cleanup = { { event = 'orp-chat:hold', args = { false } } },
 }
 
 -- Server-side resources shown through chat, notifications and prompts ---------------------------------------------
@@ -1051,6 +1054,8 @@ Scenes['orp-dispatch'] = {
     place = 'diersville', time = { 14, 30 }, weather = 'clear',
     player = { at = { 12, 0, 0 }, heading = 270 },
     setup = {
+        -- the lines stay on screen until the cleanup (orp-chat 0.2.3)
+        { event = 'orp-chat:hold', args = { true } },
         { event = 'orp-hud:update', args = { HUD_POLICE } },
         sys('[ff4040]911 #41[-] Lena Okafor: 180 m NW Two men breaking into the pharmacy, one has a crowbar (/respond 41)'),
         sys('Ivy Chen responds to #41.'),
@@ -1059,6 +1064,7 @@ Scenes['orp-dispatch'] = {
         sys('#40 14:21 ems Tom Becker: 90 m S Car crash on Hospital Road, driver not moving (1 responding)'),
     },
     shots = { ui('calls', 'orp-chat'), { name = 'calls-hud', mode = 'full' } },
+    cleanup = { { event = 'orp-chat:hold', args = { false } } },
 }
 
 Scenes['orp-billing'] = {
@@ -1068,6 +1074,8 @@ Scenes['orp-billing'] = {
     place = 'backdrop', time = { 11, 30 }, weather = 'clear',
     player = { at = { 0, 0, 0 }, heading = 0 },
     setup = {
+        -- the lines stay on screen until the cleanup (orp-chat 0.2.3)
+        { event = 'orp-chat:hold', args = { true } },
         sys('[ffd200]Invoice #212 from EMS: $350[-] (Treatment and transport to the hospital). /bills, /paybill 212'),
         sys('#208 Mechanic $180: Tyre change and tow from Route 66'),
         sys('#212 EMS $350: Treatment and transport to the hospital'),
@@ -1078,7 +1086,7 @@ Scenes['orp-billing'] = {
         -- the paramedic's side: a person's menu with 'Send an invoice'
         ui('send', 'orp-target', { menu({ title = 'Person', subtitle = 'ID 7', items = { GIVE_CASH, SEND_INVOICE, OFFER_JOB, GIVE_KEY } }), { wait = 0.4 } }),
     },
-    cleanup = { CLOSE_MENU },
+    cleanup = { { event = 'orp-chat:hold', args = { false } }, CLOSE_MENU },
 }
 
 Scenes['orp-fuel'] = {
@@ -1326,7 +1334,6 @@ Scenes['orp-housing'] = {
             { label = 'Take a key back', icon = 'K', command = 'takekey {id} e_victorian', inputs = { { name = 'id', label = 'Player id', type = 'number', min = 1, max = 100000 } } },
             { label = 'Sell to the city', icon = '$', command = 'sellproperty e_victorian', confirm = 'Sell Victorian, Hospital Road to the city? This cannot be undone.' },
         } }), { wait = 0.4 } } },
-        { name = 'street', mode = 'clean', before = { CLOSE_MENU } },
     },
     cleanup = { CLOSE_MENU },
 }
@@ -1366,6 +1373,8 @@ Scenes['orp-police'] = {
     place = 'backdrop', time = { 14, 30 }, weather = 'clear',
     player = { at = { 0, 0, 0 }, heading = 90 },
     setup = {
+        -- the lines stay on screen until the cleanup (orp-chat 0.2.3)
+        { event = 'orp-chat:hold', args = { true } },
         { event = 'orp-hud:update', args = { HUD_POLICE } },
         menu({ title = 'Person', subtitle = 'ID 14, cuffed', items = {
             GIVE_CASH,
@@ -1395,7 +1404,7 @@ Scenes['orp-police'] = {
             sys('16-12 18:12 fine #64 $250: Trespassing at the power plant'),
         } },
     },
-    cleanup = { CLOSE_MENU },
+    cleanup = { { event = 'orp-chat:hold', args = { false } }, CLOSE_MENU },
 }
 
 Scenes['orp-police-search'] = {
@@ -2267,34 +2276,71 @@ local pad, withPad = pad, withPad
 -- Measured with /showcase rotations (front to the camera at -z). Keep these.
 local CAL = {
     FeelMassiveGenerator = 0, FeelMidsizedGenerator = 2, FeelGenerator_Yellow = 2, FeelGenerator_Red = 2,
-    FeelSolarpanel_16 = 1, FeelSolarpanel_12 = 2, FeelSolarpanel_3 = 2,
-    FeelBatterybank_1 = 0, FeelBatterybank_2 = 0, FeelBatterybox_1 = 2, FeelBatterybox_4 = 2, FeelBatterybox_7 = 2,
-    FeelWireRelayOther_1 = 2, FeelWireRelay_ElectricalBoxLarge_1 = 2, FeelWireRelay_ElectricalBoxMedium_1 = 2,
-    FeelWireRelay_ElectricalBoxSmall_1 = 2, FeelWireRelay_metalPipeStraight = 1,
-    VendingMachine_Pink = 2, VendingMachine_Cyan = 2, VendingMachine_Yellow = 2, VendingMachine_Green = 2,
-    VendingMachine_Orange = 2, VendingMachine_Purple = 2,
-    cntVendingMachine2 = 2, cntVendingMachineEnergy = 2, cntVendingMachineWater = 2,
-    CarWreck1Prefab = 2, feelVehicle_pickup_a = 2, feelVehicle_van_a = 2,
-    -- the same models as feelVehicle_pickup_a and feelVehicle_van_a
-    RoadWreckRanger_2_2 = 2, RoadWreckVan_1 = 2,
-    FeelLargeBed01 = 2, FeelHospitalBed01 = 1,
-    satelliteUnitLarge = 2, satelliteUnitSmallFloor = 2,
-    FeelSpeaker_siren_1 = 2,
-    capChimney = 0, capChimneyLargeSmoke = 0,
-}
-
--- Not measured yet: guessed from a measured model of the same family. Check with /showcase rotations <scene id>.
-local GUESS = {
     FeelGenerator_Red_2 = 2,
+    FeelSolarpanel_16 = 1, FeelSolarpanel_12 = 2, FeelSolarpanel_3 = 2,
     FeelSolarpanel_1 = 2, FeelSolarpanel_2 = 2, FeelSolarpanel_4 = 2, FeelSolarpanel_5 = 2,
     FeelSolarpanel_6 = 2, FeelSolarpanel_7 = 2, FeelSolarpanel_8 = 2,
     FeelSolarpanel_9 = 2, FeelSolarpanel_10 = 2, FeelSolarpanel_11 = 2,
     FeelSolarpanel_13 = 2, FeelSolarpanel_14 = 2, FeelSolarpanel_15 = 1, FeelSolarpanel_17 = 1,
+    FeelBatterybank_1 = 0, FeelBatterybank_2 = 0, FeelBatterybox_1 = 2, FeelBatterybox_4 = 2, FeelBatterybox_7 = 2,
     FeelBatterybank_3 = 0,
     FeelBatterybox_2 = 2, FeelBatterybox_3 = 2, FeelBatterybox_5 = 2, FeelBatterybox_6 = 2,
     FeelBatterybox_8 = 2, FeelBatterybox_9 = 2,
-    FeelWireRelay_metalPipeValve = 1, FeelWireRelay_metalPipeCorner = 1, FeelWireRelay_metalPipeJoint = 1,
-    FeelWireRelay_metalPipeCap = 1, FeelWireRelay_metalPipeFlange = 1,
+    FeelWireRelayOther_1 = 2, FeelWireRelay_ElectricalBoxLarge_1 = 2, FeelWireRelay_ElectricalBoxMedium_1 = 2,
+    FeelWireRelay_ElectricalBoxSmall_1 = 2, FeelWireRelay_metalPipeStraight = 1,
+    FeelWireRelayOther_2 = 2, FeelWireRelayOther_3 = 2, FeelWireRelayOther_4 = 2,
+    FeelWireRelay_ElectricalBoxLarge_2 = 2, FeelWireRelay_ElectricalBoxLarge_3 = 2, FeelWireRelay_ElectricalBoxLarge_4 = 2,
+    FeelWireRelay_ElectricalBoxLarge_5 = 2, FeelWireRelay_ElectricalBoxLarge_6 = 2,
+    FeelWireRelay_ElectricalBoxMedium_2 = 2, FeelWireRelay_ElectricalBoxMedium_3 = 2, FeelWireRelay_ElectricalBoxMedium_4 = 2,
+    FeelWireRelay_ElectricalBoxMedium_5 = 2, FeelWireRelay_ElectricalBoxMedium_6 = 2,
+    FeelWireRelay_ElectricalBoxSmall_2 = 2, FeelWireRelay_ElectricalBoxSmall_3 = 2, FeelWireRelay_ElectricalBoxSmall_4 = 2,
+    FeelWireRelay_ElectricalBoxSmall_5 = 2, FeelWireRelay_ElectricalBoxSmall_6 = 2,
+    -- round domes, the same from every side
+    FeelWireRelay_metalPipeValve = 1, FeelWireRelay_metalPipeCap = 1,
+    -- handle to the camera, the pipe along x
+    FeelWireRelay_pipeSmallValve = 1, FeelWireRelay_pipeSmallValveRed = 1, FeelWireRelay_pipeSmallValveYellow = 1,
+    FeelWireRelay_pipeSmallValve02Green = 1, FeelWireRelay_pipeSmallValveBlue = 1, FeelWireRelay_pipeSmallValve02Grey = 1,
+    VendingMachine_Pink = 2, VendingMachine_Cyan = 2, VendingMachine_Yellow = 2, VendingMachine_Green = 2,
+    VendingMachine_Orange = 2, VendingMachine_Purple = 2,
+    VendingMachine_Beige = 2, VendingMachine_Blue = 2, VendingMachine_Coral = 2, VendingMachine_Gray = 2,
+    cntVendingMachine2 = 2, cntVendingMachineEnergy = 2, cntVendingMachineWater = 2,
+    cntVendingMachine2_player = 2, cntVendingMachineEnergy_player = 2, cntVendingMachineWater_player = 2,
+    cntVendingMachineSnacksFull_player = 2, cntVendingMachineEnergyBroken = 2, cntVendingMachineWaterBroken = 2,
+    CarWreck1Prefab = 2, feelVehicle_pickup_a = 2, feelVehicle_van_a = 2,
+    -- the same models as feelVehicle_pickup_a and feelVehicle_van_a
+    RoadWreckRanger_2_2 = 2, RoadWreckVan_1 = 2,
+    -- wrecks: grille and headlights to the camera (overturned and crushed ones too)
+    CarWreck1Prefab_snow = 2, CarWreck1Prefab_dust = 2, CarWreck1Prefab_burnt = 2,
+    CarWreck2Prefab = 2, CarWreck3Prefab = 2, CarWreck4Prefab = 2, CarWreck5Prefab = 2, CarWreck6Prefab = 2,
+    CarWreck7Prefab = 2, CarDerby1Prefab = 2, CarDerby2Prefab = 2, CarDerby3Prefab = 2, CarDerby4Prefab = 2,
+    CarDirty1Prefab = 2, CarDirtyPrefab = 2, CarRusty1Prefab = 2, CarRusty2Prefab = 2,
+    RoadWreckSedan_1 = 2, RoadWreckSedan_2 = 2, RoadWreckSedan_3 = 2, RoadWreckSedan_a = 2, RoadWreckSedan_b = 2,
+    RoadWreckRanger_1_1 = 2, RoadWreckRanger_1_2 = 2, RoadWreckRanger_1_3 = 2, RoadWreckRanger_1_a = 2,
+    RoadWreckRanger_1_b = 2, RoadWreckRanger_2_3 = 2, RoadWreckRanger_2_a = 2,
+    RoadWreckRanger_2_2_snow = 2, RoadWreckRanger_2_2_dust = 2, RoadWreckRanger_2_2_burnt = 2,
+    RoadWreckVan_2 = 2, RoadWreckVan_3 = 2, RoadWreckVan_a = 2, RoadWreckVan_b = 2,
+    RoadWreckTruck_1 = 2, RoadWreckTruck_2 = 2, RoadWreckTruck_3 = 2, RoadWreckTruck_1_a = 2, RoadWreckTruck_2_a = 2,
+    RoadWreckTruck_3_a = 2, RoadWreckTruck_1_b = 2, RoadWreckTruck_2_b = 2, RoadWreckTruck_3_b = 2,
+    RoadWreckTruck_1_snow = 2, RoadWreckTruck_1_dust = 2, RoadWreckTruck_1_burnt = 2,
+    RoadWreck_1_a = 2, RoadWreck_2_a = 2, RoadWreck_3_a = 2, RoadWreck_4 = 2,
+    InlandCarWreck1 = 2, InlandCarWreck2 = 2, InlandCarWreck3 = 2, InlandCarWreck4 = 2, InlandCarWreck5 = 2,
+    InlandCarWreck6 = 2, InlandCarWreck7 = 2, InlandCarWreck8 = 2, InlandCarWreck9 = 2, InlandCarWreck10 = 2,
+    InlandCarWreck11 = 2, InlandCarWreck12 = 2, InlandCarWreck13 = 2, InlandCarWreck14 = 2, InlandCarWreck15 = 2,
+    InlandCarWreck16 = 2, InlandCarWreck17 = 2, InlandCarWreck18 = 2, InlandCarWreck19 = 2, InlandCarWreck20 = 2,
+    InlandCarWreck21 = 2, InlandCarWreck22 = 2, InlandCarWreck23 = 2, InlandCarWreck24 = 2,
+    FeelLargeBed01 = 2, FeelHospitalBed01 = 1,
+    -- foot end to the camera (the pillow at the back)
+    bunkBedMade = 2, bunkBedMessy = 2, bunkBedMattress = 2, bunkBedFrame = 2,
+    satelliteUnitLarge = 2, satelliteUnitSmallFloor = 2,
+    FeelSpeaker_siren_1 = 2,
+    capChimney = 0, capChimneyLargeSmoke = 0,
+    -- log ends to the camera
+    modularFireWoodStackA = 2,
+}
+
+-- Not measured yet: guessed from a measured model of the same family. Check with /showcase rotations <scene id>.
+local GUESS = {
+    FeelWireRelay_metalPipeCorner = 1, FeelWireRelay_metalPipeJoint = 1, FeelWireRelay_metalPipeFlange = 1,
     capChimneyLarge = 0, satelliteUnitSmallWall = 2,
 }
 
