@@ -14,7 +14,11 @@ ensure d8-tour
 ```
 
 and the resources the stops show (the d8 addons, d8-weather, d8-rails, d8-admin). A stop whose scene or resource is not
-on the server is left out. Use it on a server that is only a showroom: d8-tour holds **every** joining player.
+on the server is left out.
+
+**It is off until you turn it on**, because it holds **every** joining player: use it only on a server that is a
+showroom, with `Config.Enabled = true` in `d8-tour/config.lua`. A server that ensures every Day8 addon at once keeps
+playing as normal.
 
 ## How it works
 

@@ -362,7 +362,7 @@ RegisterNetEvent('d8-tour:play', function(i)
 end)
 
 AddEventHandler('playerSpawned', function(player, how)
-    if not cfg('Enabled', true) then return end
+    if not cfg('Enabled', false) == true then return end
     -- the first spawn of a visit only: a teleport to a stop raises playerSpawned too
     if how ~= 'JoinMultiplayer' and how ~= 'EnterMultiplayer' then return end
     local src = type(player) == 'table' and player.source or player
@@ -426,8 +426,8 @@ end, { help = 'Admins: /tour leave steps out of the guided tour, /tour join goes
 -- Start: hold everyone who joins from now on, and give the tour to whoever is here already
 -- ---------------------------------------------------------------------------------------------------------------
 CreateThread(function()
-    if not cfg('Enabled', true) then
-        log('off (Config.Enabled is false)')
+    if not cfg('Enabled', false) == true then
+        log('installed but off: it holds every joining player, so a showroom server turns it on with Config.Enabled = true in config.lua')
         return
     end
     local hold = native('SetJoinHold')

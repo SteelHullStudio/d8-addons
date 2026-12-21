@@ -12,7 +12,9 @@
 
 Config = Config or {}
 
-Config.Enabled = true                                 -- hold every joining player and give them the tour
+-- Off until a server turns it on: when it runs, it holds EVERY joining player (nobody plays freely). Only for a server
+-- that is a showroom; set Config.Enabled = true in this resource's config.lua there.
+Config.Enabled = false
 
 -- Where a visitor waits until their first stop: high above Diersville, so the town below loads while they read.
 Config.WaitingSpot = { x = 1050, y = 240, z = 692 }

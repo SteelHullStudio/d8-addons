@@ -68,6 +68,8 @@ local function newWorld(opts)
     local S = setmetatable({}, { __index = _G })
     S.Config = {}
     run(dir .. '/config.default.lua', S)
+    -- the tests run a showroom: the tour is on (off by default, as a server's config.lua turns it on)
+    S.Config.Enabled = true
     for k, v in pairs(opts.config or {}) do S.Config[k] = v end
 
     local function spawn(fn, delay)
@@ -433,6 +435,17 @@ do
     G.net['d8-tour:ready'](3, { ox = 0, oy = 0, oz = 0 })
     G.step(10000)
     check(#G.page('stop') == 1, 'client: nothing runs after the end')
+end
+
+-- off by default: a server that loads every Day8 addon does not hold its players
+do
+    local env = setmetatable({ Config = {} }, { __index = _G })
+    run(dir .. '/config.default.lua', env)
+    check(env.Config.Enabled == false, 'default: the tour is off until a server turns it on')
+    local W = newWorld({ config = { Enabled = false } })
+    W.step(1000)
+    W.join(9)
+    check(W.joinHold == nil and W.held[9] == nil and #W.events('d8-tour:welcome', 9) == 0, 'off: nobody is held or welcomed')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))
