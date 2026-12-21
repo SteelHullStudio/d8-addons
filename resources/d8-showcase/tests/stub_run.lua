@@ -137,7 +137,7 @@ local function newWorld(opts)
             SpawnWreck = function(_, def) R.wrecks[def.id] = def; return def.id end,
             RemoveWreck = function(_, id) R.wrecks[id] = nil; return true end,
         }
-    end })
+    end, __call = function(_, name, fn) W.serverExports = W.serverExports or {}; W.serverExports[name] = fn end })
     S._G = S
     W.S = S
 
@@ -503,6 +503,33 @@ do
     W.step(900 * 1000)
     check(W.has(W.clientLog, 'scene d8-tv done') and W.has(W.clientLog, 'scene d8-tv-fit done'),
         'several scenes: manual scene runs alongside an Order scene (/showcase d8-tv d8-tv-fit)')
+end
+
+-- 10. the keyed building blocks d8-tour uses: a studio per key beside the usual one, props under a key, nothing left
+do
+    local W = newWorld({ config = config })
+    local X = W.serverExports or {}
+    check(type(X.BuildStudio) == 'function' and type(X.PlaceProps) == 'function' and type(X.EndKey) == 'function'
+        and type(X.GetScene) == 'function' and type(X.LayRailway) == 'function', 'tour: the keyed exports are registered')
+    local a = X.BuildStudio('tour-studio-0', 0, 0)
+    local b = X.BuildStudio('tour-studio-1', 80, 0)
+    check(a and b and b.x == a.x + 80 and b.z == a.z and b.y == a.y, 'tour: a second studio floats 80 blocks beside the first')
+    check((X.BuildStudio('tour-studio-0', 0, 0) or {}).x == a.x, 'tour: building a key twice gives the same studio')
+    local before = 0 for _ in pairs(W.blocks) do before = before + 1 end
+    local res = X.PlaceProps('tour-studio-1', { { name = 'cntWoodWritableCrate', x = b.x, y = b.y, z = b.z + 3 } },
+        { { item = 'vehicleTruck4x4Placeable', x = b.x, y = b.y, z = b.z } })
+    check(res and res.placed == 2, 'tour: a block and a vehicle are placed under a key')
+    X.ClearProps('tour-studio-1')
+    local after = 0 for _ in pairs(W.blocks) do after = after + 1 end
+    check(after == before and next(W.vehicles) == nil, 'tour: ClearProps puts the world back and keeps the studio')
+    X.EndKey('tour-studio-0'); X.EndKey('tour-studio-1')
+    check(next(W.blocks) == nil, 'tour: EndKey takes both studios down, nothing is left in the world')
+    check(X.EndKey('tour-studio-0') == false, 'tour: ending a key twice does nothing')
+    local rw = X.LayRailway('tour-scene-d8-rails', { x = 100, z = 100, heading = 90, pieces = 8, consist = { 'shunter' } })
+    check(rw and (rw.pieces or 0) >= 1 and #W.rail.trains == 1, 'tour: a railway with a train under a key')
+    X.EndKey('tour-scene-d8-rails')
+    check(next(W.rail.pieces) == nil and #W.rail.trains == 0 and next(W.blocks) == nil, 'tour: EndKey takes the railway and its bed up again')
+    check(type(X.GetScene('d8-tv')) == 'table' and X.GetScene('nope') == nil, 'tour: GetScene gives the definition or nil')
 end
 
 print(('%d passed, 0 failed'):format(passes))

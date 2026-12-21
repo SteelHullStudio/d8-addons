@@ -279,10 +279,12 @@ end
 
 -- The studio: a raised concrete floor with three backdrop walls, built once per run (a loop of SetBlock) and taken
 -- down again when the run ends. Zombies cannot reach it and the walls give every product the same background.
-local function studioOrigin()
+local function studioOrigin(dx, dz)
     local st = cfg('Studio', {})
     local place = cfg('Places', {})[st.place or 'stage'] or {}
-    local x, z = math.floor(tonumber(st.x or place.x) or 0), math.floor(tonumber(st.z or place.z) or 0)
+    -- dx, dz: a studio beside the usual one (d8-tour gives every visitor a studio of their own)
+    local x = math.floor((tonumber(st.x or place.x) or 0) + (tonumber(dx) or 0))
+    local z = math.floor((tonumber(st.z or place.z) or 0) + (tonumber(dz) or 0))
     local g = groundAt(x, z)
     if not g then return nil, 'the ground under the studio is not loaded yet' end
     return { x = x, y = g + (tonumber(st.lift) or 40), z = z }
@@ -303,12 +305,10 @@ function ops.near(source, s, d)
     return true
 end
 
-function ops.studio(source, s, d)
-    if s.studio then return true, nil, s.studio end
+-- Builds the studio at o for session s; zoneName is its no-gravity zone ('studio' for a run, one per key for d8-tour).
+local function buildStudio(s, o, zoneName)
     local setBlock, getBlock = native('SetBlock'), native('GetBlock')
     if not setBlock then return false, 'this Day8Core has no SetBlock' end
-    local o, why = studioOrigin()
-    if not o then return false, why end
     local st = cfg('Studio', {})
     local W, D, H = tonumber(st.width) or 17, tonumber(st.depth) or 13, tonumber(st.height) or 8
     local floor, wall = st.floor or 'concreteShapes:cube', st.wall or 'concreteShapes:cube'
@@ -338,7 +338,8 @@ function ops.studio(source, s, d)
     end
     -- a floating studio needs no support: no block gravity in its box (and a little around it)
     local zone = native('SetBlockGravityZone')
-    if zone then pcall(zone, 'studio', { min = { x = x0 - 2, y = o.y - 3, z = z0 - 2 }, max = { x = x1 + 2, y = o.y + H + 3, z = z1 + 2 } }) end
+    if zone then pcall(zone, zoneName, { min = { x = x0 - 2, y = o.y - 3, z = z0 - 2 }, max = { x = x1 + 2, y = o.y + H + 3, z = z1 + 2 } }) end
+    s.zone = zoneName
     s.studioBlocks = {}
     local wanted, firstWhy = 0, nil
     local function put(x, y, z, name)
@@ -371,6 +372,13 @@ function ops.studio(source, s, d)
     end
     s.studio = o
     return true, nil, o
+end
+
+function ops.studio(source, s, d)
+    if s.studio then return true, nil, s.studio end
+    local o, why = studioOrigin()
+    if not o then return false, why end
+    return buildStudio(s, o, 'studio')
 end
 
 function ops.ground(source, s, d)
@@ -552,6 +560,84 @@ function ops.clear(source, s, d)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- For d8-tour: the same building blocks for visitors who watch a guided tour instead of an admin who takes pictures.
+-- Everything is keyed by a name the caller picks (a studio of one visitor, a scene several visitors share), never by
+-- a player, and nothing here touches a player, the clock or the weather: the caller decides what happens where.
+-- ---------------------------------------------------------------------------------------------------------------
+local keyed = {}
+
+local function keyedSession(key)
+    key = tostring(key)
+    local s = keyed[key]
+    if not s then
+        s = { blocks = {}, vehicles = {}, key = key }
+        keyed[key] = s
+    end
+    return s
+end
+
+local function endKeyed(key)
+    key = tostring(key)
+    local s = keyed[key]
+    if not s then return false end
+    keyed[key] = nil
+    clearScene(s)
+    if s.studioBlocks then
+        for i = #s.studioBlocks, 1, -1 do
+            local b = s.studioBlocks[i]
+            putBack(b.x, b.y, b.z, b.old or 'air')
+        end
+        s.studioBlocks = nil
+    end
+    takeUpRailway(s)
+    if s.zone then
+        local unzone = native('ClearBlockGravityZone')
+        if unzone then pcall(unzone, s.zone) end
+    end
+    return true
+end
+
+-- The scene definitions and places, as plain data.
+exports('GetScene', function(id) return cfg('Scenes', {})[tostring(id)] end)
+exports('GetPlaces', function() return cfg('Places', {}) end)
+exports('GetStudio', function() return cfg('Studio', {}) end)
+-- The y a player's feet stand on at (x, z), or nil while that ground is not loaded.
+exports('GroundAt', function(x, z) return groundAt(tonumber(x) or 0, tonumber(z) or 0) end)
+-- Where a studio dx, dz from the usual one would float (nil while the ground under it is not loaded).
+exports('StudioOrigin', function(dx, dz) return studioOrigin(dx, dz) end)
+-- Builds the studio for key (once): returns its origin { x, y, z, spot }, or nil and why.
+exports('BuildStudio', function(key, dx, dz)
+    local s = keyedSession(key)
+    if s.studio then return s.studio end
+    local o, why = studioOrigin(dx, dz)
+    if not o then return nil, why end
+    local ok, err = buildStudio(s, o, 'studio:' .. s.key)
+    if not ok then return nil, err end
+    return s.studio
+end)
+-- Blocks { name, x, y, z, rotation, paint } and vehicles { item, x, y, z, heading } in world positions, kept under key
+-- until ClearProps or EndKey puts the world back. Returns { placed, failed }.
+exports('PlaceProps', function(key, blocks, vehicles)
+    local _, why, res = ops.place(nil, keyedSession(key), { blocks = type(blocks) == 'table' and blocks or {},
+        vehicles = type(vehicles) == 'table' and vehicles or {} })
+    return res, why
+end)
+-- The showcase railway (see ops.railway) under key: returns { y, pieces, train } or nil and why.
+exports('LayRailway', function(key, d)
+    local ok, why, res = ops.railway(nil, keyedSession(key), type(d) == 'table' and d or {})
+    if not ok then return nil, why end
+    return res
+end)
+-- Takes the blocks and vehicles of key away (its studio and railway stay).
+exports('ClearProps', function(key)
+    local s = keyed[tostring(key)]
+    if s then clearScene(s) end
+    return true
+end)
+-- Everything of key goes: blocks, vehicles, studio, railway and the studio's no-gravity zone.
+exports('EndKey', function(key) return endKeyed(key) end)
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Starting, stopping, requests from the runner
 -- ---------------------------------------------------------------------------------------------------------------
 local nextRunId = 0
@@ -719,4 +805,5 @@ end)
 AddEventHandler('onResourceStop', function(name)
     if name ~= RES then return end
     for src in pairs(sessions) do finish(src, 'the resource stopped') end
+    for key in pairs(keyed) do endKeyed(key) end
 end)
