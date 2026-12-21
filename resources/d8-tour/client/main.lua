@@ -1,0 +1,420 @@
+-- d8-tour client: the visitor's side of the tour. The server holds the visitor, builds each stop and says where it
+-- stands; this game flies the camera, opens the demo screens of the stop's d8-showcase scene, tells its story on the
+-- tour page and goes on to the next stop. Everything here is undone when the tour ends or the resource stops.
+
+local RES = GetCurrentResourceName()
+local SHOW = 'd8-showcase'
+
+local tour = nil   -- { stops, i, token, paused, auto, opts, waiting, sc, def, exiting, inPause }
+
+local function log(msg) print('[d8-tour] ' .. msg) end
+
+local function native(name)
+    local f = rawget(_G, name)
+    return type(f) == 'function' and f or nil
+end
+
+local function call(name, ...)
+    local f = native(name)
+    if not f then return nil end
+    local ok, a, b = pcall(f, ...)
+    if not ok then return nil, a end
+    return a, b
+end
+
+local function nowS() return GetGameTimer() / 1000 end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- The scene helpers of d8-showcase's runner, the same here, so a scene looks the same in the tour
+-- ---------------------------------------------------------------------------------------------------------------
+local function abs(sc, o)
+    if type(o) ~= 'table' then return nil end
+    local ox, oy, oz = sc.ox or 0, sc.oy or 0, sc.oz or 0
+    return { x = ox + (tonumber(o[1] or o.x) or 0), y = oy + (tonumber(o[2] or o.y) or 0), z = oz + (tonumber(o[3] or o.z) or 0) }
+end
+
+-- Demo payloads: { at = { dx, dy, dz } } becomes a world position; a field xAgo = seconds becomes x = now - seconds.
+local function resolve(sc, v, depth)
+    if type(v) ~= 'table' or (depth or 0) > 10 then return v end
+    local n = 0
+    for _ in pairs(v) do n = n + 1 end
+    if n == 1 and type(v.at) == 'table' then
+        local p = abs(sc, v.at)
+        return { x = math.floor(p.x), y = math.floor(p.y), z = math.floor(p.z) }
+    end
+    local out = {}
+    for k, val in pairs(v) do
+        if type(k) == 'string' and k:sub(-3) == 'Ago' and type(val) == 'number' and os and os.time then
+            out[k:sub(1, -4)] = os.time() - val
+        else
+            out[k] = resolve(sc, val, (depth or 0) + 1)
+        end
+    end
+    return out
+end
+
+local function cameraOpts(sc, cam)
+    if type(cam) ~= 'table' then return nil end
+    if type(cam.orbit) == 'table' then
+        local o = cam.orbit
+        local t = abs(sc, o.target or { 0, 1, 0 })
+        local radius, height = tonumber(o.radius) or 6, tonumber(o.height) or 2
+        local function at(deg)
+            local rad = math.rad(deg)
+            return { x = t.x + math.sin(rad) * radius, y = (sc.oy or 0) + height, z = t.z + math.cos(rad) * radius }
+        end
+        local a0, a1 = tonumber(o.from) or 200, tonumber(o.to) or 160
+        return {
+            from = { pos = at(a0), lookAt = t },
+            pos = at(a1), lookAt = t, fov = o.fov, duration = tonumber(o.duration) or 5, focus = cam.focus or o.focus,
+            showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze,
+        }
+    end
+    local opts = { pos = abs(sc, cam.pos), fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus,
+        showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze }
+    if cam.lookAt then opts.lookAt = abs(sc, cam.lookAt) else opts.rot = cam.rot end
+    if type(cam.from) == 'table' then
+        opts.from = { pos = abs(sc, cam.from.pos), fov = cam.from.fov }
+        if cam.from.lookAt then opts.from.lookAt = abs(sc, cam.from.lookAt) else opts.from.rot = cam.from.rot end
+    end
+    return opts
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Waiting: every wait belongs to one stop (its token); a newer stop or the end of the tour stops it
+-- ---------------------------------------------------------------------------------------------------------------
+local function alive(tk) return tour ~= nil and tk ~= nil and tour.token == tk end
+
+local function sleep(tk, seconds)
+    local untilT = nowS() + (tonumber(seconds) or 0)
+    while nowS() < untilT do
+        if tk and not alive(tk) then return false end
+        Wait(50)
+    end
+    return tk == nil or alive(tk)
+end
+
+-- Like sleep, but the time stands still while the visitor pauses the tour.
+local function linger(tk, seconds)
+    local left, last = tonumber(seconds) or 0, nowS()
+    while left > 0 do
+        if not alive(tk) then return false end
+        Wait(50)
+        local n = nowS()
+        if not tour.paused then left = left - (n - last) end
+        last = n
+    end
+    return alive(tk)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Actions of a scene (setup, before a view, cleanup): events, exports and commands of other resources with demo data
+-- ---------------------------------------------------------------------------------------------------------------
+local function doAction(tk, sc, a)
+    if type(a) ~= 'table' then return true end
+    if a.wait then return sleep(tk, math.min(tonumber(a.wait) or 0, tk and 15 or 2)) end
+    if a.manualClose then return true end   -- the tour takes the cursor back after the stop
+    local ok, err = pcall(function()
+        if a.event then
+            TriggerEvent(a.event, unpack(resolve(sc, a.args or {})))
+        elseif a.export then
+            local proxy = exports[a.export]
+            proxy[a.fn](proxy, unpack(resolve(sc, a.args or {})))
+        elseif a.command then
+            ExecuteCommand(a.command)
+        elseif a.give then
+            local count = tonumber(a.count) or 1
+            local fine, done = pcall(AddLocalItem, a.give, count)
+            if fine and done ~= false then sc.given[#sc.given + 1] = { a.give, count } end
+        end
+    end)
+    if not ok then log(('[%s] %s'):format(tostring(sc.id), tostring(err))) end
+    return true   -- a failed action does not stop the stop: the view shows what is there
+end
+
+local function doActions(tk, sc, list)
+    for _, a in ipairs(list or {}) do
+        if not doAction(tk, sc, a) then return false end
+    end
+    return true
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- The page
+-- ---------------------------------------------------------------------------------------------------------------
+local function page(action, data)
+    data = data or {}
+    data.action = action
+    SendNUIMessage(data)
+end
+
+local function focus()
+    if tour and not tour.exiting then SetNuiFocus(true, true) end
+end
+
+-- A scene as its d8-showcase definition, read in this game (d8-showcase gives it as JSON text: a whole scene is nested
+-- deeper than plain data may cross between resources).
+local scenes = {}
+local function sceneDef(id)
+    if scenes[id] ~= nil then return scenes[id] or nil end
+    local ok, text = pcall(function() return exports[SHOW]:GetSceneJson(id) end)
+    local def = nil
+    if ok and type(text) == 'string' and json and json.decode then def = json.decode(text) end
+    scenes[id] = type(def) == 'table' and def or false
+    return scenes[id] or nil
+end
+
+-- A stop without a camera of its own: a slow push-in at the visitor's eye, along the way the scene turns them.
+local function eyeCamera(sc, def)
+    if not (sc.ox and sc.oy and sc.oz) then return nil end
+    local p = def.player or {}
+    local at = p.at or {}
+    local yaw = tonumber(p.heading) or 0
+    local h = math.rad(yaw)
+    local fx, fz = math.sin(h), math.cos(h)
+    local eye = { x = sc.ox + (tonumber(at[1]) or 0), y = sc.oy + (tonumber(at[2]) or 0) + (tour.opts.eyeHeight or 1.62),
+        z = sc.oz + (tonumber(at[3]) or 0) }
+    return {
+        from = { pos = { x = eye.x - fx * 0.9, y = eye.y + 0.3, z = eye.z - fz * 0.9 }, rot = { pitch = -7, yaw = yaw - 5, roll = 0 } },
+        pos = eye, rot = { pitch = -3, yaw = yaw, roll = 0 }, fov = 62,
+        duration = (tour.opts.flightSeconds or 4) + 2, ease = 'smooth',
+    }
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Stops
+-- ---------------------------------------------------------------------------------------------------------------
+local play, outro
+
+-- The stop that ends: its scene's cleanup, the items it gave back, the cursor back on the tour page.
+local function finishCurrent()
+    if not tour or not tour.sc then return end
+    local sc, def = tour.sc, tour.def
+    tour.sc, tour.def = nil, nil
+    CreateThread(function()
+        doActions(nil, sc, def and def.cleanup)
+        for _, g in ipairs(sc.given or {}) do call('TakeLocalItem', g[1], g[2]) end
+        focus()
+    end)
+end
+
+local function runStop(tk, i, info)
+    local stop = tour.stops[i]
+    local def = sceneDef(stop.scene)
+    if not def then
+        log('no scene ' .. tostring(stop.scene) .. ' in d8-showcase here: stop skipped')
+        page('skipped', { i = i })
+        if tour.auto then if i < #tour.stops then play(i + 1) else outro() end end
+        return
+    end
+    local sc = { id = stop.scene, ox = tonumber(info.ox), oy = tonumber(info.oy), oz = tonumber(info.oz), given = {} }
+    tour.sc, tour.def = sc, def
+    page('stop', { i = i, total = #tour.stops, title = stop.title, text = stop.text, tag = stop.tag })
+    -- the first view: the scene's own camera, or the visitor's eye
+    local cam = cameraOpts(sc, def.camera) or eyeCamera(sc, def)
+    if cam then
+        cam.duration = tonumber(cam.duration) or tour.opts.flightSeconds
+        local set, why = SetCinematicCamera(cam)
+        if not set then log(('[%s] camera: %s'):format(stop.scene, tostring(why))) end
+    end
+    page('reveal')
+    if not sleep(tk, (cam and cam.duration or 0) + 0.3) then return end
+    if not doActions(tk, sc, def.setup) then return end
+    focus()
+    -- the views: every shot of the scene, except the 'full' ones (the same view with the HUD, for pictures)
+    local views, shots = 0, def.shots or {}
+    local count = 0
+    for _, shot in ipairs(shots) do if (shot.mode or 'clean') ~= 'full' then count = count + 1 end end
+    for _, shot in ipairs(shots) do
+        if type(shot.camera) == 'table' then
+            local c = cameraOpts(sc, shot.camera)
+            if c then
+                c.duration = tonumber(c.duration) or tour.opts.flightSeconds
+                SetCinematicCamera(c)
+                if not sleep(tk, c.duration + 0.2) then return end
+            end
+        end
+        if (shot.mode or 'clean') ~= 'full' then
+            if not doActions(tk, sc, shot.before) then return end
+            focus()
+            views = views + 1
+            page('view', { n = views, total = count, seconds = tour.opts.shotSeconds })
+            if not linger(tk, tour.opts.shotSeconds) then return end
+        end
+    end
+    if views == 0 then
+        page('view', { n = 1, total = 1, seconds = tour.opts.shotSeconds })
+        if not linger(tk, tour.opts.shotSeconds) then return end
+    end
+    if not alive(tk) then return end
+    if tour.auto then
+        if i < #tour.stops then play(i + 1) else outro() end
+    else
+        page('stopDone', { i = i })
+    end
+end
+
+-- Stop i: the screen goes black, the server builds the stop and puts the visitor there, then runStop.
+play = function(i)
+    if not tour then return end
+    i = tonumber(i)
+    if not i or i < 1 or i > #tour.stops then return end
+    tour.token = tour.token + 1
+    local tk = tour.token
+    finishCurrent()
+    tour.i = i
+    local stop = tour.stops[i]
+    page('leave', { i = i, total = #tour.stops, title = stop.title, tag = stop.tag })
+    CreateThread(function()
+        if not sleep(tk, 0.7) then return end   -- the fade to black
+        tour.waiting = { tk = tk, i = i }
+        TriggerServerEvent('d8-tour:play', i)
+        local untilT = nowS() + 60
+        while tour and tour.waiting and tour.waiting.tk == tk and nowS() < untilT do Wait(100) end
+        if tour and tour.waiting and tour.waiting.tk == tk then
+            tour.waiting = nil
+            log('stop ' .. i .. ': no answer from the server, skipped')
+            page('skipped', { i = i })
+            if tour.auto then if i < #tour.stops then play(i + 1) else outro() end end
+        end
+    end)
+end
+
+-- The last screen: the camera rises over the last stop, the page tells how to make your own server.
+outro = function()
+    if not tour then return end
+    tour.token = tour.token + 1
+    local sc = tour.sc
+    finishCurrent()
+    tour.i = #tour.stops + 1
+    if sc and sc.ox and sc.oy and sc.oz then
+        local state = call('GetCinematicCameraState')
+        local pose = type(state) == 'table' and state.pose or nil
+        local target = { x = sc.ox, y = sc.oy + 2, z = sc.oz }
+        SetCinematicCamera({
+            from = pose and { pos = { x = pose.x, y = pose.y, z = pose.z }, lookAt = target } or nil,
+            pos = { x = sc.ox - 18, y = sc.oy + 26, z = sc.oz - 18 }, lookAt = target, fov = 55, duration = 10, ease = 'smooth',
+        })
+    end
+    page('outro')
+    focus()
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- From the server
+-- ---------------------------------------------------------------------------------------------------------------
+RegisterNetEvent('d8-tour:welcome', function(data)
+    data = type(data) == 'table' and data or {}
+    local opts = data.options or {}
+    local token = tour and (tour.token + 1) or 1
+    tour = { stops = data.stops or {}, i = 0, token = token, paused = false, auto = opts.autoAdvance ~= false,
+        opts = { shotSeconds = tonumber(opts.shotSeconds) or 6, flightSeconds = tonumber(opts.flightSeconds) or 4,
+            eyeHeight = tonumber(opts.eyeHeight) or 1.62 } }
+    call('SetHudHidden', true)
+    if opts.hideChat then call('SetHudComponentVisible', 'chat', false) end
+    if type(opts.look) == 'table' then call('SetPostProcess', opts.look) end
+    -- while the welcome is up: a slow pan over the town below the waiting spot
+    local ped = call('PlayerPedId')
+    local here = ped and call('GetEntityCoords', ped)
+    if type(here) == 'table' or type(here) == 'userdata' then
+        local x, y, z = tonumber(here.x), tonumber(here.y), tonumber(here.z)
+        if x and y and z then
+            SetCinematicCamera({ from = { pos = { x = x, y = y, z = z }, rot = { pitch = -32, yaw = 200, roll = 0 } },
+                pos = { x = x, y = y - 4, z = z }, rot = { pitch = -26, yaw = 250, roll = 0 }, fov = 60, duration = 60, ease = 'linear' })
+        end
+    end
+    page('welcome', { stops = tour.stops, intro = data.intro or {}, outro = data.outro or {}, auto = tour.auto })
+    SetNuiFocus(true, true)
+end)
+
+RegisterNetEvent('d8-tour:ready', function(i, info)
+    if not tour or not tour.waiting or tour.waiting.i ~= tonumber(i) then return end
+    local tk = tour.waiting.tk
+    tour.waiting = nil
+    CreateThread(function() runStop(tk, tonumber(i), type(info) == 'table' and info or {}) end)
+end)
+
+RegisterNetEvent('d8-tour:failed', function(i, why)
+    i = tonumber(i)
+    if not tour or not tour.waiting or tour.waiting.i ~= i then return end
+    tour.waiting = nil
+    log(('stop %s skipped: %s'):format(tostring(i), tostring(why)))
+    page('skipped', { i = i, why = why })
+    if tour.auto then
+        if i < #tour.stops then play(i + 1) else outro() end
+    else
+        page('menu')
+    end
+end)
+
+local function endTour()
+    if not tour then return end
+    local sc, def = tour.sc, tour.def
+    tour = nil
+    if sc then
+        doActions(nil, sc, def and def.cleanup)
+        for _, g in ipairs(sc.given or {}) do call('TakeLocalItem', g[1], g[2]) end
+    end
+    call('ClearCinematicCamera')
+    call('ClearPostProcess')
+    call('SetHudHidden', false)
+    call('SetHudComponentVisible', 'chat', true)
+    page('end')
+    SetNuiFocus(false, false)
+end
+
+RegisterNetEvent('d8-tour:end', function() endTour() end)
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- From the page
+-- ---------------------------------------------------------------------------------------------------------------
+local function cb(name, fn)
+    RegisterNUICallback(name, function(data, reply)
+        reply({ ok = true })
+        if tour then fn(type(data) == 'table' and data or {}) end
+    end)
+end
+
+cb('start', function() play(1) end)
+cb('pick', function(d) local i = tonumber(d.i) if i then play(math.floor(i)) end end)
+cb('next', function() if tour.i >= #tour.stops then outro() else play(tour.i + 1) end end)
+cb('prev', function() play(math.max(1, math.min(tour.i - 1, #tour.stops))) end)
+cb('pause', function(d) tour.paused = d.on == true end)
+cb('auto', function(d) tour.auto = d.on ~= false end)
+cb('outro', function() outro() end)
+-- Leaving the server: the cursor goes back to the game, so Esc opens the game menu (Quit is there). The tour page takes
+-- the cursor again when that menu closes, or after 10 seconds.
+cb('exit', function()
+    tour.exiting = true
+    SetNuiFocus(false, false)
+    page('exitHint')
+    local mine = tour
+    CreateThread(function()
+        local t0 = nowS()
+        while tour == mine and tour.exiting and (tour.inPause or nowS() - t0 < 10) do Wait(200) end
+        if tour == mine and tour.exiting then
+            tour.exiting = false
+            page('exitHintDone')
+            focus()
+        end
+    end)
+end)
+
+AddEventHandler('pauseMenuOpened', function() if tour then tour.inPause = true end end)
+AddEventHandler('pauseMenuClosed', function()
+    if not tour then return end
+    tour.inPause = false
+    if tour.exiting then
+        tour.exiting = false
+        page('exitHintDone')
+        focus()
+    end
+end)
+
+AddEventHandler('onClientResourceStop', function(name)
+    if name == RES and tour then endTour() end
+end)
+
+-- for the tests
+D8TourClient = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, eyeCamera = function(sc, def) return eyeCamera(sc, def) end,
+    state = function() return tour end }

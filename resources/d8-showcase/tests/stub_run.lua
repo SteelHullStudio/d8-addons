@@ -49,7 +49,7 @@ local function newWorld(opts)
     C.exports = setmetatable({}, { __index = function(_, res)
         local proxy = {}
         return setmetatable(proxy, { __index = function(_, fn) return function(self, ...) W.exportsCalled[#W.exportsCalled + 1] = res .. ':' .. fn end end })
-    end })
+    end, __call = function(_, name, fn) W.clientExports = W.clientExports or {}; W.clientExports[name] = fn end })
     C.SetCinematicCamera = function(o) W.camera = o; W.cameraCalls = W.cameraCalls + 1; return true end
     C.ClearCinematicCamera = function() if W.camera then W.camera = nil; W.clears = W.clears + 1; return true end return false end
     local pendingShot = nil
@@ -530,6 +530,16 @@ do
     X.EndKey('tour-scene-d8-rails')
     check(next(W.rail.pieces) == nil and #W.rail.trains == 0 and next(W.blocks) == nil, 'tour: EndKey takes the railway and its bed up again')
     check(type(X.GetScene('d8-tv')) == 'table' and X.GetScene('nope') == nil, 'tour: GetScene gives the definition or nil')
+end
+
+-- 11. d8-tour reads a scene in its own client as JSON text (a scene is nested deeper than plain export data)
+do
+    local W = newWorld({ config = config })
+    local X = W.clientExports or {}
+    W.C.json = { encode = function(t) return type(t) == 'table' and ('{"title":"' .. tostring(t.title) .. '"}') or 'null' end }
+    check(type(X.GetSceneJson) == 'function', 'tour: the client export GetSceneJson is registered')
+    check(type(X.GetSceneJson('d8-tv')) == 'string' and X.GetSceneJson('nope') == nil,
+        'tour: GetSceneJson gives a scene as text, nil for an unknown one')
 end
 
 print(('%d passed, 0 failed'):format(passes))

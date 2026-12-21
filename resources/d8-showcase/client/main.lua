@@ -559,5 +559,14 @@ end, false)
 RegisterCommand('-showcase_stop', function() end, false)
 RegisterKeyMapping('+showcase_stop', 'Stop the screenshot showcase', 'keyboard', cfg('StopKey', 'END'))
 
+-- For d8-tour: a scene's definition as JSON text. A whole scene (shots, demo data with positions) is nested deeper than
+-- the plain data that may cross between resources, so it travels as text and the tour decodes it again.
+exports('GetSceneJson', function(id)
+    local def = cfg('Scenes', {})[tostring(id)]
+    if type(def) ~= 'table' or not (json and json.encode) then return nil end
+    local ok, text = pcall(json.encode, def)
+    return ok and text or nil
+end)
+
 -- for the tests: the pieces that are plain functions
 D8Showcase = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, shotOpts = shotOpts, shortName = shortName, isRunning = function() return run ~= nil end }

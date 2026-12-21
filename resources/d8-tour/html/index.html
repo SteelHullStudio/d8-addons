@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Day8 tour</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage" class="off">
+    <div class="bar top"></div>
+    <div class="bar bottom"></div>
+
+    <div id="fade">
+      <div id="fadeCard">
+        <div class="kicker" id="fadeKicker"></div>
+        <div class="fadeTitle" id="fadeTitle"></div>
+        <div class="fadeTag" id="fadeTag"></div>
+      </div>
+    </div>
+
+    <section id="card" aria-live="polite">
+      <div class="meta">
+        <span class="stopNo" id="stopNo"></span>
+        <span class="chip" id="stopTag"></span>
+        <span class="chip paused" id="pausedChip">Paused</span>
+      </div>
+      <h2 id="stopTitle"></h2>
+      <p id="stopText"></p>
+      <div class="progress"><div class="fill" id="progressFill"></div></div>
+      <div class="views" id="views"></div>
+    </section>
+
+    <nav id="controls" aria-label="Tour controls">
+      <button id="btnPrev" title="Previous stop (←)" aria-label="Previous stop">
+        <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>
+      </button>
+      <button id="btnPause" title="Pause (Space)" aria-label="Pause">
+        <svg class="icoPause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>
+        <svg class="icoPlay" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+      </button>
+      <button id="btnNext" title="Next stop (→)" aria-label="Next stop">
+        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <span class="sep"></span>
+      <button id="btnMenu" title="All stops (M)" aria-label="All stops">
+        <svg viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg>
+      </button>
+      <button id="btnExit" title="Leave the server" aria-label="Leave the server">
+        <svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>
+      </button>
+    </nav>
+
+    <section id="welcome" class="panel">
+      <div class="brand"><span class="mark">DAY<b>8</b></span></div>
+      <div class="kicker" id="wKicker"></div>
+      <h1 id="wTitle"></h1>
+      <p id="wText"></p>
+      <div class="actions">
+        <button class="primary" id="wStart">Start the tour</button>
+        <button id="wPick">Pick a stop</button>
+      </div>
+      <div class="keys" id="wKeys"></div>
+    </section>
+
+    <section id="picker" class="panel wide">
+      <header>
+        <div>
+          <div class="kicker">The tour</div>
+          <h2>All stops</h2>
+        </div>
+        <button class="close" id="pClose" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="grid" id="grid"></div>
+      <footer>
+        <button id="pOutro">Run your own server</button>
+        <button id="pExit">Leave the server</button>
+      </footer>
+    </section>
+
+    <section id="outro" class="panel wide">
+      <div class="kicker" id="oKicker"></div>
+      <h1 id="oTitle"></h1>
+      <p id="oText"></p>
+      <div class="lines" id="oLines"></div>
+      <div class="url" id="oUrl"></div>
+      <div class="actions">
+        <button class="primary" id="oAgain">Watch again</button>
+        <button id="oPick">Pick a stop</button>
+      </div>
+    </section>
+
+    <div id="toast"></div>
+    <div id="hint"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
