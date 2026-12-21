@@ -229,6 +229,21 @@ AddEventHandler('onClientResourceStop', function(name)
     end
 end)
 
+-- Another page took the cursor (a phone opened with the same key, then closed): without the cursor nobody can click
+-- this panel's ESC any more, so it closes itself instead of staying on screen.
+CreateThread(function()
+    local lost = 0
+    while true do
+        Wait(250)
+        if st.panelOpen and not IsNuiFocused() then
+            lost = lost + 1
+            if lost >= 2 then lost = 0; closePanel() end
+        else
+            lost = 0
+        end
+    end
+end)
+
 local function togglePanel()
     if st.panelOpen then closePanel() else openPanel() end
 end
@@ -345,9 +360,10 @@ RegisterCommand(cmd .. 'corner1', function() setCorner('a') end, false)
 RegisterCommand(cmd .. 'corner2', function() setCorner('b') end, false)
 
 RegisterCommand('+d8_build_panel', function() togglePanel() end, false)
-RegisterCommand('+d8_build_a', function() if not IsNuiFocused() then setCorner('a') end end, false)
-RegisterCommand('+d8_build_b', function() if not IsNuiFocused() then setCorner('b') end end, false)
-RegisterCommand('+d8_build_pick', function() if not IsNuiFocused() then pick() end end, false)
+-- Corner and pick keys only do something in build mode (P and the brackets are free for other resources otherwise).
+RegisterCommand('+d8_build_a', function() if st.buildMode and not IsNuiFocused() then setCorner('a') end end, false)
+RegisterCommand('+d8_build_b', function() if st.buildMode and not IsNuiFocused() then setCorner('b') end end, false)
+RegisterCommand('+d8_build_pick', function() if st.buildMode and not IsNuiFocused() then pick() end end, false)
 RegisterCommand('+d8_build_apply', function() if st.buildMode then apply() end end, false)
 RegisterCommand('+d8_build_undo', function() undo() end, false)
 

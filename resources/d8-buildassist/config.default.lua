@@ -4,9 +4,9 @@
 Config = {
     -- Chat command and keys. Players can change the keys in the game's key settings.
     Command = 'build',           -- /build opens the panel, /build off ends build mode
-    PanelKey = 'K',              -- open / close the panel (and turn build mode on)
-    CornerAKey = '[',            -- set selection corner A to the block you look at
-    CornerBKey = ']',            -- set selection corner B
+    PanelKey = 'O',              -- open / close the panel (and turn build mode on); K is the ORP phone
+    CornerAKey = 'LBRACKET',            -- set selection corner A to the block you look at
+    CornerBKey = 'RBRACKET',            -- set selection corner B
     PickKey = 'P',               -- pick the block you look at as the block to repeat / fill with
     ApplyKey = '',               -- optional key that applies the current action ('' = panel or /buildapply)
     UndoKey = '',                -- optional key for undo ('' = panel or /buildundo)
