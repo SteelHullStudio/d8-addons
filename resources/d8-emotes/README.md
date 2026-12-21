@@ -15,8 +15,10 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
   sees them, and removed when the emote ends.
 - **Emote menu**: Minimal Dark screen with category tabs, live search, starred favourites and 6 quick-slot keybinds.
 - **Per-player favourites**: stored on the server with `SetPlayerData` and synced when the player joins.
+- **Holding an item**: the item stays in the hand and the emote still plays in full (full-body emotes set the whole
+  body, so the game's pose for the held item does not show through).
 - **Cancel rules**: an emote stops when the player walks (full-body emotes), jumps, uses an item, dies or presses the
-  cancel key.
+  cancel key. A downed player cannot emote (they stay lying on the ground).
 
 ## The emotes
 

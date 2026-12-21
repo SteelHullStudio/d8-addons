@@ -1,5 +1,5 @@
 name 'd8-emotes'
-version '0.2.0'
+version '0.2.1'
 author 'Steel Hull Studio'
 description 'Emote menu, favourites with keybinds and /e commands; the emotes are Day8 animation clips everyone sees.'
 min_core_version '0.7.194'

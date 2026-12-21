@@ -229,6 +229,9 @@ local function playFor(source, name)
     if not emote then return false, 'unknown emote' end
     local player = GetPlayer(source)
     if not player or not player.entityId then return false, 'no player' end
+    -- a downed player lies on the ground (Day8Core's downed pose); an emote would stand them up
+    local downedFn = rawget(_G, 'IsPlayerDowned')
+    if type(downedFn) == 'function' and downedFn(source) then return false, 'not while you are down' end
 
     removeProp(source)
     local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, {

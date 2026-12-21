@@ -74,6 +74,8 @@ function CreateObject(model, pos, rot, opts) nextHandle = nextHandle + 1; object
 function AttachObjectToEntity(h, e, bone, off, rot) objects[h].attached = { e = e, bone = bone, off = off, rot = rot }; return true end
 function DeleteObject(h) objects[h] = nil; return true end
 function SetTimeout(ms, fn) timers[#timers + 1] = { ms = ms, fn = fn } end
+local downed = {}
+function IsPlayerDowned(src) return downed[src] == true end
 function exports() end
 local realPrint = print
 print = function(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring(select(i, ...)) end printed[#printed + 1] = table.concat(t, ' ') end
@@ -134,6 +136,13 @@ check(last('d8-emotes:state').args[1] == false and last('d8-emotes:state').args[
 local before = #calls
 call('d8-emotes:play', 9, 'wave')
 check(#calls == before, 'nothing plays for a player who is not in the game')
+
+-- a downed player cannot emote (the lying pose stays)
+downed[1] = true
+before = #calls
+call('d8-emotes:play', 1, 'wave')
+check(#calls == before and last('d8-emotes:state').args[2] == 'not while you are down', 'no emotes while downed')
+downed[1] = nil
 
 -- favourites
 call('d8-emotes:setSlot', 1, 2, 'dance1')
