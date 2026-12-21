@@ -1,4 +1,4 @@
-# Nexus page draft: Day8 Showcase (d8-showcase 0.4.0)
+# Nexus page draft: Day8 Showcase (d8-showcase 0.4.1)
 
 Not uploaded. Texts, pictures to take and the page settings for a Nexus page of its own, next to Day8 (8998) and
 Day8 Addons (14618). The description is BBCode, in the style of the Day8 Addons page.
@@ -6,7 +6,7 @@ Day8 Addons (14618). The description is BBCode, in the style of the Day8 Addons 
 ## Page settings
 
 - **Name:** Day8 Showcase
-- **Version:** 0.4.0 (file `d8-showcase_0.4.0.zip`: the `d8-showcase` folder, `README.md` inside; leave this
+- **Version:** 0.4.1 (file `d8-showcase_0.4.1.zip`: the `d8-showcase` folder, `README.md` inside; leave this
   `NEXUS.md` out of the zip)
 - **Category:** Utilities (check the list; Modders Resources fits the scene writing too)
 - **Tags:** Multiplayer, Server Side, Tools, Quality of Life (take the ones the tag search offers)
@@ -95,6 +95,14 @@ Captions for the gallery: one line each, what the picture shows and the command 
 
 Before upload, check every picture: it shows what its caption says, no half-loaded terrain, no quest tracker, and the
 weather pictures really show their weather (the game blends a new sky in over about 20 seconds).
+
+## Changelog 0.4.1
+
+- The railway of the d8-rails scenes (and of d8-tour's rail stop) stays out of d8-rails' save: a crash during a run
+  no longer brings it back after a restart (track pieces and the train are laid with persist = false; d8-rails 0.1.12).
+- When d8-rails restarts during a run, the showcase forgets the ids of its railway (they begin at 1 again, so an old id
+  could have taken up a player's track); the gravel bed still goes back and the next rail scene lays the track again.
+- Each run and each d8-tour key has a locomotive wreck of its own.
 
 ## Changelog 0.4.0
 

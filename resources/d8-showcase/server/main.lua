@@ -595,72 +595,111 @@ layRailBed = function(x, z, fx, fz, half)
     return top, bed
 end
 
-function ops.railway(source, s, d)
-    if s.railway then return true, nil, { y = s.railway.y } end
-    local state = native('GetResourceState')
-    if state and state('d8-rails') ~= 'started' then return false, 'd8-rails does not run on this server' end
-    local rails = exports['d8-rails']
-    local x, z, h = tonumber(d.x), tonumber(d.z), tonumber(d.heading) or 0
-    if not x or not z then return false, 'no railway position' end
-    local pieces = math.max(6, math.min(60, tonumber(d.pieces) or 24))
-    local half = pieces   -- 2 m a piece: half the length in metres
-    local fx, fz = math.sin(math.rad(h)), math.cos(math.rad(h))
-    local height = native('GetTerrainHeight')
-    -- A bed for the line: road, grass and plants lie on top of the terrain, so track laid at the terrain height ends
-    -- up under the asphalt. Three blocks wide: gravel at the highest ground along the line, air above it; every
-    -- block is put back when the railway is taken up.
-    local y
-    local bedTop, bed = layRailBed(x, z, fx, fz, half + 3)
-    if bedTop then
-        y = bedTop + 0.02
-    else
-        for i = -half, half, 4 do
-            local gy = height and tonumber(height(x + fx * i, z + fz * i))
-            if gy and (not y or gy > y) then y = gy end
-        end
-        y = (y or 62) + 0.05
-    end
-    local ids = {}
-    local first, why = rails:PlaceManagedTrack('Track_Straight_2m', vector3(x - fx * half, y, z - fz * half), h, { snap = true, checkGround = false })
-    if not first then return false, 'railway: ' .. tostring(why or 'the first piece could not be laid') end
-    ids[1] = first
-    local getPiece = native('GetTrackPiece')
-    for _ = 2, pieces do
-        local lp = getPiece and getPiece(ids[#ids])
-        if not lp or not lp.connectors or not lp.connectors[2] then break end
-        local nextId = rails:PlaceManagedTrack('Track_Straight_2m', lp.connectors[2].position, h, { attach = true, checkGround = false })
-        if not nextId then break end
-        ids[#ids + 1] = nextId
-    end
-    local o = { pieces = ids, y = y, bed = bed }
-    s.railway = o
-    local find = native('FindTrack')
-    local tp = find and find(vector3(x, y, z), 4.0)
-    if tp and type(d.consist) == 'table' and #d.consist > 0 then
-        local train, terr = rails:SpawnManagedTrain(d.consist, tp, { lights = d.lights ~= false, fuel = 600 })
-        if train then o.train = train else log('railway: no train: ' .. tostring(terr)) end
-    end
-    if type(d.wreck) == 'table' then
-        local wf, wr = tonumber(d.wreck.fwd) or 0, tonumber(d.wreck.right) or -12
-        local wx, wz = x + fx * wf + fz * wr, z + fz * wf - fx * wr
-        local wy = height and tonumber(height(wx, wz)) or y
-        local ok = rails:SpawnWreck({ id = 'showcase-wreck', pos = { x = wx, y = wy, z = wz }, yaw = h })
-        if ok then o.wreck = 'showcase-wreck' end
-    end
-    log(('railway: %d pieces, train %s'):format(#ids, tostring(o.train)))
-    return true, nil, { y = y, pieces = #ids, train = o.train }
-end
-
-takeUpRailway = function(s)
-    local o = s.railway
-    if not o then return end
-    s.railway = nil
+-- Takes up the track, the train and the wreck of railway o (not its bed).
+local function removeTrack(o)
     local rails = exports['d8-rails']
     pcall(function()
         if o.train then rails:DeleteManagedTrain(o.train) end
         if o.wreck then rails:RemoveWreck(o.wreck) end
         for i = #o.pieces, 1, -1 do rails:RemoveManagedTrack(o.pieces[i]) end
     end)
+    o.pieces, o.train, o.wreck, o.laid = {}, nil, nil, false
+end
+
+-- The track, the train and the wreck of railway o, on its bed. Everything goes in with persist = false: the showcase
+-- railway stays out of d8-rails' save, so a crash during a run never brings it back after a restart (d8-rails 0.1.12;
+-- an older d8-rails ignores the option). Ids are kept as they come, so whatever was laid is taken up again.
+local function layTrack(o)
+    -- what an earlier try left when it stopped halfway goes first
+    if #o.pieces > 0 or o.train or o.wreck then removeTrack(o) end
+    local rails = exports['d8-rails']
+    local fx, fz = math.sin(math.rad(o.heading)), math.cos(math.rad(o.heading))
+    local ids = {}
+    o.pieces = ids
+    local first, why = rails:PlaceManagedTrack('Track_Straight_2m', vector3(o.x - fx * o.half, o.y, o.z - fz * o.half), o.heading,
+        { snap = true, checkGround = false, persist = false })
+    if not first then return false, 'railway: ' .. tostring(why or 'the first piece could not be laid') end
+    ids[1] = first
+    local getPiece = native('GetTrackPiece')
+    for _ = 2, o.count do
+        local lp = getPiece and getPiece(ids[#ids])
+        if not lp or not lp.connectors or not lp.connectors[2] then break end
+        local nextId = rails:PlaceManagedTrack('Track_Straight_2m', lp.connectors[2].position, o.heading,
+            { attach = true, checkGround = false, persist = false })
+        if not nextId then break end
+        ids[#ids + 1] = nextId
+    end
+    o.laid = true
+    local find = native('FindTrack')
+    local tp = find and find(vector3(o.x, o.y, o.z), 4.0)
+    if tp and type(o.consist) == 'table' and #o.consist > 0 then
+        local train, terr = rails:SpawnManagedTrain(o.consist, tp, { lights = o.lights ~= false, fuel = 600, persist = false })
+        if train then o.train = train else log('railway: no train: ' .. tostring(terr)) end
+    end
+    if type(o.wreckAt) == 'table' then
+        local height = native('GetTerrainHeight')
+        local wf, wr = tonumber(o.wreckAt.fwd) or 0, tonumber(o.wreckAt.right) or -12
+        local wx, wz = o.x + fx * wf + fz * wr, o.z + fz * wf - fx * wr
+        local wy = height and tonumber(height(wx, wz)) or o.y
+        local ok = rails:SpawnWreck({ id = o.wreckId, pos = { x = wx, y = wy, z = wz }, yaw = o.heading })
+        if ok then o.wreck = o.wreckId end
+    end
+    log(('railway: %d pieces, train %s'):format(#ids, tostring(o.train)))
+    return true
+end
+
+function ops.railway(source, s, d)
+    local o = s.railway
+    if o and o.laid then return true, nil, { y = o.y } end
+    local state = native('GetResourceState')
+    if state and state('d8-rails') ~= 'started' then return false, 'd8-rails does not run on this server' end
+    if not o then
+        local x, z, h = tonumber(d.x), tonumber(d.z), tonumber(d.heading) or 0
+        if not x or not z then return false, 'no railway position' end
+        local pieces = math.max(6, math.min(60, tonumber(d.pieces) or 24))
+        local half = pieces   -- 2 m a piece: half the length in metres
+        local fx, fz = math.sin(math.rad(h)), math.cos(math.rad(h))
+        local height = native('GetTerrainHeight')
+        -- A bed for the line: road, grass and plants lie on top of the terrain, so track laid at the terrain height
+        -- ends up under the asphalt. Three blocks wide: gravel at the highest ground along the line, air above it;
+        -- every block is put back when the railway is taken up.
+        local y
+        local bedTop, bed = layRailBed(x, z, fx, fz, half + 3)
+        if bedTop then
+            y = bedTop + 0.02
+        else
+            for i = -half, half, 4 do
+                local gy = height and tonumber(height(x + fx * i, z + fz * i))
+                if gy and (not y or gy > y) then y = gy end
+            end
+            y = (y or 62) + 0.05
+        end
+        -- kept at once, so the bed goes back even when no track can be laid on it; a wreck of its own per run or key
+        o = { x = x, z = z, heading = h, count = pieces, half = half, y = y, bed = bed, pieces = {},
+            consist = d.consist, lights = d.lights, wreckAt = d.wreck,
+            wreckId = 'showcase-wreck-' .. tostring(s.key or ('run' .. tostring(s.runId or 0))) }
+        s.railway = o
+    end
+    -- a new railway, or the same one again on its bed after d8-rails restarted (forgetRailway)
+    local ok, why = layTrack(o)
+    if not ok then return false, why end
+    return true, nil, { y = o.y, pieces = #o.pieces, train = o.train }
+end
+
+-- d8-rails stopped (ensure d8-rails, a restart): its track, trains and wrecks went with it, and when it starts again
+-- its ids begin at 1, so an id kept from before could take up a player's track. The ids are forgotten; the bed is
+-- d8-showcase's own and still goes back when the run or key ends, and the next rail scene lays the track again on it.
+local function forgetRailway(s)
+    local o = s.railway
+    if not o then return end
+    o.pieces, o.train, o.wreck, o.laid = {}, nil, nil, false
+end
+
+takeUpRailway = function(s)
+    local o = s.railway
+    if not o then return end
+    s.railway = nil
+    removeTrack(o)
     -- the bed after the track: the ground the railway was laid on comes back as it was
     for i = #(o.bed or {}), 1, -1 do
         local b = o.bed[i]
@@ -981,6 +1020,14 @@ AddEventHandler('playerDropped', function(player)
 end)
 
 AddEventHandler('onResourceStop', function(name)
+    if name == 'd8-rails' then
+        -- its ids mean nothing any more (they begin at 1 again when it starts): see forgetRailway
+        local n = 0
+        for _, s in pairs(sessions) do if s.railway then forgetRailway(s); n = n + 1 end end
+        for _, s in pairs(keyed) do if s.railway then forgetRailway(s); n = n + 1 end end
+        if n > 0 then log(('d8-rails stopped: the ids of %d showcase railway(s) are forgotten; their beds still go back'):format(n)) end
+        return
+    end
     if name ~= RES then return end
     for src in pairs(sessions) do finish(src, 'the resource stopped') end
     for key in pairs(keyed) do endKeyed(key) end

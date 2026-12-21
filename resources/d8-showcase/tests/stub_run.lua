@@ -132,7 +132,10 @@ local function newWorld(opts)
         return false, 'no entity'
     end
     -- a fake d8-rails for the railway op: pieces, a train and a wreck, all taken up again
-    W.rail = { pieces = {}, trains = {}, wrecks = {}, nextId = 0 }
+    -- (W.rail is replaced to restart it: its ids begin at 1 again, as after 'ensure d8-rails'; W.railCalls keeps every
+    -- call with its options, to see what would go into its save)
+    W.rail = { pieces = {}, trains = {}, wrecks = {}, nextId = 0, nextTrain = 0 }
+    W.railCalls = {}
     S.vector3 = function(x, y, z) return { x = x, y = y, z = z } end
     S.GetTrackPiece = function(id) local p = W.rail.pieces[id] if not p then return nil end return { connectors = { {}, { position = { x = p.x + 2, y = p.y, z = p.z } } } } end
     S.FindTrack = function(pos) return { pieceId = 1, pos = pos } end
@@ -140,10 +143,16 @@ local function newWorld(opts)
         if res ~= 'd8-rails' then return setmetatable({}, { __index = function() return function() end end }) end
         local R = W.rail
         return {
-            PlaceManagedTrack = function(_, prefab, pos) R.nextId = R.nextId + 1; R.pieces[R.nextId] = pos; return R.nextId end,
-            RemoveManagedTrack = function(_, id) R.pieces[id] = nil; return true end,
-            SpawnManagedTrain = function(_, consist) R.trains[#R.trains + 1] = consist; return 'train' .. #R.trains end,
-            DeleteManagedTrain = function(_, id) R.trains = {}; return true end,
+            PlaceManagedTrack = function(_, prefab, pos, yaw, opts)
+                W.railCalls[#W.railCalls + 1] = { fn = 'PlaceManagedTrack', opts = opts }
+                R.nextId = R.nextId + 1; R.pieces[R.nextId] = pos; return R.nextId
+            end,
+            RemoveManagedTrack = function(_, id) W.railCalls[#W.railCalls + 1] = { fn = 'RemoveManagedTrack', id = id }; R.pieces[id] = nil; return true end,
+            SpawnManagedTrain = function(_, consist, tp, opts)
+                W.railCalls[#W.railCalls + 1] = { fn = 'SpawnManagedTrain', opts = opts }
+                R.nextTrain = R.nextTrain + 1; R.trains[R.nextTrain] = consist; return R.nextTrain
+            end,
+            DeleteManagedTrain = function(_, id) W.railCalls[#W.railCalls + 1] = { fn = 'DeleteManagedTrain', id = id }; R.trains[id] = nil; return true end,
             SpawnWreck = function(_, def) R.wrecks[def.id] = def; return def.id end,
             RemoveWreck = function(_, id) R.wrecks[id] = nil; return true end,
         }
@@ -716,6 +725,79 @@ do
     for _, t in ipairs(W.triggered) do if t.name == 'my-shop:open' and t.args[1].cash == 340 then opened = true end end
     check(table.concat(names, ',') == 'my-shop-counter,my-shop-menu,my-shop-menu-bg,my-shop-menu-hud' and opened,
         'README: the example scene opens its page and saves the pictures it promises (' .. table.concat(names, ',') .. ')')
+end
+
+local function count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
+
+-- Every PlaceManagedTrack and SpawnManagedTrain call in calls[from..] asked d8-rails to keep it out of its save.
+local function allTransient(calls, from)
+    local n, saved = 0, 0
+    for i = from or 1, #calls do
+        local c = calls[i]
+        if c.fn == 'PlaceManagedTrack' or c.fn == 'SpawnManagedTrain' then
+            n = n + 1
+            if not (type(c.opts) == 'table' and c.opts.persist == false) then saved = saved + 1 end
+        end
+    end
+    return n > 0 and saved == 0, n, saved
+end
+
+-- 19. the showcase railway stays out of d8-rails' save: track and train with persist = false, for a run and for a key
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'd8-rails')
+    W.step(600 * 1000)
+    local ok, n, saved = allTransient(W.railCalls)
+    check(ok and W.rail.nextId >= 6, ('rails: a run lays its track and train with persist = false (%d calls, %d without)'):format(n, saved))
+    local W2 = newWorld({ config = config })
+    local X = W2.serverExports
+    X.LayRailway('tour-scene-d8-rails', { x = 100, z = 100, heading = 90, pieces = 8, consist = { 'shunter' }, wreck = { fwd = 0, right = -12 } })
+    local ok2, n2, saved2 = allTransient(W2.railCalls)
+    check(ok2 and count(W2.rail.trains) == 1, ('rails: LayRailway (d8-tour) lays them with persist = false too (%d calls, %d without)'):format(n2, saved2))
+    check(W2.rail.wrecks['showcase-wreck-tour-scene-d8-rails'] ~= nil, 'rails: a key has a wreck of its own (no run or other key takes it away)')
+    X.EndKey('tour-scene-d8-rails')
+end
+
+-- 20. d8-rails restarts during a run: the old ids are forgotten (they begin at 1 again: a player's track could have
+-- them now), the bed still goes back, and the next rail scene lays the track again on it
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'd8-rails', 'd8-rails-driver')
+    local t = 0
+    repeat t = t + 1000; W.step(t) until W.rail.nextId >= 6 or t > 300 * 1000
+    local laid = W.rail.nextId
+    for _, fn in ipairs(W.serverHandlers['onResourceStop'] or {}) do fn('d8-rails') end
+    -- the new d8-rails: a player lays two pieces and a train at once, with the ids the showcase had before
+    W.rail = { pieces = { [1] = { x = 500, y = 60, z = 500 }, [2] = { x = 502, y = 60, z = 500 } }, trains = { [1] = { 'shunter' } },
+        wrecks = {}, nextId = 2, nextTrain = 1 }
+    local from = #W.railCalls + 1
+    W.step(1800 * 1000)
+    local touched = false
+    for i = from, #W.railCalls do
+        local c = W.railCalls[i]
+        if (c.fn == 'RemoveManagedTrack' and (c.id == 1 or c.id == 2)) or (c.fn == 'DeleteManagedTrain' and c.id == 1) then touched = true end
+    end
+    check(laid >= 6 and not touched and W.rail.pieces[1] and W.rail.pieces[2] and W.rail.trains[1],
+        'rails restart: the player\'s track and train with the showcase\'s old ids stay')
+    local relaid = 0
+    for i = from, #W.railCalls do if W.railCalls[i].fn == 'PlaceManagedTrack' then relaid = relaid + 1 end end
+    check(relaid >= 6 and count(W.rail.pieces) == 2 and count(W.rail.trains) == 1 and next(W.rail.wrecks) == nil and allTransient(W.railCalls, from),
+        'rails restart: the next rail scene lays the track again (' .. relaid .. ' pieces), and the run takes up only that')
+    check(next(W.blocks) == nil and W.has(W.serverLog, 'ids of 1 showcase railway(s) are forgotten'),
+        'rails restart: the bed still goes back (' .. count(W.blocks) .. ' blocks left)')
+    check(W.has(W.clientLog, 'scene d8-rails-driver done'), 'rails restart: the run goes on')
+end
+
+-- 21. d8-rails restarts while d8-tour keeps a railway under a key: EndKey takes up nothing of the new d8-rails
+do
+    local W = newWorld({ config = config })
+    local X = W.serverExports
+    X.LayRailway('tour-scene-d8-rails', { x = 100, z = 100, heading = 90, pieces = 8, consist = { 'shunter' }, wreck = { fwd = 0, right = -12 } })
+    for _, fn in ipairs(W.serverHandlers['onResourceStop'] or {}) do fn('d8-rails') end
+    W.rail = { pieces = { [1] = { x = 500, y = 60, z = 500 } }, trains = { [1] = { 'shunter' } }, wrecks = {}, nextId = 1, nextTrain = 1 }
+    X.EndKey('tour-scene-d8-rails')
+    check(W.rail.pieces[1] and W.rail.trains[1] and next(W.blocks) == nil,
+        'rails restart: EndKey leaves the new d8-rails alone and still puts the bed back')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

@@ -73,6 +73,7 @@ place is in another world than the server's: then `/showcase here <scene>` runs 
 | The time of day (`SetTime`) | everyone | The clock goes back to the time the run started. |
 | The weather (`SetWeather`) | everyone | Cleared at the end; a weather resource on the server takes over again. |
 | Props: blocks and vehicles a scene places | everyone near | Taken away after each scene. A block that cannot be put back right then (its area unloaded, a crash) is remembered and put back at the next run. |
+| The railway of the d8-rails scenes: track, a train, a locomotive wreck and a gravel bed under the track | everyone near | Taken up when the run ends. It never goes into d8-rails' save, so a crash during a run cannot bring it back. When d8-rails restarts during a run, its track goes with it: the showcase forgets it (it never takes up anything of the new d8-rails) and the next rail scene lays it again on the same bed. |
 | The sky studio, 70 blocks above the ground | everyone near | Taken down at the end. No block gravity in its box during the run. |
 | Zombies and animals within `TidyRadius` of a scene | everyone near | Removed; they come back by themselves. |
 | Demo items a scene gives you | you | Taken back after the scene. |
@@ -268,4 +269,5 @@ luajit tests/stub_run.lua <path to resources/d8-showcase>
 ```
 
 runs the client and the server against stub natives with a simulated clock: every shipped scene, `/showcase here`,
-places of another world, putting everything back, timeouts, stops and the exports d8-tour uses.
+places of another world, putting everything back, a d8-rails restart during a run, timeouts, stops and the exports
+d8-tour uses.
