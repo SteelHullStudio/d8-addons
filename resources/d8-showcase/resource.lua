@@ -1,7 +1,7 @@
 name 'd8-showcase'
-version '0.3.38'
+version '0.4.0'
 author 'Steel Hull Studio'
-description 'Admin screenshot showcase: runs scripted scenes (place, time of day, weather, props, demo screens of other resources, a cinematic camera) and saves clean screenshots plus a manifest in the admin\'s own game.'
+description 'Screenshots of your server and your resources, taken by the game: /showcase here shoots golden hour, a clear day, an aerial view, the weather and a sky-studio product shot where you stand, on any world. Scripted scenes place props, open other resources\' screens with demo data and fly a cinematic camera; clean pictures plus a manifest are saved in the admin\'s own game and the world is put back afterwards.'
 min_core_version '0.7.176'
 game_version '3.5'
 

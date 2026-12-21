@@ -56,7 +56,7 @@ local function newWorld(opts)
     C.TakeScreenshot = function(name, o)
         if pendingShot then return nil, 'busy' end
         local path = '/shots/d8-showcase/' .. name .. '.png'
-        W.shots[#W.shots + 1] = { name = name, opts = o, at = W.now }
+        W.shots[#W.shots + 1] = { name = name, opts = o, at = W.now, camera = W.camera }
         pendingShot = path
         W.status = W.status or {}
         W.status[path] = 'pending'
@@ -97,13 +97,23 @@ local function newWorld(opts)
     S.LoadResourceFile = function(res, path) if W.present == nil or W.present[res] then return 'name' end return nil end
     S.SetPlayerPosition = function(src, p, h) W.teleports[#W.teleports + 1] = p; W.pos = { x = p.x, y = p.y, z = p.z }; return true end
     S.GetWorldTime = function() return W.time.day, W.time.hour, W.time.minute end
-    S.SetWorldTimeOfDay = function(h, m, d) W.time = { day = d or W.time.day, hour = h, minute = m or 0 }; return true end
+    W.timeSets = 0
+    S.SetWorldTimeOfDay = function(h, m, d) W.timeSets = W.timeSets + 1; W.time = { day = d or W.time.day, hour = h, minute = m or 0 }; return true end
     S.SetBiomeWeather = function() W.weatherSet = W.weatherSet + 1; return true end
     S.ClearBiomeWeather = function() W.weatherCleared = W.weatherCleared + 1; return true end
     S.GetTerrainHeight = function() return 60.2 end
     S.GetBlock = function(x, y, z) local k = x .. ',' .. y .. ',' .. z if W.blocks[k] then return { name = W.blocks[k] } end return { name = y < 61 and 'terrGrass' or 'air' } end
     -- the world's own block at a spot (ground below 61) is no leftover: putting it back clears the entry
-    S.SetBlock = function(x, y, z, name) local k = x .. ',' .. y .. ',' .. z if name == (y < 61 and 'terrGrass' or 'air') then W.blocks[k] = nil else W.blocks[k] = name end return true end
+    W.placed = {}   -- every block set that is not air: { name, x, y, z }
+    S.SetBlock = function(x, y, z, name)
+        local k = x .. ',' .. y .. ',' .. z
+        if name ~= 'air' then W.placed[#W.placed + 1] = { name = name, x = x, y = y, z = z } end
+        if name == (y < 61 and 'terrGrass' or 'air') then W.blocks[k] = nil else W.blocks[k] = name end
+        return true
+    end
+    W.zones = {}
+    S.SetBlockGravityZone = function(id, box) W.zones[#W.zones + 1] = { id = id, box = box } return true end
+    S.ClearBlockGravityZone = function(id) return true end
     S.SpawnVehicle = function(item) W.nextVeh = W.nextVeh + 1; W.vehicles[W.nextVeh] = item; return W.nextVeh end
     S.DeleteVehicle = function(id) W.vehicles[id] = nil; return true end
     S.SetPlayerSafe = function(src, on) W.safe = on; return true end
@@ -209,7 +219,8 @@ do
         'full run: the railway was laid (' .. W.rail.nextId .. ' pieces), and track, train and wreck were taken up at the end')
     local okNames = true
     for _, s in ipairs(W.shots) do
-        if not (s.name:match('^d8%-') or s.name:match('^orp%-') or s.name:match('^feel%-')) or s.name:match('^orp%-orp') or s.name:match('^feel%-feel') then okNames = false print('  bad name ' .. s.name) end
+        if not (s.name:match('^d8%-') or s.name:match('^orp%-') or s.name:match('^feel%-') or s.name:match('^here%-'))
+            or s.name:match('^orp%-orp') or s.name:match('^feel%-feel') or s.name:match('^here%-here') then okNames = false print('  bad name ' .. s.name) end
         if s.opts.aspect ~= '16:9' or s.opts.superSize ~= 'auto' or not s.opts.hidePlayerHands then okNames = false end
     end
     check(okNames, 'full run: files are <family>-<resource>-<shot>, 16:9, superSize auto, no hands')
@@ -340,7 +351,8 @@ do
     check(built == expect, 'studio: floor and three walls are built (' .. built .. ' of ' .. expect .. ' blocks)')
     local kinds = {}
     for _, e in ipairs(W.ents) do kinds[#kinds + 1] = e.kind end
-    check(#W.ents == 1 and W.ents[1].kind == 'player', 'studio: zombies and bags around the scene are removed, the player stays (' .. table.concat(kinds, ',') .. ')')
+    check(#W.ents == 2 and W.ents[1].kind == 'backpack' and W.ents[2].kind == 'player',
+        'studio: zombies around the scene are removed; backpacks and players stay by default (' .. table.concat(kinds, ',') .. ')')
     W.step(600 * 1000)
     local after = 0
     for _ in pairs(W.blocks) do after = after + 1 end
@@ -448,7 +460,13 @@ do
     W.step(1800 * 1000)
     local scenes = 0
     for _, l in ipairs(W.clientLog) do if l:match('^%[d8%-showcase%] scene [%w%-_]+:') then scenes = scenes + 1 end end
-    check(W.has(W.clientLog, 'skipped (resource not on this server)') and scenes == 2, 'missing resources: only scenes whose resources are here run (' .. scenes .. ')')
+    local want = 0
+    for _, id in ipairs(config.Order) do
+        local ok = true
+        for _, r in ipairs(config.Scenes[id].requires or {}) do if r ~= 'orp-hud' then ok = false end end
+        if ok then want = want + 1 end
+    end
+    check(W.has(W.clientLog, 'skipped (resource not on this server)') and scenes == want, 'missing resources: only scenes whose resources are here run (' .. scenes .. ' of ' .. want .. ')')
     local W2 = newWorld({ config = config, allowed = false })
     W2.chat('showcase', 'all')
     W2.step(60 * 1000)
@@ -542,5 +560,163 @@ do
         'tour: GetSceneJson gives a scene as text, nil for an unknown one')
 end
 
-print(('%d passed, 0 failed'):format(passes))
+-- 12. /showcase here: the 'here' family where the admin stands (10, 61, 20) and looks (heading 90, east)
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'here')
+    W.step(3600 * 1000)
+    local ids, want, shots = {}, {}, 0
+    for _, id in ipairs(config.Order) do
+        if config.Scenes[id].family == 'here' then want[#want + 1] = id; shots = shots + #config.Scenes[id].shots end
+    end
+    for _, l in ipairs(W.clientLog) do local id = l:match('^%[d8%-showcase%] scene ([%w%-_]+):') if id then ids[#ids + 1] = id end end
+    check(#want >= 8 and table.concat(ids, ',') == table.concat(want, ','), 'here: /showcase here runs the here scenes (' .. #ids .. ' of ' .. #want .. ')')
+    check(#W.shots == shots and W.manifest and #W.manifest.shots == shots, 'here: every shot taken (' .. #W.shots .. ' of ' .. shots .. ')')
+    local golden
+    for _, sh in ipairs(W.shots) do if sh.name == 'here-world-golden' then golden = sh end end
+    local cam = golden and golden.camera
+    -- facing east: the camera 1.5 m behind the spot (west of it), looking 40 m ahead (east)
+    check(cam and math.abs(cam.pos.x - 8.5) < 1e-6 and math.abs(cam.pos.z - 20) < 1e-6 and math.abs(cam.pos.y - 62.8) < 1e-6
+        and math.abs(cam.lookAt.x - 50) < 1e-6 and math.abs(cam.lookAt.z - 20) < 1e-6,
+        'here: the scene faces the way the admin looked (camera ' .. (cam and (cam.pos.x .. ' ' .. cam.pos.z .. ' -> ' .. cam.lookAt.x .. ' ' .. cam.lookAt.z) or 'none') .. ')')
+    check(W.has(W.serverLog, 'studio built at 10 131 20'), 'here: the sky studio floats above the admin (not above the stage)')
+    local onGround = 0
+    for _, b in ipairs(W.placed) do if b.y < 120 then onGround = onGround + 1 end end
+    check(onGround == 0, 'here: nothing is placed on the ground (' .. onGround .. ' blocks)')
+    local left = 0
+    for _ in pairs(W.blocks) do left = left + 1 end
+    check(left == 0 and W.time.hour == 9 and W.time.minute == 15 and W.pos.x == 10 and W.pos.z == 20 and W.camera == nil,
+        'here: blocks, clock, position and camera are back after the run (' .. left .. ' blocks left)')
+    local m
+    for _, e in ipairs(W.manifest.shots) do if e.file == 'here-studio-workshop.png' then m = e end end
+    check(m and m.here == true and m.family == 'here', 'here: the manifest marks the pictures taken where the admin stands')
+end
+
+-- 13. /showcase here <scene>: a scene of a pack where the admin stands; its props only go into air
+do
+    local W = newWorld({ config = config })
+    -- a block of the world where d8-doors puts its left wall (place 10, 61, 20 + { -1, 0, 2 })
+    W.blocks['9,61,22'] = 'cobblestoneShapes:cube'
+    W.chat('showcase', 'here', 'd8-doors')
+    W.step(600 * 1000)
+    check(W.has(W.clientLog, 'scene d8-doors done'), 'here <scene>: d8-doors runs where the admin stands')
+    local door
+    for _, b in ipairs(W.placed) do if b.name == 'exteriorHouseDoorBrown' then door = b end end
+    check(door and door.x == 10 and door.z == 22 and door.y == 61, 'here <scene>: the door stands at the admin\'s spot, not at the stage')
+    local replaced = false
+    for _, b in ipairs(W.placed) do if b.x == 9 and b.y == 61 and b.z == 22 and b.name ~= 'cobblestoneShapes:cube' then replaced = true end end
+    check(not replaced and W.blocks['9,61,22'] == 'cobblestoneShapes:cube' and W.has(W.serverLog, 'stands there (kept)'),
+        'here <scene>: a block of the world is never replaced, and it is still there after the run')
+    local others = 0
+    for k in pairs(W.blocks) do if k ~= '9,61,22' then others = others + 1 end end
+    check(others == 0, 'here <scene>: the props are gone again (' .. others .. ' left)')
+end
+
+-- 14. what never runs where an admin stands, and scenes made for another world
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'here', 'd8-rails')
+    W.step(10 * 1000)
+    check(W.has(W.clientLog, 'lay a railway') and #W.shots == 0, 'here: a railway scene is refused where the admin stands')
+    local W2 = newWorld({ config = config })
+    W2.S.GetMapInfo = function() return { world = 'Pregen06K' } end
+    W2.chat('showcase', 'd8-doors')
+    W2.step(10 * 1000)
+    check(W2.has(W2.clientLog, 'made for the world Navezgane') and #W2.shots == 0, 'world: a scene at a Navezgane place does not run on another world')
+    local W3 = newWorld({ config = config })
+    W3.S.GetMapInfo = function() return { world = 'Pregen06K' } end
+    W3.chat('showcase', 'd8-tv')
+    W3.step(600 * 1000)
+    check(W3.has(W3.clientLog, 'scene d8-tv done') and W3.has(W3.serverLog, 'studio built at 10 131 20'),
+        'world: a studio scene runs, its studio above where the run started (the stage is in Navezgane)')
+    local W4 = newWorld({ config = config })
+    W4.S.GetMapInfo = function() return { world = 'navezgane' } end
+    W4.chat('showcase', 'd8-doors')
+    W4.step(600 * 1000)
+    check(W4.has(W4.clientLog, 'scene d8-doors done'), 'world: in Navezgane its scenes run at their places')
+end
+
+-- 15. the studio above an admin's spot sweeps nothing away; the clock and the weather can stay as they are
+do
+    local cfgT = deepcopy(config)
+    cfgT.SetTime, cfgT.SetWeather = false, false
+    local W = newWorld({ config = cfgT })
+    W.blocks['12,133,22'] = 'steelShapes:cube'   -- a tall building reaching into the studio's box
+    W.chat('showcase', 'here', 'here-studio', 'here-golden')
+    W.step(900 * 1000)
+    check(W.has(W.clientLog, 'scene here-studio done') and W.blocks['12,133,22'] == 'steelShapes:cube',
+        'here: the studio above the admin leaves the world\'s blocks in its box alone')
+    check(W.timeSets == 0 and W.weatherSet == 0, 'SetTime / SetWeather false: the run keeps the clock and the weather')
+end
+
+-- 16. a rotation run gives long models room: copies a gap apart, the zone without gravity wide enough
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'rotations', 'feel-vehicles-trailers-1')
+    W.step(900 * 1000)
+    local xs = {}
+    for _, b in ipairs(W.placed) do if b.name == 'RoadWreckTrailer_1' then xs[#xs + 1] = b.x end end
+    local gap = config.Scenes['feel-vehicles-trailers-1'].rotationGap
+    check(gap == 15 and #xs == 4 and xs[2] - xs[1] == gap and xs[3] - xs[2] == gap and xs[4] - xs[3] == gap,
+        'rotations: a 12-block trailer gets copies ' .. tostring(gap) .. ' m apart (' .. table.concat(xs, ' ') .. ')')
+    local widest = 0
+    for _, z in ipairs(W.zones) do if z.id == 'studio' then widest = math.max(widest, z.box.max.x - z.box.min.x) end end
+    check(widest >= 6 * gap, 'rotations: the zone without gravity covers the whole row (' .. widest .. ' wide)')
+    local W2 = newWorld({ config = config })
+    W2.chat('showcase', 'rotations', 'here-studio')
+    W2.step(900 * 1000)
+    local fx = {}
+    for _, b in ipairs(W2.placed) do if b.name == 'forge' then fx[#fx + 1] = b.x end end
+    check(#fx == 4 and fx[2] - fx[1] == 3, 'rotations: a small block keeps the usual gap of 3 (' .. table.concat(fx, ' ') .. ')')
+end
+
+-- 17. /showcase alone shows the help; list names the families; the console takes several words
+do
+    local W = newWorld({ config = config })
+    W.chat('showcase')
+    W.chat('showcase', 'list')
+    W.step(5 * 1000)
+    check(W.has(W.clientLog, '/showcase here') and #W.shots == 0 and not W.has(W.serverLog, 'starts a run'), 'help: /showcase alone shows how to use it')
+    check(W.has(W.clientLog, 'here (') and W.has(W.clientLog, 'feel ('), 'list: the families with their scenes')
+    W.serverCommands['showcase'](0, { 'Admin', 'here', 'here-day' })
+    W.step(300 * 1000)
+    check(W.has(W.clientLog, 'scene here-day done'), 'console: showcase <player> here <scene>')
+end
+
+-- 18. the README's examples work: its config.lua lines, and its scene for a resource of your own
+do
+    local fh = io.open(dir .. '/README.md', 'r')
+    local text = fh and fh:read('*a') or ''
+    if fh then fh:close() end
+    local function block(after)
+        local at = text:find(after, 1, true)
+        if not at then return nil end
+        local s0, s1 = text:find('```lua\n', at, true)
+        local e0 = s1 and text:find('\n```', s1, true)
+        return e0 and text:sub(s1 + 1, e0) or nil
+    end
+    local function apply(code, cfgX)
+        local f = code and loadstring(code)
+        if not f then return false end
+        setfenv(f, { Config = cfgX, table = table })
+        return pcall(f)
+    end
+    local settings, scene = block('## Settings'), block('## Writing a scene')
+    local cfgR = deepcopy(config)
+    check(settings and apply(settings, cfgR) and cfgR.SetTime == false and cfgR.Places.market and cfgR.Scenes['here-golden'].time[1] == 17,
+        'README: the config.lua example of the settings runs')
+    local cfgE = deepcopy(config)
+    check(scene and apply(scene, cfgE) and cfgE.Scenes['my-shop'] and cfgE.Order[#cfgE.Order] == 'my-shop', 'README: the example scene loads')
+    local W = newWorld({ config = cfgE })
+    W.chat('showcase', 'my-shop')
+    W.step(300 * 1000)
+    local names = {}
+    for _, sh in ipairs(W.shots) do names[#names + 1] = sh.name end
+    local opened = false
+    for _, t in ipairs(W.triggered) do if t.name == 'my-shop:open' and t.args[1].cash == 340 then opened = true end end
+    check(table.concat(names, ',') == 'my-shop-counter,my-shop-menu,my-shop-menu-bg,my-shop-menu-hud' and opened,
+        'README: the example scene opens its page and saves the pictures it promises (' .. table.concat(names, ',') .. ')')
+end
+
+print(('%d passed, %d failed'):format(passes, failures))
 os.exit(failures == 0 and 0 or 1)

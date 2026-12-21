@@ -48,6 +48,39 @@ local function playerPos(source)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Worlds: a place (or a scene's origin) may name the world it was made for ({ x, z, world = 'Navezgane' }). On another
+-- world a scene at such a place does not run at the place: /showcase here runs it where the admin stands.
+-- ---------------------------------------------------------------------------------------------------------------
+local knownWorld = nil   -- the world never changes while the server runs
+local function worldName()
+    if knownWorld then return knownWorld end
+    local f = native('GetMapInfo')
+    if not f then return nil end
+    local ok, info = pcall(f)
+    if ok and type(info) == 'table' and type(info.world) == 'string' and info.world ~= '' then knownWorld = info.world end
+    return knownWorld
+end
+
+-- True when t (a place, an origin or a scene) belongs to no world in particular or to this one. A Day8Core that cannot
+-- say which world it runs counts as the right one.
+local function inThisWorld(t)
+    if type(t) ~= 'table' or type(t.world) ~= 'string' or t.world == '' then return true end
+    local w = worldName()
+    return w == nil or w:lower() == t.world:lower()
+end
+
+-- The world a scene was made for, or nil: its own world, else the world of its origin or place (the studio floats
+-- wherever it is built, so a studio scene belongs to no world unless it says so).
+local function sceneWorld(sc)
+    if type(sc) ~= 'table' then return nil end
+    if type(sc.world) == 'string' and sc.world ~= '' then return sc.world end
+    local at = sc.origin
+    if type(at) ~= 'table' and sc.place and sc.place ~= 'studio' then at = cfg('Places', {})[sc.place] end
+    if type(at) == 'table' and type(at.world) == 'string' and at.world ~= '' then return at.world end
+    return nil
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Ground: the first free block above solid ground at (x, z) (the y a player's feet stand on)
 -- ---------------------------------------------------------------------------------------------------------------
 local tidy   -- defined with the scene steps below; prepare uses it
@@ -140,11 +173,8 @@ end
 
 local takeUpRailway   -- below, with ops.railway
 
-local function finish(source, why)
-    local s = sessions[source]
-    if not s then return end
-    sessions[source] = nil
-    clearScene(s)
+-- The studio of a session goes: its blocks back as they were, its no-gravity zone cleared.
+local function takeDownStudio(s, zoneName)
     if s.studioBlocks then
         for i = #s.studioBlocks, 1, -1 do
             local b = s.studioBlocks[i]
@@ -152,9 +182,21 @@ local function finish(source, why)
         end
         s.studioBlocks = nil
     end
+    local zone = zoneName or s.zone
+    if zone then
+        local unzone = native('ClearBlockGravityZone')
+        if unzone then pcall(unzone, zone) end
+    end
+    s.studio, s.zone, s.zoneBox = nil, nil, nil
+end
+
+local function finish(source, why)
+    local s = sessions[source]
+    if not s then return end
+    sessions[source] = nil
+    clearScene(s)
     takeUpRailway(s)
-    local unzone = native('ClearBlockGravityZone')
-    if unzone then pcall(unzone, 'studio') end
+    takeDownStudio(s, 'studio')
     if s.weather then
         local clear = native('ClearBiomeWeather')
         if clear then pcall(clear) end
@@ -196,7 +238,8 @@ function ops.prepare(source, s, d)
         if not ok or done == false then return false, 'teleport: ' .. tostring(why or done) end
         tidy(d.pos.x, d.pos.y, d.pos.z)
     end
-    if type(d.time) == 'table' then
+    -- the clock and the weather are the whole server's: a server owner can keep them as they are (SetTime, SetWeather)
+    if type(d.time) == 'table' and cfg('SetTime', true) ~= false then
         local set = native('SetWorldTimeOfDay')
         if not set then return false, 'this Day8Core has no SetWorldTimeOfDay' end
         if not s.time then
@@ -206,7 +249,7 @@ function ops.prepare(source, s, d)
         local ok, done, why = pcall(set, tonumber(d.time[1]) or 12, tonumber(d.time[2]) or 0)
         if not ok or done == false then return false, 'time: ' .. tostring(why or done) end
     end
-    if type(d.weather) == 'string' then
+    if type(d.weather) == 'string' and cfg('SetWeather', true) ~= false then
         local preset = (cfg('Weather', {}) or {})[d.weather]
         local set = native('SetBiomeWeather')
         if preset and set then
@@ -255,13 +298,16 @@ function ops.prepare(source, s, d)
     return true
 end
 
--- Zombies, animals, dropped items, backpacks and loot bags around the scene go, so nothing walks into a shot.
+-- Zombies and animals around the scene go, so nothing walks into a shot (TidyKinds; a server used only for pictures
+-- can add 'item', 'backpack' and 'lootbag': those are gone for good, so they are not tidied by default).
 -- Players, traders and vehicles are never touched (RemoveEntity refuses them anyway).
-local TIDY_KINDS = { 'zombie', 'animal', 'item', 'backpack', 'lootbag' }
+local TIDY_KINDS = { 'zombie', 'animal' }
 tidy = function(x, y, z, radius)
     local list, remove = native('GetEntitiesInArea'), native('RemoveEntity')
     if not (list and remove) then return 0 end
-    local ok, found = pcall(list, { x = x, y = y, z = z }, radius or cfg('TidyRadius', 45), TIDY_KINDS)
+    local kinds = cfg('TidyKinds', TIDY_KINDS)
+    if type(kinds) ~= 'table' or #kinds == 0 then return 0 end
+    local ok, found = pcall(list, { x = x, y = y, z = z }, radius or cfg('TidyRadius', 45), kinds)
     if not ok or type(found) ~= 'table' then return 0 end
     local n = 0
     for _, e in ipairs(found) do
@@ -277,23 +323,55 @@ function ops.tidy(source, s, d)
     return true, nil, { removed = tidy(tonumber(p.x) or 0, tonumber(p.y) or 0, tonumber(p.z) or 0, tonumber(d.radius)) }
 end
 
--- The studio: a raised concrete floor with three backdrop walls, built once per run (a loop of SetBlock) and taken
--- down again when the run ends. Zombies cannot reach it and the walls give every product the same background.
-local function studioOrigin(dx, dz)
+-- The studio: products float high above the land (style 'sky') or stand on a raised concrete floor with three backdrop
+-- walls (style 'box'). Built once per run (a loop of SetBlock) and taken down again when the run ends; zombies cannot
+-- reach it. Its middle is at (a /showcase here scene: above the admin), else Studio.x / Studio.z or its place.
+local function studioXZ(dx, dz, at)
     local st = cfg('Studio', {})
-    local place = cfg('Places', {})[st.place or 'stage'] or {}
+    local bx, bz
+    if type(at) == 'table' and tonumber(at.x) and tonumber(at.z) then
+        bx, bz = tonumber(at.x), tonumber(at.z)
+    else
+        local place = cfg('Places', {})[st.place or 'stage'] or {}
+        bx, bz = tonumber(st.x or place.x) or 0, tonumber(st.z or place.z) or 0
+    end
     -- dx, dz: a studio beside the usual one (d8-tour gives every visitor a studio of their own)
-    local x = math.floor((tonumber(st.x or place.x) or 0) + (tonumber(dx) or 0))
-    local z = math.floor((tonumber(st.z or place.z) or 0) + (tonumber(dz) or 0))
+    return math.floor(bx + (tonumber(dx) or 0)), math.floor(bz + (tonumber(dz) or 0))
+end
+
+local function studioOrigin(dx, dz, at)
+    local x, z = studioXZ(dx, dz, at)
     local g = groundAt(x, z)
     if not g then return nil, 'the ground under the studio is not loaded yet' end
-    return { x = x, y = g + (tonumber(st.lift) or 40), z = z }
+    return { x = x, y = g + (tonumber(cfg('Studio', {}).lift) or 40), z = z }
+end
+
+-- Where a run's studio goes: where the runner asks (a /showcase here scene: above the admin), else at its own place;
+-- a place made for another world gives way to where the run started (it could even lie outside a smaller world).
+-- The second value is true when the studio is not at its own place: nothing is swept away there.
+local function studioAt(s, d)
+    if type(d.at) == 'table' and tonumber(d.at.x) and tonumber(d.at.z) then
+        return { x = tonumber(d.at.x), z = tonumber(d.at.z) }, true
+    end
+    local st = cfg('Studio', {})
+    if st.x == nil and type(s.startPos) == 'table' and not inThisWorld(cfg('Places', {})[st.place or 'stage']) then
+        return { x = s.startPos.x, z = s.startPos.z }, true
+    end
+    return nil, false
+end
+
+-- The studio's zone without block gravity: its box and a little around it, or room blocks around its middle when a
+-- scene needs more (a rotation run of long models).
+local function studioZone(o, room)
+    local st = cfg('Studio', {})
+    local W, D, H = tonumber(st.width) or 17, tonumber(st.depth) or 13, tonumber(st.height) or 8
+    local r = math.floor(tonumber(room) or 0)
+    local hx, hz = math.max(math.floor(W / 2) + 2, r), math.max(math.floor(D / 2) + 2, r)
+    return { min = { x = o.x - hx, y = o.y - 3, z = o.z - hz }, max = { x = o.x + hx, y = o.y + H + 3, z = o.z + hz } }
 end
 
 function ops.near(source, s, d)
-    local st = cfg('Studio', {})
-    local place = cfg('Places', {})[st.place or 'stage'] or {}
-    local x, z = tonumber(st.x or place.x) or 0, tonumber(st.z or place.z) or 0
+    local x, z = studioXZ(nil, nil, (studioAt(s, d)))
     local y = groundAt(x, z)
     if not y then
         local tf = native('GetTerrainHeight')
@@ -306,7 +384,10 @@ function ops.near(source, s, d)
 end
 
 -- Builds the studio at o for session s; zoneName is its no-gravity zone ('studio' for a run, one per key for d8-tour).
-local function buildStudio(s, o, zoneName)
+-- opts.sweep = false: the studio is not at its own place (/showcase here), so nothing found there is taken away;
+-- opts.room: blocks around the middle kept free of gravity (see studioZone).
+local function buildStudio(s, o, zoneName, opts)
+    opts = opts or {}
     local setBlock, getBlock = native('SetBlock'), native('GetBlock')
     if not setBlock then return false, 'this Day8Core has no SetBlock' end
     local st = cfg('Studio', {})
@@ -316,8 +397,9 @@ local function buildStudio(s, o, zoneName)
     local z0, z1 = o.z - math.floor(D / 2), o.z + math.floor(D / 2)
     -- First clean the studio's air: what earlier runs could not put back, and anything else left floating there (a
     -- run cut short by a crash). Terrain and trees are left alone. Also the heights older versions used (SweepLifts).
+    -- Only at the studio's own place: above an admin's spot (/showcase here) a tall building could reach into the box.
     applyPendingRestores()
-    if getBlock then
+    if getBlock and opts.sweep ~= false then
         local removed = 0
         local lifts = { tonumber(st.lift) or 40 }
         for _, l in ipairs(st.SweepLifts or st.sweepLifts or { 40 }) do if tonumber(l) and tonumber(l) ~= lifts[1] then lifts[#lifts + 1] = tonumber(l) end end
@@ -338,14 +420,19 @@ local function buildStudio(s, o, zoneName)
     end
     -- a floating studio needs no support: no block gravity in its box (and a little around it)
     local zone = native('SetBlockGravityZone')
-    if zone then pcall(zone, zoneName, { min = { x = x0 - 2, y = o.y - 3, z = z0 - 2 }, max = { x = x1 + 2, y = o.y + H + 3, z = z1 + 2 } }) end
-    s.zone = zoneName
+    if zone then pcall(zone, zoneName, studioZone(o, opts.room)) end
+    s.zone, s.zoneRoom = zoneName, tonumber(opts.room) or 0
     s.studioBlocks = {}
     local wanted, firstWhy = 0, nil
     local function put(x, y, z, name)
         wanted = wanted + 1
         local old = 'air'
         if getBlock then local ok, b = pcall(getBlock, x, y, z); if ok and b and not isAir(b.name) then old = b.name end end
+        -- away from its own place the studio never replaces a block of the world
+        if opts.sweep == false and old ~= 'air' then
+            if not firstWhy then firstWhy = old .. ' stands at ' .. x .. ' ' .. y .. ' ' .. z end
+            return
+        end
         local ok, done, why = pcall(setBlock, x, y, z, name, { force = true })
         if ok and done ~= false then s.studioBlocks[#s.studioBlocks + 1] = { x = x, y = y, z = z, old = old }
         elseif not firstWhy then firstWhy = tostring(ok and (why or done) or done) end
@@ -375,10 +462,25 @@ local function buildStudio(s, o, zoneName)
 end
 
 function ops.studio(source, s, d)
-    if s.studio then return true, nil, s.studio end
-    local o, why = studioOrigin()
+    local at, away = studioAt(s, d)
+    local x, z = studioXZ(nil, nil, at)
+    local room = tonumber(d.room)
+    if s.studio then
+        if s.studio.x == x and s.studio.z == z then
+            -- a scene that needs more room without gravity (a rotation run of long models) widens the zone
+            if room and room > (s.zoneRoom or 0) then
+                local zone = native('SetBlockGravityZone')
+                if zone then pcall(zone, s.zone or 'studio', studioZone(s.studio, room)) end
+                s.zoneRoom = room
+            end
+            return true, nil, s.studio
+        end
+        -- this scene wants the studio somewhere else (above the admin, or back at its place): the old one goes first
+        takeDownStudio(s, 'studio')
+    end
+    local o, why = studioOrigin(nil, nil, at)
     if not o then return false, why end
-    return buildStudio(s, o, 'studio')
+    return buildStudio(s, o, 'studio', { sweep = not away, room = room })
 end
 
 function ops.ground(source, s, d)
@@ -387,9 +489,12 @@ function ops.ground(source, s, d)
     return true, nil, { y = y }
 end
 
+-- d.intoAir (a /showcase here scene): a block goes only where there is air, so nothing of the world is replaced. Put back
+-- by name alone, a replaced block would lose its turn, its contents or its paint.
 function ops.place(source, s, d)
     local placed, failed = 0, {}
     local setBlock = native('SetBlock')
+    local kept = 0
     for _, b in ipairs(d.blocks or {}) do
         if not setBlock then failed[#failed + 1] = (b.name or '?') .. ' (no SetBlock in this Day8Core)' break end
         local x, y, z = math.floor(b.x), math.floor(b.y), math.floor(b.z)
@@ -399,10 +504,18 @@ function ops.place(source, s, d)
             local ok, cur = pcall(gb, x, y, z)
             if ok and cur then old = cur.name end
         end
+        local blocked = d.intoAir and not isAir(old)
+        if blocked then
+            kept = kept + 1
+            if kept <= 3 then failed[#failed + 1] = tostring(b.name) .. ': ' .. tostring(old) .. ' stands there (kept)' end
+        end
         local opts = { rotation = tonumber(b.rotation) or 0, force = true }
         if b.asPlayer then opts.by = source end
-        local ok, done, why = pcall(setBlock, x, y, z, b.name, opts)
-        if ok and done ~= false then
+        local ok, done, why = false, false, nil
+        if not blocked then ok, done, why = pcall(setBlock, x, y, z, b.name, opts) end
+        if blocked then
+            -- left alone: the world's own block stays
+        elseif ok and done ~= false then
             local entry = { x = x, y = y, z = z, old = (old and not isAir(old)) and old or 'air' }
             -- a paint of the game on the new block (SetBlockPaint, Day8Core 0.7.180): taken off again when it goes
             -- paint may be a list: the first that exists (a resource's texture, then a game paint)
@@ -436,8 +549,9 @@ function ops.place(source, s, d)
             else failed[#failed + 1] = tostring(v.item) .. ': ' .. tostring(why or id) end
         end
     end
+    if kept > 3 then failed[#failed + 1] = ('%d more where the world has blocks (kept)'):format(kept - 3) end
     if #failed > 0 then log('could not place: ' .. table.concat(failed, '; ')) end
-    return true, nil, { placed = placed, failed = failed }
+    return true, nil, { placed = placed, failed = failed, kept = kept }
 end
 
 -- A short railway for the d8-rails scenes, laid once per run with d8-rails' own exports and taken up when the run ends:
@@ -582,18 +696,8 @@ local function endKeyed(key)
     if not s then return false end
     keyed[key] = nil
     clearScene(s)
-    if s.studioBlocks then
-        for i = #s.studioBlocks, 1, -1 do
-            local b = s.studioBlocks[i]
-            putBack(b.x, b.y, b.z, b.old or 'air')
-        end
-        s.studioBlocks = nil
-    end
     takeUpRailway(s)
-    if s.zone then
-        local unzone = native('ClearBlockGravityZone')
-        if unzone then pcall(unzone, s.zone) end
-    end
+    takeDownStudio(s)
     return true
 end
 
@@ -642,13 +746,45 @@ exports('EndKey', function(key) return endKeyed(key) end)
 -- ---------------------------------------------------------------------------------------------------------------
 local nextRunId = 0
 
-local function startFor(source, what, by)
+-- The scenes some words name (scene ids, families, 'all'), in the run order; scenes outside Order (run by hand only)
+-- follow in the order typed. Returns the list, or nil and why.
+local function scenesFor(words)
+    local scenes, order = cfg('Scenes', {}), cfg('Order', {})
+    local want, extra, seenExtra, unknown = {}, {}, {}, {}
+    for _, word in ipairs(words) do
+        local found = false
+        for _, id in ipairs(order) do
+            local sc = scenes[id]
+            -- a scene marked manual runs only by its own name
+            if sc and (id == word or (not sc.manual and (word == 'all' or sc.family == word))) then want[id] = true; found = true end
+        end
+        if not found and scenes[word] then
+            if not seenExtra[word] then seenExtra[word] = true; extra[#extra + 1] = word end
+            found = true
+        end
+        if not found then unknown[#unknown + 1] = word end
+    end
+    if #unknown > 0 then return nil, 'no scene or family "' .. table.concat(unknown, '", "') .. '" (see /showcase list)' end
+    local list, listed = {}, {}
+    for _, id in ipairs(order) do if want[id] and not listed[id] then listed[id] = true; list[#list + 1] = id end end
+    for _, id in ipairs(extra) do if not listed[id] then listed[id] = true; list[#list + 1] = id end end
+    return list
+end
+
+-- A request as the ids of a run:
+--   'all', a scene, a family, or several of those   the scenes at their own places
+--   'here' / 'here <scenes or families>'             the 'here' family / those scenes where the admin stands: their
+--                                                   ids get 'here:' in front (a scene with here = true needs none)
+--   'rotations <family|scene>'                       every block of those studio scenes at rotation 0 to 3
+-- Returns the ids, or nil and why.
+local function requestList(what)
     local scenes = cfg('Scenes', {})
-    local list = {}
-    local rotTarget = type(what) == 'string' and what:match('^rotations%s+(.+)$')
+    what = type(what) == 'string' and what:match('^%s*(.-)%s*$') or ''
+    if what == '' then what = 'all' end
+    local rotTarget = what:match('^rotations%s+(.+)$')
     if rotTarget then
         -- every block of those scenes four times, at rotation 0, 1, 2 and 3 from left to right, one shot each
-        local seen = {}
+        local list, seen = {}, {}
         for _, id in ipairs(cfg('Order', {})) do
             local sc = scenes[id]
             if sc and (id == rotTarget or sc.family == rotTarget) and (sc.place == 'studio') then
@@ -657,52 +793,86 @@ local function startFor(source, what, by)
                 end
             end
         end
-        if #list == 0 then return false, 'no studio scene or family "' .. tostring(rotTarget) .. '" with blocks' end
-    elseif what == nil or what == '' or what == 'all' then
-        for _, id in ipairs(cfg('Order', {})) do if scenes[id] then list[#list + 1] = id end end
-    elseif scenes[what] then
-        list[1] = what
-    elseif what:find('%s') then
-        -- several scenes and/or families at once ('/showcase d8-concrete d8-weather-fog'), in the run order,
-        -- plus any manual scenes not in Order in the order typed
-        local want, extra, seenExtra, unknown = {}, {}, {}, {}
-        for word in what:gmatch('%S+') do
-            local found = false
-            for _, id in ipairs(cfg('Order', {})) do
-                local sc = scenes[id]
-                if sc and (id == word or sc.family == word) then want[id] = true; found = true end
+        if #list == 0 and scenes[rotTarget] and scenes[rotTarget].place == 'studio' then
+            for _, b in ipairs(scenes[rotTarget].blocks or {}) do
+                if b.name and not seen[b.name] then seen[b.name] = true; list[#list + 1] = 'rot:' .. b.name end
             end
-            if not found and scenes[word] then
-                if not seenExtra[word] then seenExtra[word] = true; extra[#extra + 1] = word end
-                found = true
-            end
-            if not found then unknown[#unknown + 1] = word end
         end
-        if #unknown > 0 then return false, 'no scene or family "' .. table.concat(unknown, '", "') .. '" (see /showcase list)' end
-        for _, id in ipairs(cfg('Order', {})) do if want[id] then list[#list + 1] = id end end
-        for _, id in ipairs(extra) do if not want[id] then list[#list + 1] = id end end
-    else
-        -- a family (d8, orp, feel) runs all its scenes
-        for _, id in ipairs(cfg('Order', {})) do if scenes[id] and scenes[id].family == what then list[#list + 1] = id end end
-        if #list == 0 then return false, 'no scene or family "' .. tostring(what) .. '" (see /showcase list)' end
+        if #list == 0 then return nil, 'no studio scene or family "' .. tostring(rotTarget) .. '" with blocks' end
+        return list
     end
-    local have, skipped = {}, {}
+    local words = {}
+    for word in what:gmatch('%S+') do words[#words + 1] = word end
+    local here = words[1] == 'here'
+    if here then
+        table.remove(words, 1)
+        if #words == 0 then words[1] = 'here' end
+    end
+    local list, why = scenesFor(words)
+    if not list then return nil, why end
+    if here then
+        for i, id in ipairs(list) do
+            if (scenes[id] or {}).here ~= true then list[i] = 'here:' .. id end
+        end
+    end
+    return list
+end
+
+-- Why a scene cannot run on this server now (nil: it can). A scene id with 'here:' in front runs where the admin stands.
+local function cannotRun(id, have)
+    local scenes = cfg('Scenes', {})
+    local real = id:match('^here:(.+)$')
+    local sc = scenes[real or id]
+    if type(sc) ~= 'table' then
+        if id:match('^rot:') then return nil end
+        return 'there is no such scene'
+    end
+    for _, r in ipairs(sc.requires or {}) do
+        if have[r] == nil then have[r] = present(r) end
+        if not have[r] then return 'resource' end
+    end
+    if real or sc.here then
+        -- the railway scenes dig a bed for their track: only at their own place, never where an admin stands
+        if type(sc.railway) == 'table' then return 'they lay a railway, only at their own place' end
+        return nil
+    end
+    local world = sceneWorld(sc)
+    if world and not inThisWorld({ world = world }) then
+        return ('made for the world %s; /showcase here <scene> runs one where you stand'):format(world)
+    end
+    return nil
+end
+
+local function startFor(source, what, by)
+    local list, lwhy = requestList(what)
+    if not list then return false, lwhy end
+    local have, skipped, notes = {}, {}, {}
     local run = {}
+    local byWhy, whys = {}, {}
     for _, id in ipairs(list) do
-        local ok = true
-        for _, r in ipairs((scenes[id] or {}).requires or {}) do
-            if have[r] == nil then have[r] = present(r) end
-            if not have[r] then ok = false end
+        local why = cannotRun(id, have)
+        if why == nil then run[#run + 1] = id
+        elseif why == 'resource' then skipped[#skipped + 1] = id
+        else
+            if not byWhy[why] then byWhy[why] = {}; whys[#whys + 1] = why end
+            local ids = byWhy[why]
+            ids[#ids + 1] = id:match('^here:(.+)$') or id
         end
-        if ok then run[#run + 1] = id else skipped[#skipped + 1] = id end
     end
-    if #run == 0 then return false, 'none of these scenes has its resource on this server' end
+    -- one line per reason: '(made for the world Navezgane; ...): d8-world-town, d8-weight, ...'
+    for _, why in ipairs(whys) do notes[#notes + 1] = '(' .. why .. '): ' .. table.concat(byWhy[why], ', ') end
+    if #run == 0 then
+        if #notes > 0 then return false, 'none of these scenes can run here: ' .. table.concat(notes, '; ') end
+        return false, 'none of these scenes has its resource on this server'
+    end
     if sessions[source] then
         -- a run is going on: these scenes come after it, in the same run
         log(('%s adds %d scene(s) to the run'):format(by or GetPlayerName(source) or tostring(source), #run))
-        TriggerClientEvent('d8-showcase:more', source, run, skipped)
+        TriggerClientEvent('d8-showcase:more', source, run, skipped, notes)
         return true
     end
+    -- blocks an earlier run could not put back (its area had unloaded, a crash) go back first, where loaded now
+    applyPendingRestores()
     nextRunId = nextRunId + 1
     local s = { blocks = {}, vehicles = {}, startedMs = GetGameTimer(), startPos = playerPos(source), runId = nextRunId }
     sessions[source] = s
@@ -711,9 +881,10 @@ local function startFor(source, what, by)
         local ok, done = pcall(safe, source, true)
         s.safe = ok and done ~= false
     end
-    log(('%s starts a run of %d scene(s)%s'):format(by or GetPlayerName(source) or tostring(source), #run,
-        #skipped > 0 and (' (skipped, resource not here: ' .. table.concat(skipped, ', ') .. ')') or ''))
-    TriggerClientEvent('d8-showcase:begin', source, run, skipped, s.runId)
+    log(('%s starts a run of %d scene(s)%s%s'):format(by or GetPlayerName(source) or tostring(source), #run,
+        #skipped > 0 and (' (skipped, resource not here: ' .. table.concat(skipped, ', ') .. ')') or '',
+        #notes > 0 and (' (skipped: ' .. table.concat(notes, '; ') .. ')') or ''))
+    TriggerClientEvent('d8-showcase:begin', source, run, skipped, s.runId, notes)
     return true
 end
 
@@ -757,21 +928,28 @@ RegisterNetEvent('d8-showcase:finish', function(why, runId)
     finish(source, type(why) == 'string' and why:sub(1, 80) or 'done')
 end)
 
--- Console: showcase <player> [scene|all|stop]   (from chat, the client's own /showcase runs instead)
+-- Console: showcase <player> [here | scene | family | all | stop] ...   (from chat, the client's own /showcase runs instead)
 RegisterCommand('showcase', function(source, args)
+    args = args or {}
     if source ~= 0 then
         -- only reached when the client side is not running
         if not allowed(source) then return end
-        local ok, why = startFor(source, args[1] or 'all')
+        local ok, why = startFor(source, #args > 0 and table.concat(args, ' ') or 'all')
         if not ok then SendChatMessage(source, '[d8-showcase] ' .. why) end
         return
     end
-    local who, what = args[1], args[2]
+    local who = args[1]
+    local what = #args > 1 and table.concat(args, ' ', 2) or nil
     if not who then
-        print('usage: showcase <player id or name> [scene id | all | stop]')
-        local ids = {}
-        for _, id in ipairs(cfg('Order', {})) do ids[#ids + 1] = id end
-        print('scenes: ' .. table.concat(ids, ', '))
+        print('usage: showcase <player id or name> [here [scenes] | scene | family | all | stop]')
+        local fams, seen = {}, {}
+        for _, id in ipairs(cfg('Order', {})) do
+            local f = (cfg('Scenes', {})[id] or {}).family or '?'
+            if not seen[f] then seen[f] = 0; fams[#fams + 1] = f end
+            seen[f] = seen[f] + 1
+        end
+        for i, f in ipairs(fams) do fams[i] = ('%s (%d)'):format(f, seen[f]) end
+        print('families: ' .. table.concat(fams, ', ') .. '; scene ids: see the config or /showcase list in the game')
         return
     end
     local target = tonumber(who)

@@ -74,12 +74,36 @@ RegisterNetEvent('d8-showcase:opDone', function(id, ok, why, result)
 end)
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Positions: offsets from the scene's origin (y = metres above the ground there)
+-- Positions: offsets from the scene's origin (y = metres above the ground there). A scene that faces the way the admin
+-- looked (facing = true in /showcase here) has sc.yaw: then z is straight ahead and x to the right.
 -- ---------------------------------------------------------------------------------------------------------------
 local function abs(sc, o)
     if type(o) ~= 'table' then return nil end
     local ox, oy, oz = sc.ox or 0, sc.oy or 0, sc.oz or 0
-    return { x = ox + (tonumber(o[1] or o.x) or 0), y = oy + (tonumber(o[2] or o.y) or 0), z = oz + (tonumber(o[3] or o.z) or 0) }
+    local x, y, z = tonumber(o[1] or o.x) or 0, tonumber(o[2] or o.y) or 0, tonumber(o[3] or o.z) or 0
+    if sc.yaw then
+        local r = math.rad(sc.yaw)
+        local c, s = math.cos(r), math.sin(r)
+        x, z = x * c + z * s, z * c - x * s
+    end
+    return { x = ox + x, y = oy + y, z = oz + z }
+end
+
+-- A heading of the scene (0 = north, 90 = east) turned with the scene; nil stays nil, except in a facing scene, where
+-- no heading means straight ahead.
+local function turned(sc, h)
+    if not sc.yaw then return h end
+    return ((tonumber(h) or 0) + sc.yaw) % 360
+end
+
+-- A camera rotation { pitch, yaw, roll } turned with the scene.
+local function turnRot(sc, rot)
+    if type(rot) ~= 'table' or not sc.yaw then return rot end
+    local out = {}
+    for k, v in pairs(rot) do out[k] = v end
+    local key = (out.yaw ~= nil and 'yaw') or (out.heading ~= nil and 'heading') or (out.y ~= nil and 'y') or 'yaw'
+    out[key] = turned(sc, out[key])
+    return out
 end
 
 -- Demo payloads: { at = { dx, dy, dz } } becomes a world position; a field xAgo = seconds becomes x = now - seconds.
@@ -175,7 +199,7 @@ local function cameraOpts(sc, cam)
             local rad = math.rad(deg)
             return { x = t.x + math.sin(rad) * radius, y = (sc.oy or 0) + height, z = t.z + math.cos(rad) * radius }
         end
-        local a0, a1 = tonumber(o.from) or 200, tonumber(o.to) or 160
+        local a0, a1 = turned(sc, tonumber(o.from) or 200), turned(sc, tonumber(o.to) or 160)
         return {
             from = { pos = at(a0), lookAt = t },
             pos = at(a1), lookAt = t, fov = o.fov, duration = tonumber(o.duration) or 5, focus = cam.focus or o.focus,
@@ -185,10 +209,10 @@ local function cameraOpts(sc, cam)
     -- showPlayer draws the player's own body (the game's third-person view), e.g. when they sit or lie down
     local opts = { pos = abs(sc, cam.pos), fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus,
         showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze }
-    if cam.lookAt then opts.lookAt = abs(sc, cam.lookAt) else opts.rot = cam.rot end
+    if cam.lookAt then opts.lookAt = abs(sc, cam.lookAt) else opts.rot = turnRot(sc, cam.rot) end
     if type(cam.from) == 'table' then
         opts.from = { pos = abs(sc, cam.from.pos), fov = cam.from.fov }
-        if cam.from.lookAt then opts.from.lookAt = abs(sc, cam.from.lookAt) else opts.from.rot = cam.from.rot end
+        if cam.from.lookAt then opts.from.lookAt = abs(sc, cam.from.lookAt) else opts.from.rot = turnRot(sc, cam.from.rot) end
     end
     return opts
 end
@@ -204,7 +228,7 @@ local function shortName(sc)
 end
 
 local function shotOpts(sc, shot)
-    local o = { superSize = cfg('SuperSize', 'auto'), aspect = cfg('Aspect', '16:9'), hidePlayerHands = true }
+    local o = { superSize = cfg('SuperSize', 'auto'), aspect = cfg('Aspect', '16:9') or nil, hidePlayerHands = true }   -- Aspect = false: the screen's own shape
     local mode = shot.mode or 'clean'
     if mode == 'ui' then
         o.keepPage = shot.page or sc.resource
@@ -263,6 +287,7 @@ local function takeShot(r, sc, shot)
         family = sc.family or 'd8', resource = sc.resource or sc.id, scene = sc.id, shot = shot.name or 'shot',
         mode = shot.mode or 'clean', title = sc.title or sc.id, caption = sc.caption or '',
         file = name .. '.png', path = path, bg = bg, zoom = shot.zoom, kicker = sc.kicker, main = shot.main,
+        here = sc.here or nil,
     }
     r.manifest[#r.manifest + 1] = entry
     shotBook[entry.file] = entry
@@ -274,23 +299,35 @@ end
 -- One scene
 -- ---------------------------------------------------------------------------------------------------------------
 local function sceneBody(r, sc, def)
-    -- where
-    local place = def.origin or (def.place and cfg('Places', {})[def.place])
+    -- where: a scene of /showcase here (or one with here = true) runs where the admin stood when the run started: the
+    -- sky studio above that spot, every other scene on that spot
+    local here = sc.here
+    if here and not r.anchor then return false, 'where you stand is not known (no GetEntityCoords)' end
+    local place
     if def.place == 'studio' then
-        -- the raised studio, built once per run: first stand on the ground there so its chunks are loaded
+        -- the studio, built once per run (again when a scene wants it somewhere else): first stand on the ground there
+        -- so its chunks are loaded
+        local at = here and { x = r.anchor.x, z = r.anchor.z } or nil
+        local key = at and (math.floor(at.x) .. ' ' .. math.floor(at.z)) or 'its place'
         local ok, why, res
-        if not r.studio then
-            ok, why = serverOp(r, 'near', {})
+        if not r.studio or r.studioKey ~= key then
+            ok, why = serverOp(r, 'near', { at = at })
             if not ok then return false, 'studio: ' .. tostring(why) end
             local slept, swhy = sleep(r, cfg('ChunkWait', 6) + 2)
             if not slept then return false, swhy end
         end
-        ok, why, res = serverOp(r, 'studio', {}, cfg('StepTimeout', 12) + 10)
+        ok, why, res = serverOp(r, 'studio', { at = at, room = tonumber(def.room) }, cfg('StepTimeout', 12) + 10)
         if not ok then return false, 'studio: ' .. tostring(why) end
-        r.studio = res
+        r.studio, r.studioKey = res, key
         place = { x = res.x + 0.5, y = res.y, z = res.z + 0.5 }
+    elseif here then
+        place = { x = r.anchor.x, y = r.anchor.y, z = r.anchor.z }
+        -- facing: the scene looks the way the admin looked (z ahead, x to the right)
+        if def.facing then sc.yaw = tonumber(r.anchor.heading) or 0 end
+    else
+        place = def.origin or (def.place and cfg('Places', {})[def.place])
+        if def.place and not place then return false, 'unknown place ' .. tostring(def.place) end
     end
-    if def.place and not place then return false, 'unknown place ' .. tostring(def.place) end
     place = place or {}
     sc.ox, sc.oz = tonumber(place.x), tonumber(place.z)
     sc.oy = tonumber(place.y)
@@ -298,12 +335,14 @@ local function sceneBody(r, sc, def)
     -- with a camera of its own the player stands out of view; a scene that needs the player's aim keeps its spot
     -- keepPlayer: the player is part of the shot (sitting on the sofa) and keeps the scene's own spot
     if def.place == 'studio' and def.camera and not def.keepPlayer and r.studio and r.studio.spot then p = { at = r.studio.spot, heading = 0 } end
+    local heading = turned(sc, p.heading)
     local tp = nil
     if sc.ox and sc.oz then
         local at = p.at or { 0, 0, 0 }
-        tp = { x = sc.ox + (at[1] or 0), y = (sc.oy or 62) + (at[2] or 0) + 0.5, z = sc.oz + (at[3] or 0) }
+        local w = abs(sc, { at[1] or 0, 0, at[3] or 0 })
+        tp = { x = w.x, y = (sc.oy or 62) + (at[2] or 0) + 0.5, z = w.z }
     end
-    -- props
+    -- props (where the admin stands they only go into air: nothing of the world is replaced)
     local function placeProps()
         if not (def.blocks or def.vehicles) then return true end
         local blocks, vehicles = {}, {}
@@ -313,9 +352,9 @@ local function sceneBody(r, sc, def)
         end
         for _, v in ipairs(def.vehicles or {}) do
             local w = abs(sc, v.at)
-            vehicles[#vehicles + 1] = { item = v.item, x = w.x, y = w.y, z = w.z, heading = v.heading }
+            vehicles[#vehicles + 1] = { item = v.item, x = w.x, y = w.y, z = w.z, heading = turned(sc, v.heading) }
         end
-        local ok2, why2, res = serverOp(r, 'place', { blocks = blocks, vehicles = vehicles })
+        local ok2, why2, res = serverOp(r, 'place', { blocks = blocks, vehicles = vehicles, intoAir = here or nil })
         if not ok2 then return false, why2 end
         if res and res.failed and #res.failed > 0 then log(('[%s] not placed: %s'):format(sc.id, table.concat(res.failed, '; '))) end
         return sleep(r, 1.5)
@@ -326,7 +365,7 @@ local function sceneBody(r, sc, def)
         local placed, pwhy = placeProps()
         if not placed then return false, pwhy end
     end
-    local ok, why = serverOp(r, 'prepare', { pos = tp, heading = p.heading, time = def.time, weather = def.weather })
+    local ok, why = serverOp(r, 'prepare', { pos = tp, heading = heading, time = def.time, weather = def.weather })
     if not ok then return false, why end
     ok, why = sleep(r, tonumber(def.wait) or cfg('ChunkWait', 6))
     if not ok then return false, why end
@@ -338,12 +377,13 @@ local function sceneBody(r, sc, def)
         -- the player's own view needs the right eye height: stand exactly on the ground
         if not def.camera and tp then
             tp.y = sc.oy + ((p.at or {})[2] or 0) + 0.05
-            serverOp(r, 'prepare', { pos = tp, heading = p.heading })
+            serverOp(r, 'prepare', { pos = tp, heading = heading })
             sleep(r, 1)
         end
     end
-    -- the d8-rails scenes: a railway with a train, laid once per run where the scene is (the area is loaded now)
-    if type(def.railway) == 'table' and sc.ox and sc.oz then
+    -- the d8-rails scenes: a railway with a train, laid once per run where the scene is (the area is loaded now); it
+    -- digs a bed for the track, so never where an admin stands (the server does not start such a scene there)
+    if type(def.railway) == 'table' and sc.ox and sc.oz and not here then
         local rw = def.railway
         ok, why = serverOp(r, 'railway', { x = sc.ox, z = sc.oz, heading = rw.heading, pieces = rw.pieces,
             consist = rw.consist, lights = rw.lights, wreck = rw.wreck }, cfg('StepTimeout', 12) + 10)
@@ -395,16 +435,33 @@ local function sceneCleanup(r, sc, def)
     r.cleaning = false
 end
 
+-- Metres between the four copies of a block in a rotation run: RotationGap, or more where a studio scene with this block
+-- asks for it (rotationGap: a model n blocks long needs n + 3, so even turned sideways it keeps air to its neighbour).
+local function rotationGap(name)
+    local gap = tonumber(cfg('RotationGap', 3)) or 3
+    for _, sc in pairs(cfg('Scenes', {})) do
+        local g = type(sc) == 'table' and tonumber(sc.rotationGap)
+        if g and g > gap then
+            for _, b in ipairs(sc.blocks or {}) do
+                if b.name == name then gap = g break end
+            end
+        end
+    end
+    return gap
+end
+
 -- /showcase rotations <family|scene>: one block four times in the studio, rotation 0 1 2 3 from left to right
 local function rotationScene(id)
     local name = id:match('^rot:(.+)$')
     if not name then return nil end
-    local gap = cfg('RotationGap', 3)
+    local gap = rotationGap(name)
     local blocks = {}
     for rot = 0, 3 do blocks[#blocks + 1] = { name = name, at = { (rot - 2) * gap, 0, 3 }, rotation = rot } end
     return {
         family = 'calibrate', resource = 'rotations', title = name .. ' at rotation 0 1 2 3 (left to right)', caption = '',
         place = 'studio', time = { 12, 30 }, weather = 'clear', wait = 1,
+        -- the row reaches from -2 gaps to one gap plus the model's own length: keep all of it free of block gravity
+        room = 3 * gap,
         blocks = blocks,
         -- level with the blocks, close enough that each copy fills about a quarter of the picture
         camera = { pos = { -0.5 * gap + 0.5, 1.1, 3 - 2.6 * gap }, lookAt = { -0.5 * gap + 0.5, 0.7, 3 }, fov = 55, focus = { aperture = 4 } },
@@ -412,18 +469,22 @@ local function rotationScene(id)
     }
 end
 
+-- id: a scene id, 'here:<scene id>' (that scene where the admin stands) or 'rot:<block>' (a rotation check)
 local function runScene(r, id)
-    local def = cfg('Scenes', {})[id] or rotationScene(id)
+    local real = type(id) == 'string' and id:match('^here:(.+)$') or nil
+    local sid = real or id
+    local def = cfg('Scenes', {})[sid] or rotationScene(sid)
     if type(def) ~= 'table' then log('no scene ' .. tostring(id)) return end
-    local sc = { id = id, family = def.family, resource = def.resource, title = def.title, caption = def.caption, given = {} }
+    local sc = { id = sid, family = def.family, resource = def.resource, title = def.title, caption = def.caption, given = {},
+        here = real ~= nil or def.here == true }
     -- a scene with many shots may take longer than the usual limit (timeout = seconds)
     r.sceneTimeout = tonumber(def.timeout) or cfg('SceneTimeout', 120)
     r.deadline = nowS() + r.sceneTimeout
-    log(('scene %s: %s'):format(id, def.title or ''))
+    log(('scene %s: %s%s'):format(sid, def.title or '', sc.here and ' (where you stand)' or ''))
     local ok, why, taken = sceneBody(r, sc, def)
     r.deadline = nil
-    if ok then log(('scene %s done (%d shot(s))'):format(id, taken or 0))
-    else log(('scene %s skipped: %s'):format(id, tostring(why))) end
+    if ok then log(('scene %s done (%d shot(s))'):format(sid, taken or 0))
+    else log(('scene %s skipped: %s'):format(sid, tostring(why))) end
     sceneCleanup(r, sc, def)
 end
 
@@ -444,6 +505,12 @@ local function saveManifest(r)
     else log('manifest (not saved: ' .. tostring(why or 'no SaveScreenshotManifest') .. '): ' .. ((json and json.encode) and json.encode(data) or '')) end
 end
 
+-- A short message on the admin's screen (Day8's Notify), next to the console line.
+local function notify(msg, kind)
+    local f = rawget(_G, 'Notify')
+    if f then pcall(f, 'Showcase: ' .. msg, { type = kind or 'info', seconds = 5 }) end
+end
+
 local function endRun(r, why)
     if r.ended then return end
     r.ended = true
@@ -455,6 +522,7 @@ local function endRun(r, why)
     saveManifest(r)
     TriggerServerEvent('d8-showcase:finish', why or 'done', r.runId)
     log(('run ended (%s): %d picture(s)'):format(why or 'done', #r.manifest))
+    notify(('%d picture(s) in Day8/screenshots/%s (%s)'):format(#r.manifest, RES, why or 'done'), 'success')
 end
 
 local function startRun(ids, runId)
@@ -472,13 +540,23 @@ local function startRun(ids, runId)
     if focused and focused() then
         local msg = 'close the open screen first (it has the cursor), then start the showcase again'
         log(msg)
-        local notify = rawget(_G, 'Notify')
-        if notify then pcall(notify, 'Showcase: ' .. msg, { type = 'error', seconds = 6 }) end
+        notify(msg, 'error')
         TriggerServerEvent('d8-showcase:finish', 'a screen was open', runId)
         return
     end
-    local r = { ids = ids, manifest = {}, beat = nowS(), runId = runId }
+    -- where the admin stands and looks before anything moves them: /showcase here builds its scenes there
+    local anchor
+    pcall(function()
+        local ped = PlayerPedId()
+        local c = GetEntityCoords(ped)
+        if type(c) == 'table' or type(c) == 'userdata' then
+            local x, y, z = tonumber(c.x), tonumber(c.y), tonumber(c.z)
+            if x and z then anchor = { x = x, y = y or 0, z = z, heading = tonumber(GetEntityHeading(ped)) or 0 } end
+        end
+    end)
+    local r = { ids = ids, manifest = {}, beat = nowS(), runId = runId, anchor = anchor }
     run = r
+    notify(('%d scene(s); %s stops the run'):format(#ids, cfg('StopKey', 'END')))
     -- the game's quest tracker (a new character's tutorial list) is not part of what a resource shows
     local hc = native('SetHudComponentVisible')
     if hc then pcall(hc, 'questTracker', false) end
@@ -515,15 +593,21 @@ CreateThread(function()
     end
 end)
 
-RegisterNetEvent('d8-showcase:begin', function(ids, skipped, runId)
-    if type(ids) ~= 'table' then return end
+-- skipped: scenes whose resource is not on the server; notes: other scenes left out, with why
+local function logSkipped(skipped, notes)
     if type(skipped) == 'table' and #skipped > 0 then log('skipped (resource not on this server): ' .. table.concat(skipped, ', ')) end
+    if type(notes) == 'table' then for _, n in ipairs(notes) do log('skipped ' .. tostring(n)) end end
+end
+
+RegisterNetEvent('d8-showcase:begin', function(ids, skipped, runId, notes)
+    if type(ids) ~= 'table' then return end
+    logSkipped(skipped, notes)
     startRun(ids, runId)
 end)
 
-RegisterNetEvent('d8-showcase:more', function(ids, skipped)
+RegisterNetEvent('d8-showcase:more', function(ids, skipped, notes)
     if type(ids) ~= 'table' then return end
-    if type(skipped) == 'table' and #skipped > 0 then log('skipped (resource not on this server): ' .. table.concat(skipped, ', ')) end
+    logSkipped(skipped, notes)
     if not run then startRun(ids) return end
     for _, id in ipairs(ids) do run.ids[#run.ids + 1] = id end
     log(('%d scene(s) added: %s'):format(#ids, table.concat(ids, ', ')))
@@ -531,18 +615,53 @@ end)
 
 RegisterNetEvent('d8-showcase:halt', function() stopRun('stopped') end)
 
-RegisterNetEvent('d8-showcase:refused', function(why) log(tostring(why)) end)
+RegisterNetEvent('d8-showcase:refused', function(why)
+    log(tostring(why))
+    notify(tostring(why), 'error')
+end)
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Commands
 -- ---------------------------------------------------------------------------------------------------------------
+local HELP = {
+    '/showcase here                 the "here" scenes where you stand: look the way the pictures should look first',
+    '/showcase here <scenes>        any scenes or families where you stand (the sky studio above you)',
+    '/showcase <scene|family> ...   scenes at their own places; several at once in one run',
+    '/showcase all                  every scene of the run order that fits this server',
+    '/showcase list                 the families and their scenes',
+    '/showcase rotations <scene|family>   each block of studio scenes at rotation 0 1 2 3 (left to right)',
+    '/showcase pos                  where you stand and look, for writing a scene',
+    '/showcase stop                 stops the run and puts everything back (or the ' .. tostring(cfg('StopKey', 'END')) .. ' key)',
+}
+
+-- The families in run order, each with its scenes; scenes outside the run order are run by hand only.
+local function listScenes()
+    local scenes, fams, byFam, inOrder = cfg('Scenes', {}), {}, {}, {}
+    local function add(id, sc)
+        local f = sc.family or '?'
+        if not byFam[f] then byFam[f] = {}; fams[#fams + 1] = f end
+        local list = byFam[f]
+        list[#list + 1] = id
+    end
+    for _, id in ipairs(cfg('Order', {})) do
+        if type(scenes[id]) == 'table' and not scenes[id].manual then inOrder[id] = true; add(id, scenes[id]) end
+    end
+    local manual = {}
+    for id, sc in pairs(scenes) do if type(sc) == 'table' and not inOrder[id] then manual[#manual + 1] = id end end
+    table.sort(manual)
+    for _, f in ipairs(fams) do log(('%s (%d): %s'):format(f, #byFam[f], table.concat(byFam[f], ', '))) end
+    if #manual > 0 then log('by hand only: ' .. table.concat(manual, ', ')) end
+end
+
 RegisterCommand('showcase', function(_, args)
-    local what = (args and #args > 0) and table.concat(args, ' ') or 'all'
-    if what == 'stop' then
+    local what = (args and #args > 0) and table.concat(args, ' ') or 'help'
+    if what == 'help' then
+        for _, line in ipairs(HELP) do log(line) end
+    elseif what == 'stop' then
         if not stopRun('stopped') then log('no run is going on') end
         TriggerServerEvent('d8-showcase:request', 'stop')
     elseif what == 'list' then
-        log('scenes: ' .. table.concat(cfg('Order', {}), ', ') .. '  (or a family: d8, orp, feel; /showcase rotations <family|scene> shows every block at rotation 0-3)')
+        listScenes()
     elseif what == 'pos' then
         local ped = PlayerPedId()
         local c = GetEntityCoords(ped)
@@ -569,4 +688,5 @@ exports('GetSceneJson', function(id)
 end)
 
 -- for the tests: the pieces that are plain functions
-D8Showcase = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, shotOpts = shotOpts, shortName = shortName, isRunning = function() return run ~= nil end }
+D8Showcase = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, shotOpts = shotOpts, shortName = shortName,
+    rotationScene = rotationScene, rotationGap = rotationGap, isRunning = function() return run ~= nil end }
