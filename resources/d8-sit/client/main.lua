@@ -50,6 +50,20 @@ local function canUse(blockName, preferredMode)
     return D8Sit.MatchBlock(blockName, preferredMode) ~= nil
 end
 
+-- Sit or lie down on the block at bp (a hit's blockPos). The server places the player from the block itself: the seat
+-- faces away from its backrest, a bed lies along its length. The heading only matters for stools and blocks the
+-- furniture table does not know.
+local function sitOn(blockName, bp, preferredMode)
+    local ok, why = canUse(blockName, preferredMode)
+    if not ok then
+        localNotify(why or 'That block is not sittable.', 'info')
+        return false
+    end
+    if type(bp) ~= 'table' or type(bp.x) ~= 'number' or type(bp.y) ~= 'number' or type(bp.z) ~= 'number' then return false end
+    TriggerServerEvent('d8-sit:requestPose', blockName, bp.x, bp.y, bp.z, myHeading(), preferredMode, shapeAt(bp.x, bp.y, bp.z))
+    return true
+end
+
 local function trySit(preferredMode)
     if currentSeat then
         standUp()
@@ -69,20 +83,7 @@ local function trySit(preferredMode)
         return false
     end
 
-    local blockName = hit.block or hit.name or ''
-    local ok, why = canUse(blockName, preferredMode)
-    if not ok then
-        localNotify(why or 'That block is not sittable.', 'info')
-        return false
-    end
-
-    local bp = hit.blockPos or hit.pos
-    if not bp then return false end
-
-    -- The server places the player from the block itself: the seat faces away from its backrest, a bed lies along
-    -- its length. The heading only matters for stools and blocks the furniture table does not know.
-    TriggerServerEvent('d8-sit:requestPose', blockName, bp.x, bp.y, bp.z, myHeading(), preferredMode, shapeAt(bp.x, bp.y, bp.z))
-    return true
+    return sitOn(hit.block or hit.name or '', hit.blockPos or hit.pos, preferredMode)
 end
 
 -- Server confirms pose state.
@@ -143,28 +144,54 @@ CreateThread(function()
     end
 end)
 
--- Optional orp-target integration when orp-target is running.
-CreateThread(function()
-    Wait(1500)
-    if Config and Config.EnableOrpTarget == false then return end
-    local getState = rawget(_G, 'GetResourceState')
-    if type(getState) ~= 'function' or getState('orp-target') ~= 'started' then return end
+-- orp-target, when it runs: Sit, Lie down and Stand up in its look-at menu (Left Alt), on every block d8-sit can use.
+-- orp-target 0.3.3+ has the option on every block (AddGlobalBlockOption); without it, or an older one, d8-sit works
+-- as it always does. Added again whenever orp-target starts (its options with functions do not survive an ensure of
+-- it); orp-target drops them itself when d8-sit stops, as their ids start with 'd8-sit:'.
+local function hitBlock(hit)
+    if type(hit) ~= 'table' or hit.kind ~= 'block' then return nil end
+    local name = hit.block or hit.name
+    return type(name) == 'string' and name ~= '' and name or nil
+end
 
-    pcall(function()
-        exports['orp-target']:AddGlobalBlockOption({
-            name = 'd8_sit_interact',
-            label = 'Sit / Lie Down',
-            distance = (Config and Config.MaxDistance) or 3.2,
-            canInteract = function(hit)
-                if currentSeat then return false end
-                local name = hit and (hit.block or hit.name)
-                return canUse(name, nil) == true
-            end,
-            onSelect = function()
-                trySit(nil)
-            end,
-        })
+local function targetOptions()
+    local reach = (Config and Config.MaxDistance) or 3.2
+    local function menuSit(mode)
+        return function(hit)
+            local name = hitBlock(hit)
+            if name and not currentSeat then sitOn(name, hit.blockPos or hit.pos, mode) end
+        end
+    end
+    local function can(mode)
+        return function(hit)
+            local name = hitBlock(hit)
+            return currentSeat == nil and name ~= nil and canUse(name, mode) == true
+        end
+    end
+    return {
+        { id = 'd8-sit:sit', label = 'Sit', icon = 'S', distance = reach, canInteract = can('sit'), action = menuSit('sit') },
+        { id = 'd8-sit:lie', label = 'Lie down', icon = 'L', distance = reach, canInteract = can('lie'), action = menuSit('lie') },
+        { id = 'd8-sit:stand', label = 'Stand up', icon = 'U', distance = 100,
+          canInteract = function() return currentSeat ~= nil end, action = function() standUp() end },
+    }
+end
+
+local warnedOldTarget = false
+local function addTargetOptions()
+    if Config and Config.EnableOrpTarget == false then return false end
+    local ok, err = pcall(function()
+        local target = exports['orp-target']
+        for _, opt in ipairs(targetOptions()) do target:AddGlobalBlockOption(opt) end
     end)
+    if not ok and not warnedOldTarget and tostring(err):find('AddGlobalBlockOption', 1, true) and tostring(err):find('no export', 1, true) then
+        warnedOldTarget = true
+        print('[d8-sit] orp-target runs but is older than 0.3.3 (no AddGlobalBlockOption): Sit is not in its menu. G, /sit and /lie work.')
+    end
+    return ok
+end
+
+AddEventHandler('onClientResourceStart', function(name)
+    if name == 'orp-target' or name == GetCurrentResourceName() then addTargetOptions() end
 end)
 
 -- Seats the player on a given block without aiming (scripts, tutorials, the showcase):

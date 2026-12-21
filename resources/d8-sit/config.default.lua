@@ -62,6 +62,6 @@ Config = {
         'bedroll',
     },
 
-    -- Optional orp-target integration if orp-target is running on the server.
+    -- With orp-target (0.3.3 or newer) running: Sit, Lie down and Stand up in its look-at menu (Left Alt) as well.
     EnableOrpTarget = true,
 }

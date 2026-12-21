@@ -7,7 +7,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 
 | Resource | Purpose | Commands / Keybinds |
 |---|---|---|
-| `d8-sit` | Sit or lie down on any vanilla or modded chair, bench, stool, sofa, or bed. The game's own furniture is measured: the seat height, which way it faces, each seat of a sofa, the length and pillow end of a bed. Real seated and lying poses need Day8Core 0.7.188 or newer (an older core still seats players, crouched). Optional `orp-target` integration. | `G`, `/sit`, `/lie`, `/stand` |
+| `d8-sit` | Sit or lie down on any vanilla or modded chair, bench, stool, sofa, or bed. The game's own furniture is measured: the seat height, which way it faces, each seat of a sofa, the length and pillow end of a bed. Real seated and lying poses need Day8Core 0.7.188 or newer (an older core still seats players, crouched). With `orp-target` 0.3.3 or newer running, Sit, Lie down and Stand up are in its look-at menu (Left Alt) too. | `G`, `/sit`, `/lie`, `/stand` |
 | `d8-doors` | Auto-closing doors with owner awareness, per-player toggle, and a skill-based lockpicking NUI minigame with dispatch event hook. | `/autoclose`, `/lockpick`, `H` |
 | `d8-crops` | Live crop growth stage, percentage, and time-remaining HUD tooltip (plus optional world block label) when aiming at any growing crop. | `/crophud` |
 | `d8-autosort` | Quick-sort matching items from your bag into nearby unlocked/owned containers with configurable rules and Minimal Dark filter UI. | `Shift+R`, `/sort`, `/sortui` |
