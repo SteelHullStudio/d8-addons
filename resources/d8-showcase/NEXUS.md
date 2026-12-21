@@ -14,8 +14,6 @@ Day8 Addons (14618). The description is BBCode, in the style of the Day8 Addons 
 - **Requirements:** Day8 (mod 8998), Day8Core 0.7.176 or newer. Optional: d8-weather (its skies for the weather
   scenes) and d8-rails (the railway scenes).
 - **Permissions:** MIT, like Day8 Addons (source on GitHub, SteelHullStudio/d8-addons).
-- **Open point for the owner:** the stable Day8Core channel is older than 0.7.176; until it is promoted, the page has
-  to say "development channel" or name the version to set (`day8_version`).
 
 **Summary (short description):**
 
