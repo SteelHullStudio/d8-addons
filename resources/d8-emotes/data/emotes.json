@@ -3,7 +3,7 @@
     "name": "wave",
     "label": "Wave",
     "category": "Greetings",
-    "file": "anims/placeholder/wave.anim",
+    "anim": "anims/emotes.json#wave",
     "length": 2.2,
     "loop": false,
     "upperBody": true
@@ -12,7 +12,7 @@
     "name": "salute",
     "label": "Salute",
     "category": "Greetings",
-    "file": "anims/placeholder/salute.anim",
+    "anim": "anims/emotes.json#salute",
     "length": 1.8,
     "loop": false,
     "upperBody": true
@@ -21,7 +21,7 @@
     "name": "thumbsup",
     "label": "Thumbs Up",
     "category": "Greetings",
-    "file": "anims/placeholder/thumbsup.anim",
+    "anim": "anims/emotes.json#thumbsup",
     "length": 1.6,
     "loop": false,
     "upperBody": true
@@ -30,7 +30,7 @@
     "name": "crossarms",
     "label": "Cross Arms",
     "category": "Postures",
-    "file": "anims/placeholder/crossarms.anim",
+    "anim": "anims/emotes.json#crossarms",
     "length": 3.0,
     "loop": true,
     "upperBody": true
@@ -39,7 +39,7 @@
     "name": "lean",
     "label": "Lean Back",
     "category": "Postures",
-    "file": "anims/placeholder/lean.anim",
+    "anim": "anims/emotes.json#lean",
     "length": 4.0,
     "loop": true,
     "upperBody": false
@@ -48,7 +48,7 @@
     "name": "sitground",
     "label": "Sit on Ground",
     "category": "Postures",
-    "file": "anims/placeholder/sitground.anim",
+    "anim": "anims/emotes.json#sitground",
     "length": 4.5,
     "loop": true,
     "upperBody": false
@@ -57,7 +57,7 @@
     "name": "kneel",
     "label": "Kneel",
     "category": "Postures",
-    "file": "anims/placeholder/kneel.anim",
+    "anim": "anims/emotes.json#kneel",
     "length": 3.5,
     "loop": true,
     "upperBody": false
@@ -66,7 +66,7 @@
     "name": "clap",
     "label": "Clap",
     "category": "Actions",
-    "file": "anims/placeholder/clap.anim",
+    "anim": "anims/emotes.json#clap",
     "length": 2.5,
     "loop": true,
     "upperBody": true
@@ -75,7 +75,7 @@
     "name": "cheer",
     "label": "Cheer",
     "category": "Actions",
-    "file": "anims/placeholder/cheer.anim",
+    "anim": "anims/emotes.json#cheer",
     "length": 2.8,
     "loop": false,
     "upperBody": false
@@ -84,39 +84,55 @@
     "name": "dance1",
     "label": "Campfire Dance",
     "category": "Dances",
-    "file": "anims/placeholder/dance1.anim",
+    "anim": "anims/emotes.json#dance1",
     "length": 4.0,
     "loop": true,
     "upperBody": false
   },
   {
     "name": "clipboard",
-    "label": "Check Clipboard",
+    "label": "Read Notes",
     "category": "Props",
-    "file": "anims/placeholder/clipboard.anim",
+    "anim": "anims/emotes.json#clipboard",
     "length": 4.0,
     "loop": true,
     "upperBody": true,
     "prop": {
-      "model": "primitive:cube",
+      "model": "game:Entities/Commercial/bookScarletJournalsPrefab.prefab",
       "bone": "LeftHand",
-      "offset": [0.06, 0.02, 0.04],
-      "rotation": [10, 0, -15]
+      "offset": [
+        -0.102,
+        -0.012,
+        0.013
+      ],
+      "rotation": [
+        -7.3,
+        -84.2,
+        -174.1
+      ]
     }
   },
   {
     "name": "coffee",
-    "label": "Hold Mug",
+    "label": "Hold Coffee",
     "category": "Props",
-    "file": "anims/placeholder/coffee.anim",
+    "anim": "anims/emotes.json#coffee",
     "length": 3.5,
     "loop": true,
     "upperBody": true,
     "prop": {
-      "model": "primitive:cylinder",
+      "model": "game:Other/Items/Food/masonJarCoffeePrefab.prefab",
       "bone": "RightHand",
-      "offset": [0.05, 0.01, 0.03],
-      "rotation": [0, 0, 0]
+      "offset": [
+        0.055,
+        0.064,
+        0.058
+      ],
+      "rotation": [
+        30.9,
+        90.1,
+        -103.8
+      ]
     }
   }
 ]

@@ -50,7 +50,7 @@ Config = {
     -- Vertical displacement (metres) before an emote cancels on jump.
     JumpCancelHeight = 0.35,
 
-    -- Default animation blend times (seconds) passed to PlayAnimation / StopAnimation.
-    DefaultBlendIn = 0.2,
-    DefaultBlendOut = 0.2,
+    -- Blend times (seconds) into and out of an emote; nil uses each clip's own (0.25 to 0.6 s).
+    DefaultBlendIn = nil,
+    DefaultBlendOut = nil,
 }

@@ -37,7 +37,9 @@ function D8Emotes.NormalizeEntry(raw)
     if type(raw) ~= 'table' then return nil end
     local name = D8Emotes.NormalizeName(raw.name)
     if not name then return nil end
-    if type(raw.file) ~= 'string' or raw.file == '' then return nil end
+    -- anim: a Day8 clip of this resource, '<file>.json#<clip>' (docs/ANIMATIONS.md in Day8Core)
+    local anim = raw.anim
+    if type(anim) ~= 'string' or anim:find('..', 1, true) or not anim:match('^[%w_%-/%.]+%.json#[%w_%-]+$') then return nil end
 
     local label = (type(raw.label) == 'string' and raw.label ~= '') and raw.label or name
     local category = (type(raw.category) == 'string' and raw.category ~= '') and raw.category or 'General'
@@ -48,7 +50,7 @@ function D8Emotes.NormalizeEntry(raw)
         name = name,
         label = label,
         category = category,
-        file = raw.file,
+        anim = anim,
         length = length,
         loop = raw.loop == true,
         upperBody = raw.upperBody == true,

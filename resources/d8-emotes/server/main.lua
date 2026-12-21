@@ -1,5 +1,5 @@
--- d8-emotes server controller: loads JSON emote packs, stores per-player favourites
--- via SetPlayerData, syncs catalog and favourites to clients, and exposes PlayEmote/StopEmote.
+-- d8-emotes server: loads the emote list, keeps each player's favourites (SetPlayerData), plays an emote's Day8 clip
+-- on the player for everyone (PlayAnimation) with its prop in hand, and exposes PlayEmote / StopEmote.
 
 local RES_NAME = GetCurrentResourceName()
 
@@ -200,21 +200,97 @@ RegisterNetEvent('d8-emotes:setSlot', {
     TriggerClientEvent('d8-emotes:favouritesUpdated', source, favs)
 end)
 
-RegisterNetEvent('d8-emotes:reportState', {
-    rate = 8,
-    burst = 16,
+-- =============================================================================
+-- Playing: the clip on the player's body for everyone (Day8Core PlayAnimation), the prop in their hand
+-- =============================================================================
+local propByPlayer = {}   -- source -> object handle
+local playSerial = {}     -- source -> number (a newer emote wins over an older one's timer)
+
+local function removeProp(source)
+    local h = propByPlayer[source]
+    propByPlayer[source] = nil
+    if h then pcall(DeleteObject, h) end
+end
+
+local function stopFor(source, quiet)
+    local had = activeByPlayer[source] ~= nil
+    activeByPlayer[source] = nil
+    playSerial[source] = (playSerial[source] or 0) + 1
+    removeProp(source)
+    local player = GetPlayer(source)
+    if player and player.entityId then pcall(StopAnimation, player.entityId) end
+    if had and not quiet then TriggerClientEvent('d8-emotes:state', source, false) end
+    return had
+end
+
+local function playFor(source, name)
+    local key = D8Emotes.NormalizeName(name)
+    local emote = key and byName[key]
+    if not emote then return false, 'unknown emote' end
+    local player = GetPlayer(source)
+    if not player or not player.entityId then return false, 'no player' end
+
+    removeProp(source)
+    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, {
+        loop = emote.loop,
+        upperBody = emote.upperBody,
+        blendIn = cfg('DefaultBlendIn', nil),
+        blendOut = cfg('DefaultBlendOut', nil),
+    })
+    if not ok then
+        print('[d8-emotes] ' .. emote.name .. ': ' .. tostring(err))
+        return false, 'this emote could not start'
+    end
+    activeByPlayer[source] = emote.name
+    playSerial[source] = (playSerial[source] or 0) + 1
+    local serial = playSerial[source]
+
+    local prop = emote.prop
+    if prop then
+        local p = player.position or { x = 0, y = 0, z = 0 }
+        local okc, handle = pcall(CreateObject, prop.model, vector3(p.x, p.y + 1, p.z), 0, { collision = false })
+        if okc and handle then
+            local o, r = prop.offset, prop.rotation
+            local oka = pcall(AttachObjectToEntity, handle, player.entityId, prop.bone,
+                vector3(o[1], o[2], o[3]), { x = r[1], y = r[2], z = r[3] })
+            if oka then propByPlayer[source] = handle else pcall(DeleteObject, handle) end
+        else
+            print('[d8-emotes] ' .. emote.name .. ': the prop ' .. prop.model .. ' could not be made: ' .. tostring(handle))
+        end
+    end
+
+    -- a single emote ends by itself; its prop and state go with it
+    if not emote.loop and emote.length > 0 then
+        SetTimeout(math.floor(emote.length * 1000) + 100, function()
+            if playSerial[source] == serial then
+                activeByPlayer[source] = nil
+                removeProp(source)
+                TriggerClientEvent('d8-emotes:state', source, false)
+            end
+        end)
+    end
+    TriggerClientEvent('d8-emotes:state', source, emote.name)
+    return true
+end
+
+RegisterNetEvent('d8-emotes:play', {
+    rate = 4,
+    burst = 8,
     maxBytes = 128,
-    args = { 'string?' },
+    args = { 'string' },
 }, function(name)
     local source = source
-    if name == nil or name == '' then
-        activeByPlayer[source] = nil
-        return
-    end
-    local key = D8Emotes.NormalizeName(name)
-    if key and byName[key] then
-        activeByPlayer[source] = key
-    end
+    local ok, why = playFor(source, name)
+    if not ok then TriggerClientEvent('d8-emotes:state', source, false, why) end
+end)
+
+RegisterNetEvent('d8-emotes:stop', {
+    rate = 8,
+    burst = 16,
+    maxBytes = 64,
+}, function()
+    local source = source
+    stopFor(source)
 end)
 
 -- =============================================================================
@@ -222,20 +298,16 @@ end)
 -- =============================================================================
 exports('PlayEmote', function(source, name)
     if type(source) ~= 'number' then return false, 'invalid player source' end
-    local key = D8Emotes.NormalizeName(name)
-    if not key or not byName[key] then
-        return false, 'unknown emote'
-    end
-    activeByPlayer[source] = key
-    TriggerClientEvent('d8-emotes:play', source, key)
-    return true
+    return playFor(source, name)
 end)
 
 exports('StopEmote', function(source)
     if type(source) ~= 'number' then return false end
-    activeByPlayer[source] = nil
-    TriggerClientEvent('d8-emotes:stop', source)
-    return true
+    return stopFor(source)
+end)
+
+exports('GetActiveEmote', function(source)
+    return activeByPlayer[source]
 end)
 
 exports('GetEmotes', function()
@@ -260,7 +332,18 @@ end)
 AddEventHandler('playerDropped', function(player)
     local src = type(player) == 'table' and player.source or player
     if src then
-        activeByPlayer[src] = nil
+        stopFor(src, true)
         favCache[src] = nil
+        playSerial[src] = nil
     end
+end)
+
+AddEventHandler('playerDied', function(player)
+    local src = type(player) == 'table' and player.source or player
+    if src and activeByPlayer[src] then stopFor(src) end
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name ~= RES_NAME then return end
+    for src in pairs(propByPlayer) do removeProp(src) end
 end)

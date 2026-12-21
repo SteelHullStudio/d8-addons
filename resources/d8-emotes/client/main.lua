@@ -1,5 +1,5 @@
--- d8-emotes client controller: handles /e and /emotes commands, favourite keybinds,
--- safe PlayAnimation/StopAnimation calls, position/event cancel, exports and Minimal Dark UI.
+-- d8-emotes client: /e and /emotes commands, favourite keybinds, the emote menu, and cancelling an emote when the
+-- player walks, jumps or uses an item. The server plays the emotes (so everyone sees them).
 
 local RES_NAME = GetCurrentResourceName()
 
@@ -11,12 +11,10 @@ local maxSlots = D8Emotes.MAX_SLOTS
 local favourites = D8Emotes.EmptyFavourites(maxSlots)
 
 local activeEmote = nil
-local activePropHandle = nil
 local activeStartPos = nil
 local activeLastPos = nil
 local activeLastSampleAt = nil
 local activeEndsAt = nil
-local warnedMissingNatives = false
 local synced = false
 
 local function cfg(key, default)
@@ -37,62 +35,9 @@ local function notifyLocal(text, ok)
     end
 end
 
-local function showMissingNativesOnce()
-    if warnedMissingNatives then return end
-    warnedMissingNatives = true
-    notifyLocal('Emotes need a newer Day8', false)
-end
-
 local function copyPos(pos)
     if type(pos) ~= 'table' and type(pos) ~= 'userdata' then return nil end
     return { x = tonumber(pos.x) or 0, y = tonumber(pos.y) or 0, z = tonumber(pos.z) or 0 }
-end
-
-local function cleanupProp()
-    if activePropHandle then
-        local delFn = rawget(_G, 'DeleteObject')
-        if type(delFn) == 'function' then
-            pcall(delFn, activePropHandle)
-        end
-        activePropHandle = nil
-    end
-end
-
-local function attachEmoteProp(prop)
-    cleanupProp()
-    if type(prop) ~= 'table' or type(prop.model) ~= 'string' or prop.model == '' then return end
-
-    local createFn = rawget(_G, 'CreateObject')
-    local attachFn = rawget(_G, 'AttachObjectToEntity')
-    local pedFn = rawget(_G, 'PlayerPedId')
-    local coordsFn = rawget(_G, 'GetEntityCoords')
-    if type(createFn) ~= 'function' or type(attachFn) ~= 'function' or type(pedFn) ~= 'function' then
-        return
-    end
-
-    local ped = pedFn()
-    if not ped or ped == 0 then return end
-
-    local pos = (type(coordsFn) == 'function' and coordsFn(ped)) or vector3(0, 0, 0)
-    local ok, handle = pcall(createFn, prop.model, pos, 0, { collision = false, networked = false })
-    if not ok or not handle or handle == 0 then return end
-
-    local off = prop.offset or { 0, 0, 0 }
-    local rot = prop.rotation or { 0, 0, 0 }
-    local okAttach = pcall(
-        attachFn,
-        handle,
-        ped,
-        prop.bone or 'RightHand',
-        vector3(off[1] or 0, off[2] or 0, off[3] or 0),
-        { x = rot[1] or 0, y = rot[2] or 0, z = rot[3] or 0 }
-    )
-    if okAttach then
-        activePropHandle = handle
-    else
-        local delFn = rawget(_G, 'DeleteObject')
-        if type(delFn) == 'function' then pcall(delFn, handle) end
-    end
 end
 
 local function sendActiveUpdate()
@@ -103,24 +48,20 @@ local function sendActiveUpdate()
     })
 end
 
-function StopEmote()
-    local wasActive = activeEmote ~= nil
-    cleanupProp()
+local function clearActive()
     activeEmote = nil
     activeStartPos = nil
     activeLastPos = nil
     activeLastSampleAt = nil
     activeEndsAt = nil
+end
 
-    local stopFn = rawget(_G, 'StopAnimation')
-    if wasActive and type(stopFn) == 'function' then
-        local pedFn = rawget(_G, 'PlayerPedId')
-        local ped = type(pedFn) == 'function' and pedFn() or 0
-        pcall(stopFn, ped)
-    end
-
+-- The server plays the emote on this player for everyone (Day8Core PlayAnimation) and puts the prop in hand.
+function StopEmote()
+    local wasActive = activeEmote ~= nil
+    clearActive()
     if wasActive then
-        TriggerServerEvent('d8-emotes:reportState', nil)
+        TriggerServerEvent('d8-emotes:stop')
         sendActiveUpdate()
     end
     return wasActive
@@ -144,34 +85,13 @@ function PlayEmote(name)
         return false
     end
 
-    local playFn = rawget(_G, 'PlayAnimation')
-    if type(playFn) ~= 'function' then
-        showMissingNativesOnce()
-        return false
-    end
-
-    if activeEmote then
-        StopEmote()
-    end
-
-    local pedFn = rawget(_G, 'PlayerPedId')
-    local ped = type(pedFn) == 'function' and pedFn() or 0
-    local animId = RES_NAME .. ':' .. emote.file .. '#' .. emote.name
-
-    local ok = pcall(playFn, ped, animId, {
-        loop = emote.loop,
-        upperBody = emote.upperBody,
-        blendIn = cfg('DefaultBlendIn', 0.2),
-        blendOut = cfg('DefaultBlendOut', 0.2),
-        duration = (not emote.loop and emote.length and emote.length > 0) and emote.length or nil,
-    })
-    if not ok then
+    if type(rawget(_G, 'PlayAnimation')) ~= 'function' then
+        notifyLocal('Emotes need Day8Core 0.7.194 or newer', false)
         return false
     end
 
     activeEmote = emote
-    local coordsFn = rawget(_G, 'GetEntityCoords')
-    local pos = (type(coordsFn) == 'function' and ped ~= 0) and copyPos(coordsFn(ped)) or nil
+    local pos = copyPos(GetEntityCoords(PlayerPedId()))
     activeStartPos = pos
     activeLastPos = pos
     activeLastSampleAt = GetGameTimer()
@@ -181,11 +101,7 @@ function PlayEmote(name)
         activeEndsAt = nil
     end
 
-    if emote.prop then
-        attachEmoteProp(emote.prop)
-    end
-
-    TriggerServerEvent('d8-emotes:reportState', emote.name)
+    TriggerServerEvent('d8-emotes:play', emote.name)
     sendActiveUpdate()
     return true
 end
@@ -344,12 +260,21 @@ RegisterNetEvent('d8-emotes:favouritesUpdated', function(favs)
     })
 end)
 
-RegisterNetEvent('d8-emotes:play', function(name)
-    PlayEmote(name)
-end)
-
-RegisterNetEvent('d8-emotes:stop', function()
-    StopEmote()
+-- What the server did: name = the emote now playing (also one a server script started), false = none
+RegisterNetEvent('d8-emotes:state', function(name, why)
+    if type(name) == 'string' then
+        local emote = byName[name]
+        if emote and activeEmote ~= emote then
+            activeEmote = emote
+            local pos = copyPos(GetEntityCoords(PlayerPedId()))
+            activeStartPos, activeLastPos, activeLastSampleAt = pos, pos, GetGameTimer()
+            activeEndsAt = (not emote.loop and emote.length > 0) and (GetGameTimer() + math.floor(emote.length * 1000)) or nil
+        end
+    else
+        clearActive()
+        if type(why) == 'string' and why ~= '' then notifyLocal(why, false) end
+    end
+    sendActiveUpdate()
 end)
 
 -- =============================================================================
@@ -412,9 +337,6 @@ CreateThread(function()
 end)
 
 CreateThread(function()
-    local coordsFn = rawget(_G, 'GetEntityCoords')
-    local pedFn = rawget(_G, 'PlayerPedId')
-
     while true do
         if not activeEmote then
             Wait(250)
@@ -422,11 +344,12 @@ CreateThread(function()
             Wait(100)
             local nowMs = GetGameTimer()
             if activeEmote then
-                if activeEndsAt and nowMs >= activeEndsAt then
-                    StopEmote()
-                elseif type(coordsFn) == 'function' and type(pedFn) == 'function' then
-                    local ped = pedFn()
-                    local pos = ped and ped ~= 0 and coordsFn(ped) or nil
+                if activeEndsAt and nowMs >= activeEndsAt + 500 then
+                    -- the server ends a single emote by itself
+                    clearActive()
+                    sendActiveUpdate()
+                else
+                    local pos = GetEntityCoords(PlayerPedId())
                     if pos and shouldCancelForPosition(pos, nowMs) then
                         StopEmote()
                     end
