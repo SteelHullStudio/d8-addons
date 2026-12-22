@@ -189,8 +189,31 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Camera
 -- ---------------------------------------------------------------------------------------------------------------
+-- A camera by the scene's railway (a d8-rails scene that lays a loop: the server says where its gap and middle are).
+-- gap = { out, along, up, lookUp }: from the middle of the gap, out metres away from the loop, along the track and up;
+-- loop = { ... }: the same from the middle of the loop. It looks at that middle. nil without such a railway.
+local function railPose(sc, spec)
+    local g = sc.rail
+    if type(g) ~= 'table' or type(spec) ~= 'table' or type(g.u) ~= 'table' or type(g.v) ~= 'table' then return nil end
+    local c, base = spec.gap, g.gap
+    if type(c) ~= 'table' then c, base = spec.loop, g.middle end
+    if type(c) ~= 'table' or type(base) ~= 'table' then return nil end
+    local out, along, up = tonumber(c.out) or 8, tonumber(c.along) or 0, tonumber(c.up) or 4
+    return { x = base.x + g.v.x * out + g.u.x * along, y = base.y + up, z = base.z + g.v.z * out + g.u.z * along },
+        { x = base.x, y = base.y + (tonumber(c.lookUp) or 0), z = base.z }
+end
+
 local function cameraOpts(sc, cam)
     if type(cam) ~= 'table' then return nil end
+    if cam.gap or cam.loop then
+        local pos, look = railPose(sc, cam)
+        if not pos then return nil end
+        local o = { pos = pos, lookAt = look, fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus,
+            showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze }
+        local fp, fl = railPose(sc, cam.from)
+        if fp then o.from = { pos = fp, lookAt = fl, fov = cam.from.fov } end
+        return o
+    end
     if type(cam.orbit) == 'table' then
         local o = cam.orbit
         local t = abs(sc, o.target or { 0, 1, 0 })
@@ -242,8 +265,9 @@ end
 
 local function takeShot(r, sc, shot)
     -- a shot may have a camera of its own (a close-up after the scene's wide view); the next shots keep it
-    if type(shot.camera) == 'table' then
-        local cam = cameraOpts(sc, shot.camera)
+    -- (a camera by a railway that was not laid gives nothing: the view stays where it is)
+    local cam = type(shot.camera) == 'table' and cameraOpts(sc, shot.camera) or nil
+    if cam then
         local set, err = SetCinematicCamera(cam)
         if not set then return false, 'camera: ' .. tostring(err) end
         local moved, mwhy = sleep(r, (tonumber(cam.duration) or 0) + 0.4)
@@ -383,11 +407,27 @@ local function sceneBody(r, sc, def)
     end
     -- the d8-rails scenes: a railway with a train, laid once per run where the scene is (the area is loaded now); it
     -- digs a bed for the track, so never where an admin stands (the server does not start such a scene there)
-    if type(def.railway) == 'table' and sc.ox and sc.oz and not here then
+    -- an open loop (shape = 'loop', d8-rails 0.1.15) digs nothing, so it may also be laid where the admin stands
+    if type(def.railway) == 'table' and sc.ox and sc.oz and (not here or def.railway.shape == 'loop') then
         local rw = def.railway
-        ok, why = serverOp(r, 'railway', { x = sc.ox, z = sc.oz, heading = rw.heading, pieces = rw.pieces,
-            consist = rw.consist, lights = rw.lights, wreck = rw.wreck }, cfg('StepTimeout', 12) + 10)
+        local res
+        if rw.shape == 'loop' then
+            -- its start piece at rw.at; the server says where its gap and middle are and where to stand by its open end
+            local at = abs(sc, rw.at or { 0, 0, 0 })
+            ok, why, res = serverOp(r, 'railway', { shape = 'loop', x = at.x, y = sc.oy and at.y or nil, z = at.z,
+                heading = turned(sc, rw.heading or 90), long = rw.long, short = rw.short }, cfg('StepTimeout', 12) + 10)
+        else
+            ok, why, res = serverOp(r, 'railway', { x = sc.ox, z = sc.oz, heading = rw.heading, pieces = rw.pieces,
+                consist = rw.consist, lights = rw.lights, wreck = rw.wreck }, cfg('StepTimeout', 12) + 10)
+        end
         if not ok then return false, why end
+        sc.rail = type(res) == 'table' and res.geo or nil
+        -- player = { atRail = true }: beside the open end the loop finishes in, facing it, on a block of its own
+        if (def.player or {}).atRail and sc.rail and sc.rail.spot then
+            local sp = sc.rail.spot
+            serverOp(r, 'place', { blocks = { { name = cfg('Studio', {}).floor or 'concreteShapes:cube', x = sp.x, y = sp.y - 1, z = sp.z } } })
+            serverOp(r, 'prepare', { pos = { x = sp.x, y = sp.y + 0.05, z = sp.z }, heading = sp.heading })
+        end
         ok, why = sleep(r, 2)
         if not ok then return false, why end
     end
@@ -431,7 +471,11 @@ local function sceneCleanup(r, sc, def)
     -- a screen that kept the cursor must never outlive its scene
     local focused = native('IsNuiFocused')
     if focused and focused() then pcall(SetNuiFocus, false, false) end
-    if not r.stopping then serverOp(r, 'clear', {}, cfg('StepTimeout', 12)) end
+    if not r.stopping then
+        serverOp(r, 'clear', {}, cfg('StepTimeout', 12))
+        -- a loop is the scene's own: the next scene in the studio does not show it
+        if type(def.railway) == 'table' and def.railway.shape == 'loop' then serverOp(r, 'takeup', {}, cfg('StepTimeout', 12)) end
+    end
     r.cleaning = false
 end
 
@@ -688,5 +732,5 @@ exports('GetSceneJson', function(id)
 end)
 
 -- for the tests: the pieces that are plain functions
-D8Showcase = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, shotOpts = shotOpts, shortName = shortName,
+D8Showcase = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, railPose = railPose, shotOpts = shotOpts, shortName = shortName,
     rotationScene = rotationScene, rotationGap = rotationGap, isRunning = function() return run ~= nil end }

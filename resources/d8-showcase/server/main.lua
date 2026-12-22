@@ -648,11 +648,133 @@ local function layTrack(o)
     return true
 end
 
+-- An open loop for the d8-rails 0.1.15 scene (shape = 'loop'): a straight start piece, a side of `long` straights, four
+-- 90 degree curves (each attached by its Conn_A, so they all turn the same way) with `short` straights between the first
+-- two and one metre less on the opposite side, and a far side long enough to come back 8 m short of the start, one metre
+-- beside its line. No piece fits that gap: only an S-bend made to measure closes it (d8-rails 0.1.15, radius 16 m), and
+-- auto-complete offers exactly that. Laid in the air (the studio) or on the ground at y, with persist = false.
+local LOOP_GAP = 8          -- metres along the track between the two open ends
+local function loopVec(h) return math.sin(math.rad(h)), math.cos(math.rad(h)) end
+
+local function freeConnector(piece, name)
+    for _, c in ipairs(piece and piece.connectors or {}) do
+        if (name and c.name == name) or (not name and c.free) then return c end
+    end
+    return nil
+end
+
+-- Where the open ends of loop o are, the middle of the gap, the way across it, a spot for a player beside the end the
+-- loop finishes in (outside the loop, facing that end) and the middle of the loop. Fills o.geo; false when unknown.
+local function loopGeometry(o)
+    local getPiece = native('GetTrackPiece')
+    local first = getPiece and o.pieces[1] and getPiece(o.pieces[1])
+    local last = getPiece and o.pieces[#o.pieces] and getPiece(o.pieces[#o.pieces])
+    local a = freeConnector(first, 'Conn_A')
+    local b = freeConnector(last)
+    if not (a and b and a.position and b.position) then return false end
+    local ax, az, bx, bz = a.position.x, a.position.z, b.position.x, b.position.z
+    local fx, fz = loopVec(o.heading)
+    local along = (ax - bx) * fx + (az - bz) * fz
+    local side = (ax - bx) * fz - (az - bz) * fx
+    -- the middle of the loop, to know which side is outside
+    local cx, cz, n = 0, 0, 0
+    for _, id in ipairs(o.pieces) do
+        local p = getPiece(id)
+        if p and p.position then cx, cz, n = cx + p.position.x, cz + p.position.z, n + 1 end
+    end
+    cx, cz = cx / math.max(n, 1), cz / math.max(n, 1)
+    -- across the line (right of the heading is (fz, -fx)): the outside is away from the middle
+    local rx, rz = fz, -fx
+    local out = ((bx - cx) * rx + (bz - cz) * rz) >= 0 and 1 or -1
+    local vx, vz = rx * out, rz * out
+    local y = b.position.y
+    local spot = { x = bx + vx * 4.5, y = o.y, z = bz + vz * 4.5 }
+    spot.heading = (math.deg(math.atan2 and math.atan2(bx - spot.x, bz - spot.z) or math.atan(bx - spot.x, bz - spot.z)) + 360) % 360
+    o.geo = {
+        a = { x = ax, y = a.position.y, z = az }, b = { x = bx, y = y, z = bz },
+        gap = { x = (ax + bx) / 2, y = y, z = (az + bz) / 2 }, along = along, side = side,
+        u = { x = fx, z = fz }, v = { x = vx, z = vz }, middle = { x = cx, y = y, z = cz }, spot = spot,
+    }
+    return true
+end
+
+local function layLoop(o)
+    if #o.pieces > 0 or o.train or o.wreck then removeTrack(o) end
+    local rails = exports['d8-rails']
+    local getPiece = native('GetTrackPiece')
+    local fx, fz = loopVec(o.heading)
+    local ids = {}
+    o.pieces = ids
+    local first, why = rails:PlaceManagedTrack('Track_Straight_2m', vector3(o.x, o.y, o.z), o.heading,
+        { snap = false, checkGround = false, persist = false })
+    if not first then return false, 'loop: ' .. tostring(why or 'the first piece could not be laid') end
+    ids[1] = first
+    local function add(prefab, connector)
+        local lp = getPiece and getPiece(ids[#ids])
+        local c = lp and (#ids == 1 and freeConnector(lp, 'Conn_B') or freeConnector(lp))
+        if not c then return false end
+        local id = rails:PlaceManagedTrack(prefab, c.position, o.heading,
+            { attach = true, connector = connector, checkGround = false, persist = false })
+        if not id then return false end
+        ids[#ids + 1] = id
+        return true
+    end
+    local function straights(n) for _ = 1, n do if not add('Track_Straight_2m') then return false end end return true end
+    local far = o.long + 1 + LOOP_GAP / 2
+    local ok = straights(o.long)
+        and add('Track_Curve90_R6', 'Conn_A') and straights(o.short)
+        and add('Track_Curve90_R6', 'Conn_A') and straights(far)
+        and add('Track_Curve90_R6', 'Conn_A') and straights(o.short - 1) and add('Track_Straight_1m')
+        and add('Track_Curve90_R6', 'Conn_A')
+    o.laid = true
+    if not ok then
+        log(('loop: stopped after %d pieces'):format(#ids))
+        loopGeometry(o)
+        return true
+    end
+    -- however the pieces came out, the gap ends between 6.4 and 8.4 m: what an S-bend of radius 10 m or more spans
+    loopGeometry(o)
+    local guard = 0
+    while o.geo and o.geo.along > 8.4 and guard < 20 do
+        if not add('Track_Straight_2m') then break end
+        loopGeometry(o)
+        guard = guard + 1
+    end
+    if o.geo then
+        log(('loop: %d pieces, the gap is %.2f m long and %.2f m to the side'):format(#ids, o.geo.along, o.geo.side))
+    end
+    return true
+end
+
 function ops.railway(source, s, d)
     local o = s.railway
-    if o and o.laid then return true, nil, { y = o.y } end
+    local shape = d.shape == 'loop' and 'loop' or 'line'
+    -- another shape (a run with the line and then the loop): the old one is taken up first
+    if o and (o.shape or 'line') ~= shape then
+        takeUpRailway(s)
+        o = nil
+    end
+    if o and o.laid then return true, nil, { y = o.y, geo = o.geo } end
     local state = native('GetResourceState')
     if state and state('d8-rails') ~= 'started' then return false, 'd8-rails does not run on this server' end
+    if not o and shape == 'loop' then
+        local x, y, z = tonumber(d.x), tonumber(d.y), tonumber(d.z)
+        if not x or not z then return false, 'no loop position' end
+        if not y then
+            local g = groundAt(x, z)
+            if not g then return false, 'the ground under the loop is not loaded yet' end
+            y = g + 0.02
+        end
+        o = { shape = 'loop', x = x, y = y, z = z, heading = tonumber(d.heading) or 90,
+            long = math.max(1, math.min(10, tonumber(d.long) or 2)), short = math.max(1, math.min(6, tonumber(d.short) or 1)),
+            pieces = {} }
+        s.railway = o
+    end
+    if o and o.shape == 'loop' then
+        local ok, why = layLoop(o)
+        if not ok then return false, why end
+        return true, nil, { y = o.y, pieces = #o.pieces, geo = o.geo }
+    end
     if not o then
         local x, z, h = tonumber(d.x), tonumber(d.z), tonumber(d.heading) or 0
         if not x or not z then return false, 'no railway position' end
@@ -675,7 +797,7 @@ function ops.railway(source, s, d)
             y = (y or 62) + 0.05
         end
         -- kept at once, so the bed goes back even when no track can be laid on it; a wreck of its own per run or key
-        o = { x = x, z = z, heading = h, count = pieces, half = half, y = y, bed = bed, pieces = {},
+        o = { shape = 'line', x = x, z = z, heading = h, count = pieces, half = half, y = y, bed = bed, pieces = {},
             consist = d.consist, lights = d.lights, wreckAt = d.wreck,
             wreckId = 'showcase-wreck-' .. tostring(s.key or ('run' .. tostring(s.runId or 0))) }
         s.railway = o
@@ -692,7 +814,7 @@ end
 local function forgetRailway(s)
     local o = s.railway
     if not o then return end
-    o.pieces, o.train, o.wreck, o.laid = {}, nil, nil, false
+    o.pieces, o.train, o.wreck, o.laid, o.geo = {}, nil, nil, false, nil
 end
 
 takeUpRailway = function(s)
@@ -709,6 +831,12 @@ end
 
 function ops.clear(source, s, d)
     clearScene(s)
+    return true
+end
+
+-- The railway of the run goes (a loop is the scene's own; the line stays for the next rail scene of the run).
+function ops.takeup(source, s, d)
+    takeUpRailway(s)
     return true
 end
 
@@ -772,6 +900,12 @@ exports('LayRailway', function(key, d)
     return res
 end)
 -- Takes the blocks and vehicles of key away (its studio and railway stay).
+-- Takes up the railway of key (track, train, wreck, bed) and keeps the rest of the key (its studio, its props).
+exports('TakeUpRailway', function(key)
+    local s = keyed[tostring(key)]
+    if s and s.railway then takeUpRailway(s) end
+    return true
+end)
 exports('ClearProps', function(key)
     local s = keyed[tostring(key)]
     if s then clearScene(s) end

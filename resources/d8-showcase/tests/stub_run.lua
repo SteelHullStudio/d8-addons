@@ -800,5 +800,113 @@ do
         'rails restart: EndKey leaves the new d8-rails alone and still puts the bed back')
 end
 
+-- 12. the open loop of d8-rails-close (d8-rails 0.1.15): laid piece by piece on the real connectors, it comes back 8 m
+-- short of its start and 1 m beside its line, the player gets a spot outside it facing the open end, and it goes again
+do
+    local W = newWorld({ config = config })
+    local X = W.serverExports or {}
+    -- a d8-rails that attaches by the pieces' own connectors (data/pieces.json)
+    local CONN = {
+        Track_Straight_2m = { { 'Conn_A', 0, 0, -180 }, { 'Conn_B', 0, 2, 0 } },
+        Track_Straight_1m = { { 'Conn_A', 0, 0, -180 }, { 'Conn_B', 0, 1, 0 } },
+        Track_Curve90_R6 = { { 'Conn_A', 0, 0, -180 }, { 'Conn_B', 6, 6, 90 } },
+    }
+    local P, nextId, calls = {}, 0, {}
+    local function world(pc, c)
+        local t = math.rad(pc.yaw)
+        return { x = pc.x + c[2] * math.cos(t) + c[3] * math.sin(t), y = pc.y + 0.2, z = pc.z - c[2] * math.sin(t) + c[3] * math.cos(t) },
+            (pc.yaw + c[4]) % 360
+    end
+    local function piece(id)
+        local pc = P[id]
+        if not pc then return nil end
+        local out = {}
+        for i, c in ipairs(CONN[pc.prefab]) do
+            local pos, yaw = world(pc, c)
+            out[i] = { name = c[1], position = pos, yaw = yaw, free = not pc.joined[c[1]] }
+        end
+        return { position = { x = pc.x, y = pc.y, z = pc.z }, yaw = pc.yaw, connectors = out }
+    end
+    W.S.GetTrackPiece = piece
+    local rails = {
+        PlaceManagedTrack = function(_, prefab, pos, yaw, o)
+            calls[#calls + 1] = { prefab = prefab, persist = o and o.persist }
+            nextId = nextId + 1
+            local pc = { prefab = prefab, x = pos.x, y = pos.y, z = pos.z, yaw = yaw or 0, joined = {} }
+            if o and o.attach then
+                -- the free end nearest pos takes the new piece's connector (default Conn_A), facing it
+                local best, bestD, bestOwner = nil, 2.5, nil
+                for id2, other in pairs(P) do
+                    for _, c in ipairs(piece(id2).connectors) do
+                        if c.free then
+                            local d = math.sqrt((c.position.x - pos.x) ^ 2 + (c.position.z - pos.z) ^ 2)
+                            if d < bestD then best, bestD, bestOwner = c, d, other end
+                        end
+                    end
+                end
+                if not best then return nil, 'no free end there' end
+                local want = o.connector or 'Conn_A'
+                local cc
+                for _, c in ipairs(CONN[prefab]) do if c[1] == want then cc = c end end
+                local t = (best.yaw + 180 - cc[4]) % 360
+                pc.yaw = t
+                local tr = math.rad(t)
+                pc.x = best.position.x - (cc[2] * math.cos(tr) + cc[3] * math.sin(tr))
+                pc.z = best.position.z - (-cc[2] * math.sin(tr) + cc[3] * math.cos(tr))
+                pc.y = best.position.y - 0.2
+                pc.joined[want] = true
+                bestOwner.joined[best.name] = true
+            end
+            P[nextId] = pc
+            return nextId
+        end,
+        RemoveManagedTrack = function(_, id) P[id] = nil return true end,
+        DeleteManagedTrain = function() return true end,
+        RemoveWreck = function() return true end,
+        SpawnManagedTrain = function() return nil, 'no train in this test' end,
+    }
+    W.S.exports = setmetatable({}, { __index = function(_, res) if res == 'd8-rails' then return rails end end,
+        __call = function(_, name, fn) W.serverExports[name] = fn end })
+    local res = X.LayRailway('tour-studio-0', { shape = 'loop', x = 1073.5, y = 130, z = 343.5, heading = 90, long = 2, short = 1 })
+    local g = res and res.geo
+    check(res and res.pieces == 16, 'loop: 16 pieces (' .. tostring(res and res.pieces) .. ')')
+    local allOut = #calls > 0
+    for _, c in ipairs(calls) do if c.persist ~= false then allOut = false end end
+    check(allOut, 'loop: every piece is laid with persist = false')
+    check(g and math.abs(g.along - 8) < 1e-6 and math.abs(math.abs(g.side) - 1) < 1e-6,
+        ('loop: the gap is 8 m long and 1 m to the side (%.3f, %.3f)'):format(g and g.along or -1, g and g.side or -1))
+    local radius = g and (g.along ^ 2 + g.side ^ 2) / (4 * math.abs(g.side))
+    check(radius and radius >= 10, 'loop: an S-bend across the gap stays above d8-rails\' 10 m radius (' .. tostring(radius) .. ')')
+    local sp = g and g.spot
+    local dEnd = sp and math.sqrt((sp.x - g.b.x) ^ 2 + (sp.z - g.b.z) ^ 2)
+    local dMid = sp and math.sqrt((sp.x - g.middle.x) ^ 2 + (sp.z - g.middle.z) ^ 2)
+    local dEndMid = g and math.sqrt((g.b.x - g.middle.x) ^ 2 + (g.b.z - g.middle.z) ^ 2)
+    check(sp and math.abs(dEnd - 4.5) < 1e-6 and dMid > dEndMid, 'loop: the player\'s spot is 4.5 m beside the open end, outside the loop')
+    if sp then
+        local fx, fz = math.sin(math.rad(sp.heading)), math.cos(math.rad(sp.heading))
+        local tx, tz = (g.b.x - sp.x) / dEnd, (g.b.z - sp.z) / dEnd
+        check(fx * tx + fz * tz > 0.999, 'loop: the player faces the open end')
+        -- the other end lies outside d8-rails' 20 degree cone, so auto-complete starts from the end the player faces
+        local ox, oz = g.a.x - sp.x, g.a.z - sp.z
+        local cos = (ox * fx + oz * fz) / math.sqrt(ox * ox + oz * oz)
+        check(math.deg(math.acos(cos)) > 20, 'loop: the start end is out of the snapping cone')
+    end
+    X.TakeUpRailway('tour-studio-0')
+    check(next(P) == nil, 'loop: TakeUpRailway takes every piece up again')
+    local again = X.LayRailway('tour-studio-0', { shape = 'loop', x = 1073.5, y = 130, z = 343.5, heading = 90, long = 2, short = 1 })
+    check(again and again.pieces == 16 and again.geo and math.abs(again.geo.along - 8) < 1e-6, 'loop: laid again, it is the same loop')
+    -- a key with the line and then the loop: the line is taken up first
+    X.LayRailway('tour-scene-x', { x = 100, z = 100, heading = 90, pieces = 6 })
+    local loop2 = X.LayRailway('tour-scene-x', { shape = 'loop', x = 100, y = 70, z = 100, heading = 90 })
+    check(loop2 and loop2.geo ~= nil, 'loop: a key with a line gets the loop instead')
+    X.EndKey('tour-studio-0'); X.EndKey('tour-scene-x')
+    check(next(P) == nil, 'loop: EndKey leaves no track')
+    -- the camera by the gap and by the loop
+    local cam = W.C.D8Showcase.cameraOpts({ rail = g }, { gap = { out = 9, along = -1, up = 5 }, from = { loop = { out = 22, up = 18 } }, fov = 50, duration = 5 })
+    check(cam and cam.lookAt and math.abs(cam.lookAt.x - g.gap.x) < 1e-6 and cam.pos.y == g.gap.y + 5 and cam.from and cam.from.lookAt.x == g.middle.x,
+        'loop: a camera by the gap, flying in from above the loop')
+    check(W.C.D8Showcase.cameraOpts({}, { gap = { out = 9 } }) == nil, 'loop: without a laid loop there is no rail camera')
+end
+
 print(('%d passed, %d failed'):format(passes, failures))
 os.exit(failures == 0 and 0 or 1)
