@@ -24,11 +24,11 @@ local function notifyPlayer(source, text, kind)
     end
 end
 
+-- GetPlayer's position, nil before the player has spawned (servers have no GetEntityCoords to ask instead).
 local function getPlayerPos(source)
     local p = GetPlayer(source)
-    if p and p.position then return p.position end
-    if p and p.entityId then return GetEntityCoords(p.entityId) end
-    return nil
+    if not p or type(p.position) ~= 'table' or (tonumber(p.entityId) or -1) < 0 then return nil end
+    return p.position
 end
 
 local function isContainerAccessible(container, steamId)
@@ -36,10 +36,12 @@ local function isContainerAccessible(container, steamId)
     local locked = container.locked or container.isLocked
     local owner = container.owner
     if not owner then
+        -- GetBlockOwner gives { steamId, isLandClaim, isDoorLock }: the owner of the box or of its lock. Standing in
+        -- your own land claim does not open somebody else's locked box.
         local ownerFn = rawget(_G, 'GetBlockOwner')
         if type(ownerFn) == 'function' and container.x and container.y and container.z then
             local ok, res = pcall(ownerFn, container.x, container.y, container.z)
-            if ok then owner = res end
+            if ok and type(res) == 'table' and res.isLandClaim ~= true then owner = res.steamId end
         end
     end
 
@@ -82,7 +84,8 @@ local function getNearbySortable(source, radius)
             if type(items) ~= 'table' then
                 local getItems = rawget(_G, 'GetLootContainerItems')
                 if type(getItems) == 'function' then
-                    local okI, list = pcall(getItems, cx, cy, cz)
+                    -- one argument: the block position (a number would be read as an entity id)
+                    local okI, list = pcall(getItems, { x = cx, y = cy, z = cz })
                     if okI and type(list) == 'table' then items = list end
                 end
             end
@@ -264,16 +267,24 @@ RegisterNetEvent('d8-autosort:executeSort', {
         TakeItem(source, job.name, job.count, function(ok)
             if ok then
                 local c = job.container
+                -- AddContainerItem answers how many went in (0 when the box is full); what did not fit goes back,
+                -- so nothing is ever lost
                 local callOk, added = pcall(addFn, c.x, c.y, c.z, job.name, job.count, job.quality)
-                if callOk and added ~= false then
-                    totalMoved = totalMoved + job.count
+                local moved = 0
+                if callOk and added == true then
+                    moved = job.count
+                elseif callOk then
+                    moved = math.max(0, math.min(job.count, math.floor(tonumber(added) or 0)))
+                end
+                if moved > 0 then
+                    totalMoved = totalMoved + moved
                     if not touchedContainers[c.key] then
                         touchedContainers[c.key] = true
                         touchedCount = touchedCount + 1
                     end
-                else
-                    -- Container full or unavailable: refund item so nothing is ever lost.
-                    GiveItem(source, job.name, job.count, job.quality)
+                end
+                if moved < job.count then
+                    GiveItem(source, job.name, job.count - moved, job.quality)
                 end
             end
             step(idx + 1)

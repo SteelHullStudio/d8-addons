@@ -26,80 +26,9 @@
     const chkPlayers = document.getElementById('chk-players');
     const chkVehicles = document.getElementById('chk-vehicles');
 
-    const THEMES = {
-        dark: {
-            bg: '#0d0a08',
-            grid: '#1d1713',
-            ring: '#2e2620',
-            below: 'rgba(118, 107, 96, 0.25)',
-            wall: '#52463d',
-            above: 'rgba(168, 156, 144, 0.24)',
-            door: '#e3561a',
-            container: '#8fcf3c',
-            water: '#2b4d66',
-            sweep: 'rgba(227, 86, 26, 0.22)',
-            sweepLine: '#e3561a',
-            zombie: '#e3561a',
-            animal: '#d9a441',
-            player: '#8fcf3c',
-            vehicle: '#f5ebe2',
-            self: '#f5ebe2',
-        },
-        amber: {
-            bg: '#100c07',
-            grid: '#241b0f',
-            ring: '#3b2b16',
-            below: 'rgba(163, 117, 45, 0.22)',
-            wall: '#8c6223',
-            above: 'rgba(219, 165, 72, 0.22)',
-            door: '#f5b041',
-            container: '#e6d07a',
-            water: '#4f5d6b',
-            sweep: 'rgba(245, 176, 65, 0.20)',
-            sweepLine: '#f5b041',
-            zombie: '#ff6b35',
-            animal: '#f5d061',
-            player: '#b8e986',
-            vehicle: '#fff1d0',
-            self: '#fff1d0',
-        },
-        emerald: {
-            bg: '#08100c',
-            grid: '#112219',
-            ring: '#1d3a2b',
-            below: 'rgba(62, 138, 92, 0.22)',
-            wall: '#2f6f4c',
-            above: 'rgba(112, 207, 148, 0.22)',
-            door: '#8fcf3c',
-            container: '#d2f07a',
-            water: '#235966',
-            sweep: 'rgba(143, 207, 60, 0.20)',
-            sweepLine: '#8fcf3c',
-            zombie: '#e3561a',
-            animal: '#d9c252',
-            player: '#8fcf3c',
-            vehicle: '#e6f5ec',
-            self: '#e6f5ec',
-        },
-        ice: {
-            bg: '#080d12',
-            grid: '#121e29',
-            ring: '#1f3345',
-            below: 'rgba(84, 132, 171, 0.22)',
-            wall: '#3a6280',
-            above: 'rgba(143, 198, 237, 0.22)',
-            door: '#7cc6fe',
-            container: '#8fcf3c',
-            water: '#234a6e',
-            sweep: 'rgba(124, 198, 254, 0.20)',
-            sweepLine: '#7cc6fe',
-            zombie: '#e3561a',
-            animal: '#e0c068',
-            player: '#8fcf3c',
-            vehicle: '#e8f4fc',
-            self: '#e8f4fc',
-        },
-    };
+    // colors.js: the themes, and what each GetRadarVoxels cell is (3 water, 4 foliage, 5 container)
+    const THEMES = window.D8RadarColors.THEMES;
+    const voxelKind = window.D8RadarColors.voxelKind;
 
     const state = {
         drawerOpen: false,
@@ -168,20 +97,6 @@
         }
     }
 
-    function classifyCell(val) {
-        if (!val) return 0;
-        if (typeof val === 'number') return val;
-        if (typeof val === 'string') {
-            const v = val.toLowerCase();
-            if (v === 'w' || v === 'wall' || v === 'solid') return 1;
-            if (v === 'd' || v === 'door') return 2;
-            if (v === 'c' || v === 'container') return 3;
-            if (v === 'water') return 4;
-            return 1;
-        }
-        return 1;
-    }
-
     function drawLevel(level, size, rad, scale, offX, offY, colorOverride, theme) {
         if (!Array.isArray(level) || size <= 0) return;
         const cellPx = Math.max(1.5, scale);
@@ -190,30 +105,22 @@
             const row = level[idx];
             if (Array.isArray(row)) {
                 for (let col = 0; col < row.length; col++) {
-                    const kind = classifyCell(row[col]);
-                    if (kind > 0) {
+                    const kind = voxelKind(row[col]);
+                    if (kind) {
                         const gx = (col - rad) * scale + offX;
                         const gy = -(idx - rad) * scale + offY;
-                        ctx.fillStyle = colorOverride || (
-                            kind === 2 ? theme.door :
-                            kind === 3 ? theme.container :
-                            kind === 4 ? theme.water : theme.wall
-                        );
+                        ctx.fillStyle = colorOverride || theme[kind] || theme.wall;
                         ctx.fillRect(gx - cellPx / 2, gy - cellPx / 2, cellPx + 0.4, cellPx + 0.4);
                     }
                 }
             } else {
-                const kind = classifyCell(row);
-                if (kind > 0) {
+                const kind = voxelKind(row);
+                if (kind) {
                     const col = idx % size;
                     const r = Math.floor(idx / size);
                     const gx = (col - rad) * scale + offX;
                     const gy = -(r - rad) * scale + offY;
-                    ctx.fillStyle = colorOverride || (
-                        kind === 2 ? theme.door :
-                        kind === 3 ? theme.container :
-                        kind === 4 ? theme.water : theme.wall
-                    );
+                    ctx.fillStyle = colorOverride || theme[kind] || theme.wall;
                     ctx.fillRect(gx - cellPx / 2, gy - cellPx / 2, cellPx + 0.4, cellPx + 0.4);
                 }
             }

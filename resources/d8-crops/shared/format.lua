@@ -32,6 +32,36 @@ function D8Crops.FormatLabel(info)
     return raw:sub(1, 1):upper() .. raw:sub(2)
 end
 
+-- How far the whole crop has grown and how long until it can be harvested. GetCropGrowthInfo counts only the stage
+-- the crop is in now (its percent and remainingSeconds start again at every stage). The game's crops grow in stages,
+-- every stage as long as the first (cropsGrowingMaster): plantedCorn1 -> plantedCorn2 -> plantedCorn3HarvestPlayer.
+-- So while the next block is not the harvest stage, one more whole stage follows. Returns percent (0-100; 100 only
+-- when ripe) and the seconds until harvest.
+function D8Crops.Progress(info)
+    if type(info) ~= 'table' then return 0, 0 end
+    local nextBlock = info.nextBlock
+    if type(nextBlock) ~= 'string' or nextBlock == '' then return 100, 0 end   -- ripe: no stage follows
+    local total = tonumber(info.totalSeconds) or 0
+    local remaining = math.max(0, tonumber(info.remainingSeconds) or 0)
+    if total <= 0 then
+        return math.max(0, math.min(99, math.floor((tonumber(info.percent) or 0) + 0.5))), remaining
+    end
+    remaining = math.min(remaining, total)
+    local after = nextBlock:lower():find('harvest', 1, true) and 0 or 1
+    local stage = math.max(1, math.floor(tonumber(info.stage) or 1))
+    local stages = stage + after
+    local grown = (stage - 1) * total + (total - remaining)
+    local percent = math.floor(grown / (stages * total) * 100 + 0.5)
+    return math.max(0, math.min(99, percent)), remaining + after * total
+end
+
+-- The time line under the bar: until harvest.
+function D8Crops.HarvestLabel(seconds)
+    local s = tonumber(seconds) or 0
+    if s <= 0 then return 'Any moment now' end
+    return 'Ready in ' .. D8Crops.FormatDuration(s)
+end
+
 function D8Crops.FormatStage(stage, percent)
     local p = tonumber(percent) or 0
     if p >= 100 then

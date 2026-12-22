@@ -230,7 +230,7 @@ do
     local players = { [1] = { source = 1, position = { x = 100.5, y = 51, z = 197 }, entityId = 7, isAdmin = true } }
     E.GetPlayer = function(src) return players[src] end
     E.GetPlayers = function() return { 1 } end
-    E.GetEntityCoords = function() return players[1].position end
+    E.GetEntityCoords = nil      -- servers have no GetEntityCoords
     E.IsPlayerAceAllowed = function() return true end
     E.GetPlayerSteamId = function() return 'steam:1' end
     E.GetPlayerName = function() return 'Tester' end
@@ -284,6 +284,12 @@ do
     check(handled == nil, 'server: a vending machine is not taken over by the remote')
     handled = W.handlers['blockActivated']({ source = 1 }, { x = 100, y = 51, z = 200, name = 'tvLargeStand2x2' })
     check(handled == true, 'server: a TV block opens the remote')
+
+    -- a player whose game has not placed them yet (position all zero) is told to come closer, without an error
+    players[2] = { source = 2, position = { x = 0, y = 0, z = 0 }, entityId = 9, isAdmin = false }
+    E.source = 2
+    local okOpen, errOpen = pcall(W.handlers['d8-tv:requestOpen'], 101, 51, 200)
+    check(okOpen, 'server: no position yet: no error (' .. tostring(errOpen) .. ')')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

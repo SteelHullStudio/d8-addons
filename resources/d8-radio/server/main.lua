@@ -24,12 +24,12 @@ local function notifyPlayer(source, text, kind)
     end
 end
 
+-- GetPlayer's position; nil before the player has spawned (all zero). Servers have no GetEntityCoords to ask.
 local function getPlayerPos(source)
     local p = GetPlayer(source)
     if p and p.position and (p.position.x ~= 0 or p.position.y ~= 0 or p.position.z ~= 0) then
         return p.position
     end
-    if p and p.entityId and p.entityId >= 0 then return GetEntityCoords(p.entityId) end
     return nil
 end
 
