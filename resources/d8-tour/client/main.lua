@@ -53,8 +53,31 @@ local function resolve(sc, v, depth)
     return out
 end
 
+-- A camera by the scene's railway (a d8-rails scene that lays a loop: the server says where its gap and middle are).
+-- gap = { out, along, up, lookUp }: from the middle of the gap, out metres away from the loop, along the track and up;
+-- loop = { ... }: the same from the middle of the loop. It looks at that middle. nil without such a railway.
+local function railPose(sc, spec)
+    local g = sc.rail
+    if type(g) ~= 'table' or type(spec) ~= 'table' or type(g.u) ~= 'table' or type(g.v) ~= 'table' then return nil end
+    local c, base = spec.gap, g.gap
+    if type(c) ~= 'table' then c, base = spec.loop, g.middle end
+    if type(c) ~= 'table' or type(base) ~= 'table' then return nil end
+    local out, along, up = tonumber(c.out) or 8, tonumber(c.along) or 0, tonumber(c.up) or 4
+    return { x = base.x + g.v.x * out + g.u.x * along, y = base.y + up, z = base.z + g.v.z * out + g.u.z * along },
+        { x = base.x, y = base.y + (tonumber(c.lookUp) or 0), z = base.z }
+end
+
 local function cameraOpts(sc, cam)
     if type(cam) ~= 'table' then return nil end
+    if cam.gap or cam.loop then
+        local pos, look = railPose(sc, cam)
+        if not pos then return nil end
+        local o = { pos = pos, lookAt = look, fov = cam.fov, duration = cam.duration, ease = cam.ease, focus = cam.focus,
+            showPlayer = cam.showPlayer, showHands = cam.showHands, freeze = cam.freeze }
+        local fp, fl = railPose(sc, cam.from)
+        if fp then o.from = { pos = fp, lookAt = fl, fov = cam.from.fov } end
+        return o
+    end
     if type(cam.orbit) == 'table' then
         local o = cam.orbit
         local t = abs(sc, o.target or { 0, 1, 0 })
@@ -207,7 +230,8 @@ local function runStop(tk, i, info)
         if tour.auto then if i < #tour.stops then play(i + 1) else outro() end end
         return
     end
-    local sc = { id = stop.scene, ox = tonumber(info.ox), oy = tonumber(info.oy), oz = tonumber(info.oz), given = {} }
+    local sc = { id = stop.scene, ox = tonumber(info.ox), oy = tonumber(info.oy), oz = tonumber(info.oz), given = {},
+        rail = type(info.rail) == 'table' and info.rail or nil }
     tour.sc, tour.def = sc, def
     page('stop', { i = i, total = #tour.stops, title = stop.title, text = stop.text, tag = stop.tag })
     -- the first view: the scene's own camera, or the visitor's eye
@@ -416,5 +440,5 @@ AddEventHandler('onClientResourceStop', function(name)
 end)
 
 -- for the tests
-D8TourClient = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, eyeCamera = function(sc, def) return eyeCamera(sc, def) end,
+D8TourClient = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, railPose = railPose, eyeCamera = function(sc, def) return eyeCamera(sc, def) end,
     state = function() return tour end }

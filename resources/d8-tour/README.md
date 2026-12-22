@@ -4,7 +4,7 @@ A guided tour for a showcase server. Every visitor is held from the moment they 
 the server's scenes through a cinematic camera, with a short story per stop: one after the other, or picked from a
 menu. Nobody walks around; the tour ends with how to run your own Day8 server.
 
-Needs Day8Core 0.7.205 or newer and **d8-showcase 0.3.38** or newer (the stops are its scenes).
+Needs Day8Core 0.7.205 or newer and **d8-showcase 0.4.2** or newer (the stops are its scenes).
 
 ## Install
 
@@ -29,6 +29,10 @@ playing as normal.
     (`Studios` at once, `StudioSpacing` apart); a visitor beyond that skips the studio stops;
   - **scenes on the ground** are shared: the first visitor who comes places the props, vehicles or railway, the last
     one who leaves takes them away. d8-showcase puts every block back as it was.
+  - **the loop stop** (`d8-rails-close`, d8-rails 0.1.15) lays an open loop in the visitor's own studio and puts
+    them beside its open end; build mode and auto-complete show the piece made to measure that closes it, with its
+    cost. The loop goes when the visitor moves on. A shared railway on the ground is laid again by the next visitor
+    after d8-rails restarted.
 - The visitor's game flies the scene's camera (or a slow push-in at eye height), opens the demo screens of the scene and
   shows the story, the progress and the controls.
 - The clock is kept at golden hour (`Clock`, set back only when it is more than `ClockSlack` minutes off, while a

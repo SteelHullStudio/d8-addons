@@ -74,6 +74,7 @@ place is in another world than the server's: then `/showcase here <scene>` runs 
 | The weather (`SetWeather`) | everyone | Cleared at the end; a weather resource on the server takes over again. |
 | Props: blocks and vehicles a scene places | everyone near | Taken away after each scene. A block that cannot be put back right then (its area unloaded, a crash) is remembered and put back at the next run. |
 | The railway of the d8-rails scenes: track, a train, a locomotive wreck and a gravel bed under the track | everyone near | Taken up when the run ends. It never goes into d8-rails' save, so a crash during a run cannot bring it back. When d8-rails restarts during a run, its track goes with it: the showcase forgets it (it never takes up anything of the new d8-rails) and the next rail scene lays it again on the same bed. |
+| The open loop of `d8-rails-close` (d8-rails 0.1.15), in the studio | everyone near | Laid with `persist = false` like the line and taken up when the scene ends. Build mode and auto-complete are d8-rails' own: the preview with its cost is real, and nothing is laid because the player never confirms it. |
 | The sky studio, 70 blocks above the ground | everyone near | Taken down at the end. No block gravity in its box during the run. |
 | Zombies and animals within `TidyRadius` of a scene | everyone near | Removed; they come back by themselves. |
 | Demo items a scene gives you | you | Taken back after the scene. |
@@ -244,7 +245,8 @@ nothing in them moves a player or touches the clock or the weather:
 | `StudioOrigin(dx, dz)` | Where a studio dx, dz beside the usual one would float. |
 | `BuildStudio(key, dx, dz)` | Builds a studio for key (once): `{ x, y, z, spot }` or nil and why. |
 | `PlaceProps(key, blocks, vehicles)` | Blocks and vehicles at world positions, kept under key: `{ placed, failed }`. |
-| `LayRailway(key, def)` | The showcase railway (d8-rails) under key. |
+| `LayRailway(key, def)` | The showcase railway (d8-rails) under key: the straight line with its train, or with `shape = 'loop'` the open loop of `d8-rails-close` (from `x, y, z` along `heading`); the answer carries the loop's open ends, gap, middle and a spot beside its open end (`geo`). |
+| `TakeUpRailway(key)` | Takes up the railway of key (track, train, wreck, bed); the rest of the key stays. |
 | `ClearProps(key)` | Takes the blocks and vehicles of key away (its studio and railway stay). |
 | `EndKey(key)` | Everything of key goes: props, studio, railway and the studio's no-gravity zone. |
 

@@ -101,10 +101,13 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Visitors
 -- ---------------------------------------------------------------------------------------------------------------
-local tours = {}      -- source -> { stops, slot, studio, studioKey, propsKey, shared, stop, busy, queued }
+local tours = {}      -- source -> { stops, slot, studio, studioKey, propsKey, studioRail, shared, stop, busy, queued }
 local slots = {}      -- studio slot -> source
 local shared = {}     -- scene id -> { key, users = { [source] = true }, n }
 local outside = {}    -- admins who stepped out (a restart of this resource does not pull them back in)
+-- Counts the starts of d8-rails. d8-showcase forgets the ids of its railways when d8-rails stops (they begin at 1 again
+-- after an ensure); a shared railway laid under an older count is laid again, on its own bed, by the next visitor.
+local railGen = 0
 
 local function absBlocks(list, o)
     local out = {}
@@ -129,6 +132,10 @@ end
 -- The stop a visitor leaves: their studio props go, and a shared scene loses a watcher (the last one clears it).
 local function release(src, t)
     local sc = showcase()
+    if t.studioRail then
+        if sc then pcall(function() sc:TakeUpRailway(t.studioKey) end) end
+        t.studioRail = nil
+    end
     if t.propsKey then
         if sc then pcall(function() sc:ClearProps(t.propsKey) end) end
         t.propsKey = nil
@@ -231,7 +238,7 @@ local function prepare(src, t, i)
     keepSky()
     release(src, t)
     local p = def.player or {}
-    local o
+    local o, rail
     if def.place == 'studio' then
         local studio, why = ensureStudio(src, t, sc)
         if not studio then return nil, why end
@@ -244,6 +251,25 @@ local function prepare(src, t, i)
             t.propsKey = t.studioKey
         end
         teleport(src, o, p)
+        -- an open loop of the scene's own (d8-rails 0.1.15), laid for this visitor and taken up with the stop
+        if type(def.railway) == 'table' and def.railway.shape == 'loop' then
+            local rw, at = def.railway, def.railway.at or {}
+            local res, why = sc:LayRailway(t.studioKey, { shape = 'loop', x = o.x + (tonumber(at[1]) or 0),
+                y = o.y + (tonumber(at[2]) or 0), z = o.z + (tonumber(at[3]) or 0), heading = rw.heading, long = rw.long,
+                short = rw.short })
+            t.studioRail = true
+            rail = type(res) == 'table' and res.geo or nil
+            if not res then log(('%s: no loop: %s'):format(stop.scene, tostring(why))) end
+            -- player = { atRail = true }: beside the loop's open end, facing it (where build mode and auto-complete
+            -- pick that end), on a block of its own
+            local sp = rail and rail.spot
+            if sp and p.atRail then
+                local floor = (sc:GetStudio() or {}).floor or 'concreteShapes:cube'
+                sc:PlaceProps(t.studioKey, { { name = floor, x = sp.x, y = sp.y - 1, z = sp.z } }, {})
+                t.propsKey = t.studioKey
+                teleport(src, { x = sp.x, y = sp.y, z = sp.z }, { heading = sp.heading })
+            end
+        end
     else
         local places = sc:GetPlaces() or {}
         local base = def.origin or (def.place and places[def.place])
@@ -261,16 +287,21 @@ local function prepare(src, t, i)
         teleport(src, o, p)
         if def.blocks or def.vehicles or def.railway then
             local sh = shared[stop.scene]
+            local function layRailway()
+                local rw = def.railway
+                local res, why = sc:LayRailway(sh.key, { x = o.x, z = o.z, heading = rw.heading, pieces = rw.pieces,
+                    consist = rw.consist, lights = rw.lights, wreck = rw.wreck })
+                if not res then log(('%s: no railway: %s'):format(stop.scene, tostring(why))) end
+                sh.railGen = railGen
+            end
             if not sh then
                 sh = { key = 'tour-scene-' .. stop.scene, users = {}, n = 0 }
                 shared[stop.scene] = sh
-                if type(def.railway) == 'table' then
-                    local rw = def.railway
-                    local res, why = sc:LayRailway(sh.key, { x = o.x, z = o.z, heading = rw.heading, pieces = rw.pieces,
-                        consist = rw.consist, lights = rw.lights, wreck = rw.wreck })
-                    if not res then log(('%s: no railway: %s'):format(stop.scene, tostring(why))) end
-                end
+                if type(def.railway) == 'table' then layRailway() end
                 if def.blocks or def.vehicles then placeProps(sc, sh.key, def, o, stop.scene) end
+            elseif type(def.railway) == 'table' and sh.railGen ~= railGen then
+                -- d8-rails started again while this railway stood: its track went with it (d8-showcase forgot the ids)
+                layRailway()
             end
             if not sh.users[src] then
                 sh.users[src] = true
@@ -280,7 +311,7 @@ local function prepare(src, t, i)
         end
     end
     t.stop = i
-    return { ox = o.x, oy = o.y, oz = o.z }
+    return { ox = o.x, oy = o.y, oz = o.z, rail = rail }
 end
 
 local play
@@ -384,6 +415,7 @@ end)
 AddEventHandler('onResourceStart', function(name)
     -- d8-weather (re)started: its sky is its own again until the next stop change clears it
     if name == 'd8-weather' then skyCleared = false end
+    if name == 'd8-rails' then railGen = railGen + 1 end
 end)
 
 -- /tour leave: an admin steps out (free to move, on the ground at ReleaseSpot); /tour join: back into the tour.
@@ -447,4 +479,5 @@ CreateThread(function()
 end)
 
 -- for the tests
-D8Tour = { tours = tours, slots = slots, shared = shared, outside = outside, keepSky = keepSky, buildStops = buildStops }
+D8Tour = { tours = tours, slots = slots, shared = shared, outside = outside, keepSky = keepSky, buildStops = buildStops,
+    railGen = function() return railGen end }

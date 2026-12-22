@@ -2478,6 +2478,32 @@ Scenes['d8-rails-build'] = {
     cleanup = cat(times(4, PREV), { { command = 'd8rail_build' } }),
 }
 
+-- d8-rails 0.1.15: an open loop in the studio (laid with persist = false and taken up after the scene) that comes back a
+-- metre beside itself and 8 m short of its start. Only an S-bend made to measure closes such a gap. The player stands
+-- beside the open end (the server works out where: player.atRail), build mode goes on and auto-complete starts from
+-- that end: d8-rails itself shows the way with its cost, as ghost pieces and in the build bar, and lays nothing.
+Scenes['d8-rails-close'] = {
+    family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' },
+    title = 'Close the loop',
+    caption = 'A loop that comes back a metre beside itself is closed with one piece made to measure; auto-complete shows the way and its cost before it lays anything.',
+    place = 'studio', time = { 13, 30 }, weather = 'clear',
+    keepPlayer = true,
+    -- the start piece at the north side of the studio, heading east; the curves turn right, so the loop lies south of it
+    railway = { shape = 'loop', at = { 1, 0, 7 }, heading = 90, long = 2, short = 1 },
+    -- first on a block at the north edge; once the loop lies there, beside its open end, facing it
+    player = { at = { 0, 0, 10 }, heading = 180, atRail = true },
+    blocks = pad(-1, 1, 9, 11),
+    camera = { gap = { out = 9, along = -1, up = 5 }, from = { loop = { out = 22, up = 18 } }, fov = 50, duration = 5 },
+    -- build mode on, then auto-complete from the end the player faces (the server needs a moment to send the open ends)
+    setup = { { command = 'd8rail_build' }, { wait = 2 }, { command = 'railcomplete' }, { wait = 2.5 } },
+    shots = {
+        { name = 'preview', mode = 'ui', main = true },
+        { name = 'loop', mode = 'ui', camera = { loop = { out = 18, up = 15 }, fov = 55, duration = 5 } },
+    },
+    -- build mode off: the preview goes with it
+    cleanup = { { command = 'd8rail_build' } },
+}
+
 -- Screens that close themselves --------------------------------------------------------------------------------------
 
 Scenes['d8-admin'] = {
@@ -2559,12 +2585,16 @@ local Order = {
     -- the storm comes late: the rainbow d8-weather shows after rain would otherwise sit on the daytime badges
     'd8-weather-blizzard', 'd8-weather-quake', 'd8-weather-fog', 'd8-weather', 'd8-weather-aurora',
     'd8-rails', 'd8-rails-driver', 'd8-rails-cab', 'd8-rails-wreck', 'd8-rails-night',
-    'd8-rails-build',
+    'd8-rails-build', 'd8-rails-close',
     'd8-admin', 'd8-example-client',
     'd8-rails-storage', 'd8-weather-panel',
 }
 
 local Notes = {
+    'd8-rails-close (d8-rails 0.1.15): an open loop in the studio, laid with PlaceManagedTrack (persist = false) and '
+        .. 'taken up after the scene. Build mode (d8rail_build) and auto-complete (railcomplete) are d8-rails\' own, so the '
+        .. 'preview with its cost is the real one; nothing is laid (the player never confirms). Closing the loop for real '
+        .. 'needs a d8-rails export that lays the piece made to measure with persist = false; there is none yet.',
     'd8-rails: the showcase lays its own railway for these scenes (ops.railway: 48 m of straight track with d8-rails\' '
         .. 'PlaceManagedTrack, a shunter with three mine carts with SpawnManagedTrain, a wreck with SpawnWreck) at RAIL and '
         .. 'takes it up again when the run ends. RAIL should be open, fairly level ground; the track lies level with the '

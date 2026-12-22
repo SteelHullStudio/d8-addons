@@ -29,6 +29,10 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 3. Add `ensure d8-sit` (and any other desired resources) to your `day8.cfg`.
 4. Optionally copy `config.default.lua` to `config.lua` inside a resource to customize settings.
 
+## Before a release
+
+`tools/api-check/run.sh <day8-core checkout>` checks every resource against the Day8 API: natives that do not exist or sit on the other side, argument counts, exports, events, key mappings that cannot fire. Its `README.md` explains how to read the report and how to check other repos with it. The Lua tests are in `tests/` (run them from the repo root with `luajit tests/<name>.lua`).
+
 ## License
 
 MIT License — Copyright (c) 2026 Steel Hull Studio. See [LICENSE](LICENSE).

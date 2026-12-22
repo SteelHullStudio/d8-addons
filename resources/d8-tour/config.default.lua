@@ -92,6 +92,9 @@ Config.Stops = {
     { scene = 'd8-rails', title = 'Railways',
       text = 'd8-rails: lay your own track, then drive a diesel shunter with mine carts through Navezgane. All of it '
           .. 'is one Day8 resource.' },
+    { scene = 'd8-rails-close', title = 'Close the loop',
+      text = 'New in d8-rails: a loop that comes back a metre beside itself is closed with one piece made to measure, and '
+          .. 'auto-complete shows the way and what it costs before it lays anything.' },
     { scene = 'd8-tv', title = 'Live TV screens',
       text = 'd8-tv turns the game\'s TVs into screens that everyone sees alike: a clock with news, a slideshow, your '
           .. 'server\'s info.' },

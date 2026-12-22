@@ -55,7 +55,21 @@ local function newWorld(opts)
             W.lastProps = { key = key, blocks = blocks, vehicles = vehicles }
             return { placed = #blocks + #vehicles, failed = {} }
         end,
-        LayRailway = function(_, key) W.calls[#W.calls + 1] = 'LayRailway ' .. key; W.keys[key] = true; return { y = 61, pieces = 24 } end,
+        LayRailway = function(_, key, d)
+            W.calls[#W.calls + 1] = 'LayRailway ' .. key .. (d and d.shape == 'loop' and ' loop' or '')
+            W.keys[key] = true
+            W.lastRail = d
+            if d and d.shape == 'loop' then
+                -- the loop's open end 8 m from its start; the spot 4.5 m beside it, outside, facing it
+                local b = { x = d.x - 8, y = d.y + 0.2, z = d.z - 1 }
+                return { y = d.y, pieces = 16, geo = { a = { x = d.x, y = d.y + 0.2, z = d.z }, b = b,
+                    gap = { x = d.x - 4, y = d.y + 0.2, z = d.z - 0.5 }, middle = { x = d.x, y = d.y + 0.2, z = d.z - 7 },
+                    u = { x = 1, z = 0 }, v = { x = 0, z = 1 }, along = 8, side = 1,
+                    spot = { x = b.x, y = d.y, z = b.z + 4.5, heading = 180 } } }
+            end
+            return { y = 61, pieces = 24 }
+        end,
+        TakeUpRailway = function(_, key) W.calls[#W.calls + 1] = 'TakeUpRailway ' .. key; return true end,
         ClearProps = function(_, key) W.calls[#W.calls + 1] = 'ClearProps ' .. key; return true end,
         EndKey = function(_, key) W.calls[#W.calls + 1] = 'EndKey ' .. key; W.keys[key] = nil; return true end,
     }
@@ -446,6 +460,49 @@ do
     W.step(1000)
     W.join(9)
     check(W.joinHold == nil and W.held[9] == nil and #W.events('d8-tour:welcome', 9) == 0, 'off: nobody is held or welcomed')
+end
+
+-- 15. the loop stop (d8-rails 0.1.15): laid in the visitor's own studio, the visitor beside its open end, the loop's
+-- geometry in the answer for the camera, and taken up again when the visitor moves on
+do
+    local W = newWorld()
+    W.join(1)
+    W.play(1, 'd8-rails-close')
+    local r = W.last('d8-tour:ready', 1)
+    check(W.count('LayRailway tour-studio-0 loop') == 1, 'loop stop: the loop is laid in the visitor\'s own studio')
+    local d = W.lastRail or {}
+    local at = SCENES['d8-rails-close'].railway.at
+    check(d.x == 1072.5 + at[1] and d.z == 336.5 + at[3] and d.y == 130 + at[2], 'loop stop: from the scene\'s start piece in that studio')
+    check(r and r.args[2].rail and r.args[2].rail.spot and r.args[2].rail.gap, 'loop stop: the answer carries the loop\'s gap and spot')
+    local sp = r and r.args[2].rail.spot
+    check(sp and W.pos[1] and math.abs(W.pos[1].x - sp.x) < 1e-6 and math.abs(W.pos[1].z - sp.z) < 1e-6, 'loop stop: the visitor stands on the spot by the open end')
+    check(W.count('PlaceProps tour-studio-0') == 2, 'loop stop: the studio pad and a block under the spot')
+    W.play(1, 'd8-tv')
+    check(W.count('TakeUpRailway tour-studio-0') == 1 and W.count('ClearProps tour-studio-0') >= 1, 'loop stop: moving on takes the loop up')
+    W.fire('playerDropped', { source = 1 }, 'disconnect')
+    check(W.count('TakeUpRailway tour-studio-0') == 1 and W.count('EndKey tour-studio-0') == 1, 'loop stop: leaving ends the studio')
+end
+
+-- 16. a shared railway is laid again after d8-rails restarted, while visitors still stand at it
+do
+    local W = newWorld()
+    W.join(1); W.join(2)
+    W.play(1, 'd8-rails')
+    W.fire('onResourceStart', 'd8-rails')
+    W.play(2, 'd8-rails')
+    check(W.count('LayRailway tour-scene-d8-rails') == 2, 'rails restart: the next visitor lays the shared railway again')
+    W.play(1, 'd8-rails')
+    check(W.count('LayRailway tour-scene-d8-rails') == 2, 'rails restart: once, not at every visit')
+end
+
+-- 17. the visitor's game flies the camera by the loop the server laid
+do
+    local G = newClient()
+    local geo = { gap = { x = 0, y = 130, z = 0 }, middle = { x = 0, y = 130, z = -7 }, u = { x = 1, z = 0 }, v = { x = 0, z = 1 },
+        spot = { x = -8, y = 130, z = 3.5, heading = 180 } }
+    local cam = G.C.D8TourClient.cameraOpts({ rail = geo }, SCENES['d8-rails-close'].camera)
+    check(cam and cam.lookAt and cam.lookAt.x == 0 and cam.lookAt.z == 0 and cam.from and cam.from.lookAt.z == -7, 'client: the loop stop\'s camera looks at the gap, flying in from above the loop')
+    check(G.C.D8TourClient.cameraOpts({}, SCENES['d8-rails-close'].camera) == nil, 'client: no loop, no rail camera (the eye view instead)')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))
