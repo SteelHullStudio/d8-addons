@@ -104,7 +104,7 @@ for _, file in ipairs(Config.EmoteFiles) do
         list[#list + 1] = e
     end
 end
-check(#list == 104, 'the lists have 104 emotes (' .. #list .. ')')
+check(#list == 110, 'the lists have 110 emotes (' .. #list .. ')')
 check(#twice == 0, 'no name twice ' .. table.concat(twice, ','))
 local packs = {}
 local function clipsOf(file) packs[file] = packs[file] or decode(readFile(ROOT .. file)); return packs[file] end
@@ -137,7 +137,7 @@ end
 check(#big == 0, 'every clip is small enough to send ' .. table.concat(big, ','))
 check(#missing == 0, 'every emote names a clip that is there, with the same loop, mask and length ' .. table.concat(missing, ','))
 check(#badKeys == 0, 'the keys of every bone are in order and inside the clip ' .. table.concat(badKeys, ','))
-check(printed[1] and printed[1]:find('Loaded 104 emote', 1, true), 'the server loads all 104 emotes: ' .. tostring(printed[1]))
+check(printed[1] and printed[1]:find('Loaded 110 emote', 1, true), 'the server loads all 110 emotes: ' .. tostring(printed[1]))
 
 -- a single emote on the player's entity for everyone
 call('d8-emotes:play', 1, 'wave')

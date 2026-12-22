@@ -1,6 +1,6 @@
 # d8-emotes
 
-Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and 104 emotes made for the 7 Days to
+Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and 110 emotes made for the 7 Days to
 Die player body. Everyone around sees them, also players who join while an emote is playing.
 
 Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `StopAnimation`).
@@ -26,7 +26,7 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
 
 ## The emotes
 
-104 emotes in nine categories. Upper-body ones can be done while walking and on a seat.
+110 emotes in nine categories. Upper-body ones can be done while walking and on a seat.
 
 ### Actions
 
@@ -101,6 +101,12 @@ Rude and silly ones. Leave them out by taking them from `data/custom.json`.
 | `needtoilet` | Need the Toilet | full body, loops |
 | `squatpush` | Squat and Push | full body, loops |
 | `chicken` | Chicken | full body, loops |
+| `pointlaugh` | Point and Laugh | upper body, loops |
+| `sneeze` | Sneeze | upper body, once, sound |
+| `hiccup` | Hiccups | upper body, once, sound |
+| `slowclap` | Slow Clap | upper body, loops |
+| `mindblown` | Mind Blown | upper body, once |
+| `dab` | Dab | upper body, once |
 
 ### Greetings
 

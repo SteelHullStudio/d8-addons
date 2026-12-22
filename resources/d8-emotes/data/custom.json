@@ -997,5 +997,87 @@
     "length": 4,
     "loop": true,
     "upperBody": false
+  },
+  {
+    "name": "pointlaugh",
+    "label": "Point and Laugh",
+    "category": "Funny",
+    "anim": "anims/funny.json#pointlaugh",
+    "length": 3.2,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "sneeze",
+    "label": "Sneeze",
+    "category": "Funny",
+    "anim": "anims/funny.json#sneeze",
+    "length": 3.9,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 1.0,
+        "files": [
+          "audio/sneeze.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "hiccup",
+    "label": "Hiccups",
+    "category": "Funny",
+    "anim": "anims/funny.json#hiccup",
+    "length": 4.6,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 0.42,
+        "files": [
+          "audio/hiccup.wav"
+        ]
+      },
+      {
+        "at": 1.72,
+        "files": [
+          "audio/hiccup.wav"
+        ]
+      },
+      {
+        "at": 3.02,
+        "files": [
+          "audio/hiccup.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "slowclap",
+    "label": "Slow Clap",
+    "category": "Funny",
+    "anim": "anims/funny.json#slowclap",
+    "length": 4.8,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "mindblown",
+    "label": "Mind Blown",
+    "category": "Funny",
+    "anim": "anims/funny.json#mindblown",
+    "length": 3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "dab",
+    "label": "Dab",
+    "category": "Funny",
+    "anim": "anims/funny.json#dab",
+    "length": 2.2,
+    "loop": false,
+    "upperBody": true
   }
 ]
