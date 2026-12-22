@@ -100,5 +100,32 @@ local ok, err = pcall(sort, { { name = 'resourceWood', count = 5 } }, {})
 check(ok, 'a player still loading in: no error (' .. tostring(err) .. ')')
 check(toClient[1] and toClient[1].data.containerCount == 0, 'and no boxes')
 
+-- a Day8Core that tells what it took: every item keeps its own quality and wear, in the box and on the way back
+do
+    local add, take, give = AddContainerItem, TakeItem, GiveItem
+    local put, back, room = {}, {}, 2
+    local function line(n, q, o) return ('%d Q%s %s %s'):format(n, tostring(q), tostring(o and o.durability), tostring(o and o.maxDurability)) end
+    function AddContainerItem(_, _, _, _, n, q, o) if room <= 0 then return 0 end room = room - 1 put[#put + 1] = line(n, q, o) return n end
+    function GiveItem(_, _, n, q, o) back[#back + 1] = line(n, q, o) return true end
+    local answer
+    function TakeItem(_, _, n, cb) cb(true, n, answer) end
+    listed = { { x = 11, y = 40, z = 10, name = 'cntStorageChest', label = 'Guns', locked = false, owner = 'Steam_76561190000000001',
+        items = { { name = 'gunHandgunT1Pistol', count = 1, quality = 1, slot = 0 }, { name = 'resourceWood', count = 1, quality = 0, slot = 1 } } } }
+    source = 1
+    now = now + 5000
+    answer = { { name = 'gunHandgunT1Pistol', count = 1, quality = 2, durability = 0.4 }, { name = 'gunHandgunT1Pistol', count = 1, quality = 5, durability = 1, maxDurability = 0.8 },
+        { name = 'gunHandgunT1Pistol', count = 1, quality = 3, durability = 0.1 } }
+    sort({ { name = 'gunHandgunT1Pistol', count = 3, quality = 6 } }, { mode = 'existing' })
+    check(table.concat(put, '; ') == '1 Q2 0.4 nil; 1 Q5 1 0.8', 'into the box with their own quality and wear, not with what the bag list said: ' .. table.concat(put, '; '))
+    check(table.concat(back, '; ') == '1 Q3 0.1 nil', 'what did not fit comes back as worn as it was: ' .. table.concat(back, '; '))
+    check(toClient[#toClient].data.totalItems == 2, 'the summary counts the two')
+    now = now + 5000
+    put, back, room = {}, {}, 5
+    answer = { { name = 'resourceWood', count = 6000, quality = 0 }, { name = 'resourceWood', count = 50, quality = 0 } }
+    sort({ { name = 'resourceWood', count = 6050, quality = 1 } }, { mode = 'existing' })
+    check(table.concat(put, '; ') == '6050 Q1 nil nil', 'plain stacks in one go: ' .. table.concat(put, '; '))
+    AddContainerItem, TakeItem, GiveItem = add, take, give
+end
+
 io.write(('d8-autosort_server_test: %d passed, %d failed'):format(passed, failed), '\n')
 os.exit(failed == 0 and 0 or 1)

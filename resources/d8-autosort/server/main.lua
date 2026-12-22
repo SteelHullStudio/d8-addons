@@ -160,6 +160,26 @@ local function findTargetContainer(itemName, containers, mode, enabledCats)
     return nil
 end
 
+-- What was taken as { count, quality, wear } per stack; wear is nil or the options of GiveItem and AddContainerItem.
+local function takenStacks(items, job)
+    if type(items) ~= 'table' or #items == 0 then return { { count = job.count, quality = job.quality } } end
+    local list = {}
+    for _, it in ipairs(items) do
+        local quality = tonumber(it.quality) or 0
+        local wear = nil
+        if it.durability or it.maxDurability then
+            wear = { durability = it.durability, maxDurability = it.maxDurability }
+        end
+        local last = list[#list]
+        if last and not wear and not last.wear and last.quality == math.max(1, quality) then
+            last.count = last.count + it.count -- plain items: one go, not one per stack
+        else
+            list[#list + 1] = { count = it.count, quality = math.max(1, quality), wear = wear }
+        end
+    end
+    return list
+end
+
 RegisterNetEvent('d8-autosort:executeSort', {
     rate = 2,
     burst = 3,
@@ -264,17 +284,26 @@ RegisterNetEvent('d8-autosort:executeSort', {
         end
 
         local job = plan[idx]
-        TakeItem(source, job.name, job.count, function(ok)
+        TakeItem(source, job.name, job.count, function(ok, _, items)
             if ok then
                 local c = job.container
-                -- AddContainerItem answers how many went in (0 when the box is full); what did not fit goes back,
-                -- so nothing is ever lost
-                local callOk, added = pcall(addFn, c.x, c.y, c.z, job.name, job.count, job.quality)
                 local moved = 0
-                if callOk and added == true then
-                    moved = job.count
-                elseif callOk then
-                    moved = math.max(0, math.min(job.count, math.floor(tonumber(added) or 0)))
+                -- Day8Core tells what it took (from 0.7.218): each stack goes in with its own quality and wear, so a
+                -- sort repairs nothing. An older one does not: all of it with the quality the bag showed.
+                for _, st in ipairs(takenStacks(items, job)) do
+                    -- AddContainerItem answers how many went in (0 when the box is full); what did not fit goes back,
+                    -- so nothing is ever lost
+                    local callOk, added = pcall(addFn, c.x, c.y, c.z, job.name, st.count, st.quality, st.wear)
+                    local n = 0
+                    if callOk and added == true then
+                        n = st.count
+                    elseif callOk then
+                        n = math.max(0, math.min(st.count, math.floor(tonumber(added) or 0)))
+                    end
+                    moved = moved + n
+                    if n < st.count then
+                        GiveItem(source, job.name, st.count - n, st.quality, st.wear)
+                    end
                 end
                 if moved > 0 then
                     totalMoved = totalMoved + moved
@@ -282,9 +311,6 @@ RegisterNetEvent('d8-autosort:executeSort', {
                         touchedContainers[c.key] = true
                         touchedCount = touchedCount + 1
                     end
-                end
-                if moved < job.count then
-                    GiveItem(source, job.name, job.count - moved, job.quality)
                 end
             end
             step(idx + 1)
