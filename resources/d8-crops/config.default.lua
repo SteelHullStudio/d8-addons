@@ -11,9 +11,6 @@ Config = {
     -- Show the DAY8 Minimal Dark NUI tooltip when looking at a crop.
     EnableHudTooltip = true,
 
-    -- Also set a per-player world block label using SetBlockInfo on the server.
-    EnableWorldBlockInfo = false,
-
     -- Show crops that are already fully grown ("Ready to harvest").
     ShowMatureCrops = true,
 }

@@ -27,9 +27,6 @@ local function hideTooltip()
         isShowing = false
         lastInfo = nil
         SendNUIMessage({ type = 'hideCrop' })
-        if Config and Config.EnableWorldBlockInfo then
-            TriggerServerEvent('d8-crops:clearLabel')
-        end
     end
 end
 
@@ -82,7 +79,10 @@ end)
 
 RegisterNetEvent('d8-crops:cropInfo', function(data)
     if GetGameTimer() < previewUntil then return end   -- an answer to an earlier look must not replace a preview
-    if type(data) ~= 'table' or not data.isCrop then
+    if type(data) ~= 'table' then return end
+    -- only the answer for the block looked at now: the player may have looked away while it was on its way
+    if data.x and lastTargetKey ~= (math.floor(data.x) .. ':' .. math.floor(data.y) .. ':' .. math.floor(data.z)) then return end
+    if not data.isCrop then
         hideTooltip()
         return
     end
@@ -121,33 +121,27 @@ CreateThread(function()
                 if bp then
                     local bx, by, bz = math.floor(bp.x), math.floor(bp.y), math.floor(bp.z)
                     local key = bx .. ':' .. by .. ':' .. bz
+                    lastTargetKey = key
+                    -- This game says whether it is a crop and whether it is ripe. How far a growing crop is, only the
+                    -- server's game knows: here every stage counts from its start (0 % on a dedicated server).
                     local localCropFn = rawget(_G, 'GetCropGrowthInfo')
-
-                    if type(localCropFn) == 'function' and not (Config and Config.EnableWorldBlockInfo) then
-                        local ok, info = pcall(localCropFn, bx, by, bz)
-                        if ok and type(info) == 'table' and info.isCrop then
-                            local pct = math.max(0, math.min(100, math.floor((tonumber(info.percent) or 0) + 0.5)))
-                            local rem = math.max(0, tonumber(info.remainingSeconds) or 0)
-                            showTooltip({
-                                isCrop = true,
-                                x = bx,
-                                y = by,
-                                z = bz,
-                                blockName = info.blockName,
-                                label = D8Crops.FormatLabel(info),
-                                stage = info.stage,
-                                stageLabel = D8Crops.FormatStage(info.stage, pct),
-                                remainingSeconds = rem,
-                                totalSeconds = tonumber(info.totalSeconds) or 0,
-                                percent = pct,
-                                timeLabel = D8Crops.FormatDuration(rem),
-                            })
-                        else
-                            hideTooltip()
-                        end
+                    local ok, info = false, nil
+                    if type(localCropFn) == 'function' then ok, info = pcall(localCropFn, bx, by, bz) end
+                    if ok and (type(info) ~= 'table' or not info.isCrop) then
+                        hideTooltip()                       -- no crop: nothing to ask the server
+                    elseif ok and (type(info.nextBlock) ~= 'string' or info.nextBlock == '') then
+                        showTooltip({                       -- ripe: complete as it is
+                            isCrop = true, x = bx, y = by, z = bz,
+                            blockName = info.blockName,
+                            label = D8Crops.FormatLabel(info),
+                            stage = info.stage,
+                            stageLabel = D8Crops.FormatStage(info.stage, 100),
+                            remainingSeconds = 0,
+                            percent = 100,
+                            timeLabel = 'Ready to harvest',
+                        })
                     else
-                        -- Query server (also updates live countdown while aiming at same crop)
-                        lastTargetKey = key
+                        -- growing, or no local reading: the server answers (also the live countdown while aiming)
                         TriggerServerEvent('d8-crops:queryCrop', bx, by, bz)
                     end
                 else
