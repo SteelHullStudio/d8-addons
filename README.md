@@ -1,5 +1,11 @@
 # d8-addons
 
+Free add-ons for 7 Days to Die servers that run [Day8](https://day8.steelhullstudio.nl/): a world map, minimap and radar, sitting, doors with lockpicking, radios and TVs, carry weight, concrete curing, build helpers and more.
+
+**More about it:** https://day8.steelhullstudio.nl/resources/r/8-day8-addons · **Download:** [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/14618) or the [releases](https://github.com/SteelHullStudio/d8-addons/releases) here.
+
+Each resource has its own page on the Day8 site: [d8-map](https://day8.steelhullstudio.nl/resources/r/26-d8-map-world-map) · [d8-minimap](https://day8.steelhullstudio.nl/resources/r/13-d8-minimap) · [d8-radar](https://day8.steelhullstudio.nl/resources/r/14-d8-radar) · [d8-sit](https://day8.steelhullstudio.nl/resources/r/9-d8-sit) · [d8-doors](https://day8.steelhullstudio.nl/resources/r/10-d8-doors) · [d8-crops](https://day8.steelhullstudio.nl/resources/r/11-d8-crops) · [d8-autosort](https://day8.steelhullstudio.nl/resources/r/12-d8-autosort) · [d8-radio](https://day8.steelhullstudio.nl/resources/r/21-d8-radio) · [d8-tv](https://day8.steelhullstudio.nl/resources/r/22-d8-tv) · [d8-weight](https://day8.steelhullstudio.nl/resources/r/23-d8-weight) · [d8-concrete](https://day8.steelhullstudio.nl/resources/r/24-d8-concrete) · [d8-buildassist](https://day8.steelhullstudio.nl/resources/r/25-d8-buildassist).
+
 Standalone Day8 resources (Waves 1 to 3) for **7 Days to Die 3.5** running on **Day8Core 0.7.156+**.
 Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 Minimal Dark**, and works independently with zero framework dependencies.
 
