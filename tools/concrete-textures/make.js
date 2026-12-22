@@ -12,7 +12,9 @@
 // Every noise is periodic over the 512 pixels, so the textures tile without a seam.
 // All three states share one grain: wet is dark and glossy with standing puddles, drying is mid grey with damp
 // patches and little gloss, cured (only in the preview: in the game cured concrete shows the block's own texture)
-// is light and dull.
+// is light and dull. The surface is levelled fresh concrete: fine grain, a few pits and shallow trowel marks. On wet
+// concrete a film of water fills the grain, so its normal map comes from the film (trowel marks, pits, broad
+// unevenness): it shines as one sheet with soft breaks; puddles are flat.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -31,12 +33,12 @@ function hash(x, y, s) {
 const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 const mod = (a, n) => ((a % n) + n) % n;
 
-// value noise with `cells` lattice cells across the texture, wrapping at the edge
-function vnoise(px, py, cells, s) {
-  const u = (px / SIZE) * cells, v = (py / SIZE) * cells;
+// value noise with `cells` lattice cells across the texture (cellsY down it, default the same), wrapping at the edge
+function vnoise(px, py, cells, s, cellsY = cells) {
+  const u = (px / SIZE) * cells, v = (py / SIZE) * cellsY;
   const x0 = Math.floor(u), y0 = Math.floor(v);
   const fx = fade(u - x0), fy = fade(v - y0);
-  const xa = mod(x0, cells), xb = mod(x0 + 1, cells), ya = mod(y0, cells), yb = mod(y0 + 1, cells);
+  const xa = mod(x0, cells), xb = mod(x0 + 1, cells), ya = mod(y0, cellsY), yb = mod(y0 + 1, cellsY);
   const a = hash(xa, ya, s), b = hash(xb, ya, s), c = hash(xa, yb, s), d = hash(xb, yb, s);
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
@@ -67,39 +69,45 @@ const clamp8 = (x) => Math.max(0, Math.min(255, Math.round(x)));
 // ---------- the shared grain ----------
 function grain(seed) {
   const N = SIZE * SIZE;
-  const height = new Float32Array(N), tone = new Float32Array(N), pore = new Float32Array(N);
+  const height = new Float32Array(N), film = new Float32Array(N), tone = new Float32Array(N), pore = new Float32Array(N);
   const puddle = new Float32Array(N), damp = new Float32Array(N);
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     const i = y * SIZE + x;
     const mottle = fbm(x, y, 4, 5, seed);            // large cloudy variation of the trowelled surface
-    const fine = fbm(x, y, 64, 3, seed + 1000);      // sand grain
+    const fine = fbm(x, y, 128, 2, seed + 1000);     // fine sand grain
+    // shallow trowel marks: long streaks across, gently curved by a broad noise (a periodic shift keeps the tiling)
+    const bend = (fbm(x, y, 2, 3, seed + 6000) - 0.5) * 60;
+    const trowel = vnoise(x, mod(y + bend, SIZE), 3, seed + 7000, 16);
     const [ad, av] = cells2(x, y, 24, seed + 2000);  // aggregate stones just under the surface
     const stone = av > 0.55 ? smooth(0.42, 0.18, ad) : 0;
     const [pd, pv] = cells2(x, y, 48, seed + 3000);  // air pores
-    const p = pv > 0.72 ? smooth(0.12 + 0.1 * (pv - 0.72), 0.03, pd) : 0;
+    const p = pv > 0.93 ? smooth(0.12 + 0.1 * (pv - 0.93), 0.03, pd) : 0;   // a few pits
     tone[i] = (mottle - 0.5) * 0.22 + (fine - 0.5) * 0.18 + stone * (av - 0.775) * 0.5;
     pore[i] = p;
-    height[i] = 0.35 * mottle + 0.45 * fine + 0.25 * stone - 0.9 * p;
+    // levelled: the grain and the trowel marks give the relief, the stones just under the surface barely show
+    height[i] = 0.12 * mottle + 0.4 * fine + 0.08 * stone + 0.1 * trowel - 0.7 * p;
+    // under a film of water the sand grain is filled in: what still breaks the sheen are the trowel marks and pits
+    film[i] = 0.2 * mottle + 0.03 * fine + 0.015 * stone + 0.06 * trowel - 0.7 * p;
     // puddles sit in the low parts of a broad noise; damp patches are broader and softer
     puddle[i] = smooth(0.7, 0.74, fbm(x, y, 3, 4, seed + 4000) + 0.12 * (0.5 - mottle));
     damp[i] = smooth(0.48, 0.66, fbm(x, y, 4, 4, seed + 5000));
   }
-  return { height, tone, pore, puddle, damp };
+  return { height, film, tone, pore, puddle, damp };
 }
 
 // ---------- one state ----------
 const STATES = {
   //       colour (sRGB) of the dry part,  how much the patches darken, normal strength, specular level, gloss
-  wet: { base: [60, 61, 63], patch: 'puddle', patchDark: 0.68, bump: 0.45, flatten: 0.92, spec: [70, 125], gloss: [150, 238] },
-  drying: { base: [132, 131, 127], patch: 'damp', patchDark: 0.82, bump: 0.55, flatten: 0, spec: [38, 55], gloss: [64, 110] },
-  cured: { base: [170, 168, 162], patch: null, patchDark: 1, bump: 0.55, flatten: 0, spec: [26, 26], gloss: [28, 28] },
+  wet: { base: [60, 61, 63], patch: 'puddle', patchDark: 0.68, bump: 0.7, relief: 'film', flatten: 0.92, spec: [70, 125], gloss: [185, 238] },
+  drying: { base: [132, 131, 127], patch: 'damp', patchDark: 0.82, bump: 0.205, flatten: 0, spec: [38, 55], gloss: [64, 110] },
+  cured: { base: [170, 168, 162], patch: null, patchDark: 1, bump: 0.205, flatten: 0, spec: [26, 26], gloss: [28, 28] },
 };
 
 function makeState(g, name) {
   const st = STATES[name];
   const N = SIZE * SIZE;
   const d = Buffer.alloc(N * 3), n = Buffer.alloc(N * 4), s = Buffer.alloc(N * 4);
-  const H = g.height;
+  const H = g[st.relief || 'height'];
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     const i = y * SIZE + x;
     const m = st.patch ? g[st.patch][i] : 0;
@@ -149,7 +157,8 @@ const toSrgb = (c) => clamp8(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.po
 function preview(maps) {
   const T = 256, W = T * 3 + 8, Hh = T * 2 + 4, out = Buffer.alloc(W * Hh * 3, 255);
   let L = [-0.45, 0.55, 0.7]; const ll = Math.hypot(...L); L = L.map((v) => v / ll);
-  const Hv = [L[0], L[1], L[2] + 1]; const hl = Math.hypot(...Hv); const Hn = Hv.map((v) => v / hl);
+  // the shine: the bright sky reflected near the mirror direction, as a wet slab catches it when you look along it
+  const Hv = [-0.06, 0.09, 1]; const hl = Math.hypot(...Hv); const Hn = Hv.map((v) => v / hl);
   maps.forEach((m, col) => {
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
       const i = (y * 2) * SIZE + x * 2; // 2x2 pixels averaged
@@ -160,7 +169,8 @@ function preview(maps) {
       const nx = at(m.n, 4, 0) / 127.5 - 1, ny = at(m.n, 4, 1) / 127.5 - 1, nz = at(m.n, 4, 2) / 127.5 - 1;
       const ndl = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), ndh = Math.max(0, nx * Hn[0] + ny * Hn[1] + nz * Hn[2]);
       const gloss = at(m.s, 4, 3) / 255, lvl = at(m.s, 4, 0) / 255;
-      const spec = lvl * 2.2 * Math.pow(ndh, 4 + gloss * gloss * 400) * (1 + gloss * 6);
+      const ex = 4 + gloss * gloss * 400;
+      const spec = lvl * 0.35 * Math.pow(ndh, ex) * (ex + 8) / 8 / 6;
       o = ((y + T + 4) * W + ox + x) * 3;
       for (let k = 0; k < 3; k++) out[o + k] = toSrgb(toLin(c[k]) * (0.18 + 0.95 * ndl) + spec);
     }

@@ -84,6 +84,26 @@ const pud = share('wet', (a) => a > 220);
 check(pud > 0.05 && pud < 0.35, `wet: puddles cover ${(pud * 100).toFixed(0)} % (5..35)`);
 check(share('drying', (a) => a > 220) === 0, 'drying: no standing water');
 
+// relief of levelled fresh concrete (the first set looked like rough plaster: mean tilt 0.20 wet, 0.27 drying): wet
+// at most about a third of that, drying about half; wet shines as a sheet (little change from pixel to pixel);
+// puddles flat
+function relief(st) {
+  const n = made[st].n, s = made[st].s, S = 512;
+  let tilt = 0, step = 0, pt = 0, pc = 0;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = (y * S + x) * 4, j = (y * S + (x + 1) % S) * 4;
+    const t = Math.hypot(n[i] / 127.5 - 1, n[i + 1] / 127.5 - 1);
+    tilt += t; step += (Math.abs(n[i] - n[j]) + Math.abs(n[i + 1] - n[j + 1])) / 127.5;
+    if (s[i + 3] > 220) { pt += t; pc++; }
+  }
+  return { tilt: tilt / S / S, step: step / S / S, puddle: pc ? pt / pc : 0 };
+}
+const rw = relief('wet'), rd = relief('drying');
+check(rw.tilt < 0.07, `wet: relief at most about a third of the first set (mean tilt ${rw.tilt.toFixed(3)}, was 0.200)`);
+check(rd.tilt > 0.1 && rd.tilt < 0.16, `drying: relief about half of the first set (mean tilt ${rd.tilt.toFixed(3)}, was 0.273)`);
+check(rw.step < 0.5 * rd.step && rw.step < 0.06, `wet: a sheet, no sparks (normal step ${rw.step.toFixed(3)}, drying ${rd.step.toFixed(3)}, first set 0.154)`);
+check(rw.puddle < 0.015, `wet: puddles are flat (mean tilt ${rw.puddle.toFixed(4)})`);
+
 // normal maps: x in red and alpha alike, pointing out of the surface (blue high)
 for (const st of ['wet', 'drying']) {
   const n = made[st].n;
