@@ -665,7 +665,7 @@ do
     W.step(900 * 1000)
     local xs = {}
     for _, b in ipairs(W.placed) do if b.name == 'RoadWreckTrailer_1' then xs[#xs + 1] = b.x end end
-    local gap = config.Scenes['feel-vehicles-trailers-1'].rotationGap
+    local gap = config.BlockSizes.RoadWreckTrailer_1.l + config.RotationAir
     check(gap == 15 and #xs == 4 and xs[2] - xs[1] == gap and xs[3] - xs[2] == gap and xs[4] - xs[3] == gap,
         'rotations: a 12-block trailer gets copies ' .. tostring(gap) .. ' m apart (' .. table.concat(xs, ' ') .. ')')
     local widest = 0
@@ -677,6 +677,72 @@ do
     local fx = {}
     for _, b in ipairs(W2.placed) do if b.name == 'forge' then fx[#fx + 1] = b.x end end
     check(#fx == 4 and fx[2] - fx[1] == 3, 'rotations: a small block keeps the usual gap of 3 (' .. table.concat(fx, ' ') .. ')')
+end
+
+-- 16b. no two exhibits overlap: in every scene and in the rotation run of every block with a size. A block is a box
+-- about centred on its cell, w across and l along at rotation 0 (BlockSizes; 1 x 1 x 1 for every other block), turned
+-- with its rotation; two boxes that share more than a face overlap.
+do
+    local function box(name, x, y, z, rotation)
+        local s = config.BlockSizes[name] or {}
+        local w, l, h = tonumber(s.w) or 1, tonumber(s.l) or 1, tonumber(s.h) or 1
+        if (tonumber(rotation) or 0) % 2 == 1 then w, l = l, w end
+        return { name = name, x0 = x + 0.5 - w / 2, x1 = x + 0.5 + w / 2, y0 = y, y1 = y + h, z0 = z + 0.5 - l / 2, z1 = z + 0.5 + l / 2 }
+    end
+    local function overlaps(a, b)
+        local e = 1e-6
+        return a.x0 < b.x1 - e and b.x0 < a.x1 - e and a.y0 < b.y1 - e and b.y0 < a.y1 - e and a.z0 < b.z1 - e and b.z0 < a.z1 - e
+    end
+    local function firstOverlap(blocks)
+        local boxes = {}
+        for _, b in ipairs(blocks) do
+            local at = b.at or {}
+            boxes[#boxes + 1] = box(b.name, tonumber(at[1]) or 0, tonumber(at[2]) or 0, tonumber(at[3]) or 0, b.rotation)
+        end
+        for i = 1, #boxes do for j = i + 1, #boxes do
+            if overlaps(boxes[i], boxes[j]) then
+                local a, c = boxes[i], boxes[j]
+                return ('%s at x %.1f..%.1f z %.1f..%.1f and %s at x %.1f..%.1f z %.1f..%.1f'):format(
+                    a.name, a.x0, a.x1, a.z0, a.z1, c.name, c.x0, c.x1, c.z0, c.z1)
+            end
+        end end
+    end
+    local ids = {}
+    for id in pairs(config.Scenes) do ids[#ids + 1] = id end
+    table.sort(ids)
+    local bad, scenes = {}, 0
+    for _, id in ipairs(ids) do
+        local sc = config.Scenes[id]
+        if type(sc.blocks) == 'table' and #sc.blocks > 1 then
+            scenes = scenes + 1
+            local o = firstOverlap(sc.blocks)
+            if o then bad[#bad + 1] = id .. ': ' .. o end
+        end
+    end
+    check(scenes > 50 and #bad == 0, ('exhibits: no two blocks overlap in the %d scenes with more than one block%s'):format(
+        scenes, #bad > 0 and (' (' .. table.concat(bad, '; ') .. ')') or ''))
+    local W = newWorld({ config = config })
+    local rotationScene = W.C.D8Showcase.rotationScene
+    local names, badRot = {}, {}
+    for name in pairs(config.BlockSizes) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local o = firstOverlap(rotationScene('rot:' .. name).blocks)
+        if o then badRot[#badRot + 1] = o end
+    end
+    check(#names >= 70 and #badRot == 0, ('exhibits: the rotation runs of all %d blocks with a size keep their copies apart%s'):format(
+        #names, #badRot > 0 and (' (' .. table.concat(badRot, '; ') .. ')') or ''))
+    -- the check sees an overlap: a trailer at the plain gap of 3 m reaches into its neighbour
+    local plain = {}
+    for rot = 0, 3 do plain[#plain + 1] = { name = 'RoadWreckTrailer_1', at = { (rot - 2) * 3, 0, 3 }, rotation = rot } end
+    check(firstOverlap(plain) ~= nil, 'exhibits: four trailers 3 m apart are caught as overlapping')
+    -- short blocks stay where they are; long ones get their own length plus RotationAir
+    local function gapOf(name) local b = rotationScene('rot:' .. name).blocks return b[2].at[1] - b[1].at[1] end
+    check(gapOf('forge') == 3 and gapOf('CarWreck1Prefab') == 6 + config.RotationAir and gapOf('RoadWreckTruck_1') == 8 + config.RotationAir,
+        ('exhibits: a forge keeps 3 m, a classic car gets %s, a semi truck %s'):format(gapOf('CarWreck1Prefab'), gapOf('RoadWreckTruck_1')))
+    config.BlockSizes.testTwoLong = { w = 1, l = 2 }
+    check(gapOf('testTwoLong') == 3, 'exhibits: a model 2 blocks long fits in the usual gap and keeps it')
+    config.BlockSizes.testTwoLong = nil
 end
 
 -- 17. /showcase alone shows the help; list names the families; the console takes several words

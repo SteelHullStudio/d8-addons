@@ -122,7 +122,9 @@ Config.Places.market = { x = 812, z = -1340, world = 'My World' }
 | `Studio` | sky studio | `style` (`'sky'`: products float, the player stands on one block at `spot`; `'box'`: a `floor` and three `wall`s), `place` or `x`/`z`, `lift` (blocks above the ground), `width`, `depth`, `height`. On another world than its place's, the studio floats above where the run started. |
 | `TidyRadius` | `45` | Metres around a scene in which `TidyKinds` are removed before it starts. |
 | `TidyKinds` | `{ 'zombie', 'animal' }` | Add `'item'`, `'lootbag'`, `'backpack'` only on a server used for pictures alone: they are gone for good. Players, traders and vehicles are never removed. |
-| `RotationGap` | `3` | Metres between the copies in `/showcase rotations` (a scene can give its blocks more: `rotationGap`). |
+| `RotationGap` | `3` | Metres between the copies in `/showcase rotations`. Blocks shorter than this keep it. |
+| `RotationAir` | `3` | A model as long as `RotationGap` or longer gets its own length plus this between its copies, so even turned sideways it keeps air to its neighbour. |
+| `BlockSizes` | the Feel wrecks | Sizes of models that take more than one block: `{ w = across, l = along, h = high }` in blocks at rotation 0 (MultiBlockDim in blocks.xml). `/showcase rotations` spaces them by their own length. Add your own in `config.lua`: `Config.BlockSizes.myTrailer = { w = 3, l = 12, h = 4 }`. |
 | `UiBackground` | `true` | A `ui` shot also saves `<name>-bg.png`: the same view without any page. |
 | `Places` | three in Navezgane | Named places: `{ x, z, world }`. A scene at a place of another world runs only with `/showcase here`. |
 | `Order` | the `here` scenes, then the packs | The order of `/showcase all`. |
@@ -191,7 +193,7 @@ not repeated.
 | `setup` | Actions before the shots. |
 | `shots` | The pictures, in order (below). |
 | `cleanup` | Actions after the shots, also when the scene failed: close every screen you opened. |
-| `rotationGap` | Metres between the copies of this scene's blocks in `/showcase rotations`: a model n blocks long needs n + 3. |
+| `rotationGap` | Metres between the copies of this scene's blocks in `/showcase rotations`, where that is more than their own size gives (the older way; prefer `BlockSizes`). |
 | `room` | Blocks around the studio's middle kept free of block gravity, when the props reach further than the studio. |
 
 Actions (in `setup`, `cleanup` and a shot's `before`), run in your own game:

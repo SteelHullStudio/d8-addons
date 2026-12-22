@@ -479,10 +479,15 @@ local function sceneCleanup(r, sc, def)
     r.cleaning = false
 end
 
--- Metres between the four copies of a block in a rotation run: RotationGap, or more where a studio scene with this block
--- asks for it (rotationGap: a model n blocks long needs n + 3, so even turned sideways it keeps air to its neighbour).
+-- Metres between the four copies of a block in a rotation run: RotationGap, or for a model as long as that or longer
+-- (BlockSizes) its own length plus RotationAir, so even turned sideways it keeps air to its neighbour. A scene's rotationGap (the
+-- older way) still counts where it gives more.
 local function rotationGap(name)
     local gap = tonumber(cfg('RotationGap', 3)) or 3
+    local size = (cfg('BlockSizes', {}) or {})[name]
+    local long = type(size) == 'table' and math.max(tonumber(size.l) or 0, tonumber(size.w) or 0) or tonumber(size)
+    -- a model shorter than the gap fits as it is (the short ones stay where they are)
+    if long and long >= gap then gap = long + (tonumber(cfg('RotationAir', 3)) or 3) end
     for _, sc in pairs(cfg('Scenes', {})) do
         local g = type(sc) == 'table' and tonumber(sc.rotationGap)
         if g and g > gap then
