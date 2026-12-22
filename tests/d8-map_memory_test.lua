@@ -64,6 +64,16 @@ check(d.open().prefs == false, 'a kept value of the wrong kind gives the default
 local d2 = start({ ['global|prefs'] = { zoom = 0 / 0 } })
 check(d2.open().prefs == false, 'a kept zoom that is not a number gives the defaults')
 
+-- Another resource opens the map on a spot at its own zoom (the tour, a phone app): never kept.
+local h = { ['global|prefs'] = { zoom = 2, hd = false } }
+local x = start(h)
+x.cbs['export:OpenMap']({ center = { x = 5, z = 5 }, zoom = 9 })
+check(x.writes == 0, 'opening the map through the export writes nothing')
+x.cb('prefs', { showNames = false, hd = false, showPois = true, showBlips = true, tiers = '012345' })
+check(h['global|prefs'].zoom == 2 and h['global|prefs'].showNames == false, 'choices sent without a zoom keep the player\'s kept zoom')
+x.cb('prefs', { zoom = 3.5, showNames = false, hd = false, showPois = true, showBlips = true, tiers = '012345' })
+check(h['global|prefs'].zoom == 3.5, 'the player\'s own zoom is kept')
+
 local e = start(nil)
 check(e.open().prefs == false, 'without client storage the map opens as before')
 check(e.cb('prefs', { zoom = 3 }).ok == true, 'without client storage the page can still send its choices')
