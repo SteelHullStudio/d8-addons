@@ -1,7 +1,20 @@
 -- d8-sit client controller: raycast seat detection, keybind, commands,
 -- auto-stand on movement, and optional orp-target hook.
 
-local currentSeat = nil -- { pose, pos = {x,y,z}, yaw, blockName }
+local currentSeat = nil -- { pose, pos = {x,y,z}, yaw, blockName, index, count }
+local satAt = 0
+local keysReleased = false -- the movement keys were up since the player sat down
+local restOn = false
+local arrived = false      -- the player's body got to the seat
+
+local function stopRest()
+    if not restOn then return end
+    restOn = false
+    local fn = rawget(_G, 'ClearStatModifier')
+    if type(fn) == 'function' then
+        for _, id in ipairs({ 'd8-sit:health', 'd8-sit:food', 'd8-sit:water' }) do pcall(fn, id) end
+    end
+end
 
 local function localNotify(text, kind)
     if Config and Config.ShowNotifications == false then return end
@@ -14,6 +27,7 @@ end
 local function standUp()
     if not currentSeat then return false end
     currentSeat = nil
+    stopRest()
     TriggerServerEvent('d8-sit:requestStand')
     return true
 end
@@ -90,13 +104,19 @@ end
 RegisterNetEvent('d8-sit:poseState', function(state)
     if type(state) ~= 'table' or not state.active then
         currentSeat = nil
+        stopRest()
         return
     end
+    if not currentSeat then keysReleased = false end
+    satAt = GetGameTimer()
+    arrived = false
     currentSeat = {
         pose = state.pose,
         pos = state.pos,
         yaw = state.yaw,
         blockName = state.blockName,
+        index = state.index,
+        count = state.count,
     }
 end)
 
@@ -115,17 +135,99 @@ RegisterCommand('stand', function()
     end
 end, false)
 
+-- /seat: the next free seat of the sofa, table or bed; /seat 2: that seat
+RegisterCommand('seat', function(a, b)
+    local args = type(b) == 'table' and b or (type(a) == 'table' and a or {})
+    if not currentSeat then
+        localNotify('You are not sitting.', 'info')
+        return
+    end
+    TriggerServerEvent('d8-sit:changeSeat', math.max(0, math.floor(tonumber(args[1]) or 0)))
+end, false)
+
 RegisterCommand('+d8_sit', function()
     trySit(nil)
 end, false)
 
 RegisterKeyMapping('+d8_sit', 'Sit / Stand on targeted furniture', 'keyboard', (Config and Config.DefaultKey) or 'G')
 
+-- W, A, S, D or jump: the pose holds the player in place, so walking away is read from the keys.
+local MOVE_KEYS = { 32, 33, 34, 35, 22 }
+local function moveKeyPressed()
+    if Config and Config.StandOnMove == false then return false end
+    for _, k in ipairs(MOVE_KEYS) do
+        if IsControlPressed(0, k) then return keysReleased end
+    end
+    keysReleased = true
+    return false
+end
+
+local function myStats()
+    local fn = rawget(_G, 'GetPlayerStats')
+    local s = type(fn) == 'function' and fn() or nil
+    return type(s) == 'table' and s or nil
+end
+
+local function isDead()
+    local s = myStats()
+    return s ~= nil and type(s.health) == 'number' and s.health <= 0
+end
+
+-- Resting heals slowly and costs food and water, as long as there is enough of both.
+local toldResting = true
+local nextInjuryReport = 0
+local function updateRest()
+    local rest = Config and Config.Rest
+    local setMod = rawget(_G, 'SetStatModifier')
+    if not currentSeat or type(rest) ~= 'table' or not rest.Enabled or type(setMod) ~= 'function' then return stopRest() end
+    local s = myStats()
+    if not s then return stopRest() end
+    local fed = (s.food or 100) >= (rest.MinFood or 0) and (s.water or 100) >= (rest.MinWater or 0)
+    if fed ~= toldResting then
+        toldResting = fed
+        TriggerServerEvent('d8-sit:resting', fed)
+    end
+    local cvar = rawget(_G, 'GetLocalPlayerCVar')
+    if type(cvar) == 'function' and GetGameTimer() >= nextInjuryReport then
+        nextInjuryReport = GetGameTimer() + 5000
+        -- the seconds left of a hurt leg and arm, as the game shows them
+        local okLeg, leg = pcall(cvar, '.legHurtDurationDisplay')
+        local okArm, arm = pcall(cvar, '.armHurtDurationDisplay')
+        TriggerServerEvent('d8-sit:injuries', okLeg and tonumber(leg) or 0, okArm and tonumber(arm) or 0)
+    end
+    local hurt = (s.health or 0) < (s.maxHealth or 100) - 0.5
+    local want = fed and hurt and GetGameTimer() - satAt >= (rest.Delay or 0) * 1000
+    if want == restOn then return end
+    if not want then return stopRest() end
+    restOn = true
+    local add = currentSeat.pose == 'lie' and rest.HealthLie or rest.HealthSit
+    pcall(setMod, 'd8-sit:health', 'HealthChangeOT', 1, 0, tonumber(add) or 0)
+    pcall(setMod, 'd8-sit:food', 'FoodChangeOT', 1, 0, -(tonumber(rest.FoodPerMinute) or 0) / 60)
+    pcall(setMod, 'd8-sit:water', 'WaterChangeOT', 1, 0, -(tonumber(rest.WaterPerMinute) or 0) / 60)
+end
+
 -- Monitor player movement to auto-stand when moving/jumping away from the seat.
 CreateThread(function()
+    local nextCheck = 0
     while true do
         if currentSeat and currentSeat.pos then
-            Wait(150)
+            Wait(0)
+            if not currentSeat then
+                -- stood up during the wait
+            elseif moveKeyPressed() then
+                standUp()
+            end
+        else
+            Wait(200)
+        end
+        if currentSeat and currentSeat.pos and GetGameTimer() >= nextCheck then
+            nextCheck = GetGameTimer() + 250
+            if isDead() then
+                currentSeat = nil
+                stopRest()
+                TriggerServerEvent('d8-sit:died')
+            end
+            updateRest()
             local ped = PlayerPedId()
             local c = ped and GetEntityCoords(ped)
             if c and currentSeat and currentSeat.pos then
@@ -134,12 +236,13 @@ CreateThread(function()
                 local dz = c.z - currentSeat.pos.z
                 local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
                 local threshold = (Config and Config.AutoStandMoveDistance) or 0.65
-                if dist > threshold then
+                -- the body needs a moment to get to the seat: only leaving it after that counts
+                if dist <= threshold then
+                    arrived = true
+                elseif arrived or GetGameTimer() - satAt > 3000 then
                     standUp()
                 end
             end
-        else
-            Wait(400)
         end
     end
 end)
@@ -220,6 +323,12 @@ end)
 
 exports('TrySit', function(mode)
     return trySit(mode)
+end)
+
+exports('ChangeSeat', function(number)
+    if not currentSeat then return false end
+    TriggerServerEvent('d8-sit:changeSeat', math.max(0, math.floor(tonumber(number) or 0)))
+    return true
 end)
 
 exports('StandUp', function()

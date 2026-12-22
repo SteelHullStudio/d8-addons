@@ -65,7 +65,11 @@ function LoadResourceFile(res, path) local f = io.open(ROOT .. path, 'rb'); if n
 function RegisterNetEvent(name, opts, fn) handlers[name] = fn end
 function AddEventHandler(name, fn) events[name] = fn end
 function TriggerClientEvent(name, target, ...) toClient[#toClient + 1] = { name = name, target = target, args = { ... } } end
-function GetPlayer(src) if src == 1 then return { source = 1, entityId = 40, position = { x = 5, y = 60, z = -3 } } end return nil end
+function GetPlayer(src) if src == 1 then return { source = 1, entityId = 40, position = { x = 5, y = 60, z = -3 } } end return others[src] end
+others, players, entityClass, voices = {}, { 1 }, 'playerMale', {}
+function GetPlayers() return players end
+function GetEntitiesInArea() return { { id = 40, kind = 'player', name = entityClass } } end
+function PlayPlayerSound(src, name) voices[#voices + 1] = name return true end
 function GetPlayerData(src, key) return data[src .. ':' .. key] end
 function SetPlayerData(src, key, v) data[src .. ':' .. key] = v end
 function PlayAnimation(e, anim, opts) calls[#calls + 1] = { 'play', e, anim, opts }; return true end
@@ -76,7 +80,12 @@ function DeleteObject(h) objects[h] = nil; return true end
 function SetTimeout(ms, fn) timers[#timers + 1] = { ms = ms, fn = fn } end
 local downed = {}
 function IsPlayerDowned(src) return downed[src] == true end
-function exports() end
+local own = {}
+function exports(name, fn) own[name] = fn end
+local vehicle, prone, pose = {}, {}, {}
+function GetPlayerVehicle(src) return vehicle[src] end
+function IsPlayerProne(src) return prone[src] == true end
+function GetPlayerPose(src) return pose[src] end
 local realPrint = print
 print = function(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring(select(i, ...)) end printed[#printed + 1] = table.concat(t, ' ') end
 
@@ -86,19 +95,49 @@ end
 local function call(name, src, ...) source = src; handlers[name](...) end
 local function last(name) for i = #toClient, 1, -1 do if toClient[i].name == name then return toClient[i] end end end
 
--- the list
-local list = decode(readFile(ROOT .. 'data/emotes.json'))
-local clips = decode(readFile(ROOT .. 'anims/emotes.json'))
-check(#list == 12, 'the list has 12 emotes (' .. #list .. ')')
-local missing = {}
+-- the lists
+local list, seen, twice = {}, {}, {}
+for _, file in ipairs(Config.EmoteFiles) do
+    for _, e in ipairs(decode(readFile(ROOT .. file))) do
+        if seen[e.name] then twice[#twice + 1] = e.name end
+        seen[e.name] = true
+        list[#list + 1] = e
+    end
+end
+check(#list == 104, 'the lists have 104 emotes (' .. #list .. ')')
+check(#twice == 0, 'no name twice ' .. table.concat(twice, ','))
+local packs = {}
+local function clipsOf(file) packs[file] = packs[file] or decode(readFile(ROOT .. file)); return packs[file] end
+local missing, badKeys = {}, {}
 for _, e in ipairs(list) do
     local file, clip = e.anim:match('^(.-)#(.+)$')
-    if file ~= 'anims/emotes.json' or not clips[clip] then missing[#missing + 1] = e.name end
-    local c = clips[clip]
+    local c = file and clipsOf(file)[clip]
+    if not c then missing[#missing + 1] = e.name end
+    for bone, tracks in pairs(c and c.bones or {}) do
+        local lastT = -1
+        for _, t in ipairs(tracks.t or { -1 }) do
+            if t <= lastT or t > c.length + 1e-6 then badKeys[#badKeys + 1] = e.name .. ':' .. bone end
+            lastT = t
+        end
+        if (tracks.r and #tracks.r ~= #tracks.t) or (tracks.p and #tracks.p ~= #tracks.t) then badKeys[#badKeys + 1] = e.name .. ':' .. bone .. ' (count)' end
+    end
     if c and (c.loop ~= e.loop or (c.mask == 'upper') ~= e.upperBody or math.abs(c.length - e.length) > 1e-6) then missing[#missing + 1] = e.name .. '(differs)' end
 end
-check(#missing == 0, 'every emote names a clip in anims/emotes.json with the same loop, mask and length ' .. table.concat(missing, ','))
-check(printed[1] and printed[1]:find('Loaded 12 emote', 1, true), 'the server loads all 12 emotes: ' .. tostring(printed[1]))
+-- Day8Core refuses to send a clip larger than 48 KB
+local big = {}
+for _, dir in ipairs({ 'gestures', 'feelings', 'postures', 'work', 'exercise', 'dances', 'props', 'funny', 'emotes', 'stand' }) do
+    local text = readFile(ROOT .. 'anims/' .. dir .. '.json')
+    local names, at = {}, {}
+    for name in pairs(decode(text)) do names[#names + 1] = name; at[name] = text:find('"' .. name .. '"%s*:%s*{') or 1 end
+    table.sort(names, function(x, y) return at[x] < at[y] end)
+    for i, name in ipairs(names) do
+        if (names[i + 1] and at[names[i + 1]] or #text) - at[name] > 45000 then big[#big + 1] = name end
+    end
+end
+check(#big == 0, 'every clip is small enough to send ' .. table.concat(big, ','))
+check(#missing == 0, 'every emote names a clip that is there, with the same loop, mask and length ' .. table.concat(missing, ','))
+check(#badKeys == 0, 'the keys of every bone are in order and inside the clip ' .. table.concat(badKeys, ','))
+check(printed[1] and printed[1]:find('Loaded 104 emote', 1, true), 'the server loads all 104 emotes: ' .. tostring(printed[1]))
 
 -- a single emote on the player's entity for everyone
 call('d8-emotes:play', 1, 'wave')
@@ -127,8 +166,45 @@ call('d8-emotes:play', 1, 'crossarms')
 saluteTimer.fn()
 check(last('d8-emotes:state').args[1] == 'crossarms', 'the end of an earlier single emote does not stop the newer one')
 call('d8-emotes:stop', 1)
-check(calls[#calls][1] == 'stop' and calls[#calls][2] == 40 and next(objects) == nil and last('d8-emotes:state').args[1] == false,
-    'stop: StopAnimation on the player, the prop removed, the client told')
+check(calls[#calls][2] == 40 and calls[#calls][3] == 'd8-emotes:anims/stand.json#stand' and calls[#calls][4].duration and next(objects) == nil and last('d8-emotes:state').args[1] == false,
+    'stop: the player stands up straight for a moment in place of the emote, the prop removed, the client told')
+check(decode(readFile(ROOT .. 'anims/stand.json')).stand.mask == 'full', 'the clip for that sets the whole body')
+
+-- sounds: at their moment, to players near enough, not after the emote was stopped
+local soundFiles = {}
+for _, e in ipairs(list) do for _, s in ipairs(e.sounds or {}) do for _, f in ipairs(s.files or {}) do soundFiles[#soundFiles + 1] = f end end end
+local lost = {}
+for _, f in ipairs(soundFiles) do local ok = pcall(readFile, ROOT .. f); if not ok then lost[#lost + 1] = f end end
+check(#soundFiles > 0 and #lost == 0, 'every sound file is there ' .. table.concat(lost, ','))
+players = { 1, 2, 3 }
+others = { [2] = { source = 2, entityId = 41, position = { x = 9, y = 60, z = -3 } }, [3] = { source = 3, entityId = 42, position = { x = 90, y = 60, z = -3 } } }
+timers, toClient = {}, {}
+call('d8-emotes:play', 1, 'fart')
+local soundTimer for _, t in ipairs(timers) do if t.ms < 5000 then soundTimer = t end end
+soundTimer.fn()
+local heard = {}
+for _, m in ipairs(toClient) do if m.name == 'd8-emotes:sound' then heard[m.target] = m.args end end
+check(heard[1] and heard[2] and not heard[3] and heard[2][1] == 40 and heard[2][2]:find('^audio/fart'), 'fart: heard by the player and one 4 m away, not by one 85 m away')
+timers, toClient = {}, {}
+call('d8-emotes:play', 1, 'burp')
+local early = timers
+call('d8-emotes:stop', 1)
+for _, t in ipairs(early) do t.fn() end
+check(last('d8-emotes:sound') == nil, 'an emote that was stopped makes no sound any more')
+for class, want in pairs({ playerFemale = 'player2vomit', playerMale = 'player1vomit' }) do
+    entityClass, voices, timers = class, {}, {}
+    call('d8-emotes:play', 1, 'vomit')
+    for _, t in ipairs(timers) do if t.ms < 6000 then t.fn() end end
+    check(#voices == 1 and voices[1] == want, 'vomit: a ' .. class .. ' has the voice ' .. want .. ' (' .. tostring(voices[1]) .. ')')
+end
+call('d8-emotes:stop', 1)
+Config.Sounds, timers = false, {}
+call('d8-emotes:play', 1, 'fart')
+check(#timers == 1, 'Sounds = false: no sounds')
+Config.Sounds = true
+call('d8-emotes:stop', 1)
+check(D8Emotes.NormalizeSounds({ { at = 1, files = { '../x.wav', 'http://a/b.wav' } } }) == nil, 'only sound files of this resource')
+timers = {}
 
 -- refusals
 call('d8-emotes:play', 1, 'moonwalk')
@@ -152,6 +228,25 @@ before = #calls
 call('d8-emotes:play', 1, 'wave')
 check(#calls == before and last('d8-emotes:state').args[2] == 'not while you are down', 'no emotes while downed')
 downed[1] = nil
+
+-- refused in a vehicle and while crawling; seated only the upper body
+local function refused(name) local b = #calls; call('d8-emotes:play', 1, name); local c = calls[#calls]; return #calls == b or c[1] ~= 'play' end
+vehicle[1] = 77
+check(refused('wave'), 'no emotes in a vehicle')
+vehicle[1] = nil
+prone[1] = true
+check(refused('wave'), 'no emotes while crawling')
+prone[1] = nil
+pose[1] = { pose = 'sit' }
+check(refused('dance1'), 'seated: no whole-body emote')
+check(not refused('coffee'), 'seated: coffee is fine')
+pose[1] = nil
+call('d8-emotes:stop', 1)
+events['playerDied']({ source = 1 })
+check(refused('wave'), 'a dead player cannot emote')
+events['playerRespawned']({ source = 1 })
+check(not refused('wave'), 'after respawning they can')
+call('d8-emotes:stop', 1)
 
 -- favourites
 call('d8-emotes:setSlot', 1, 2, 'dance1')

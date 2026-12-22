@@ -7,6 +7,8 @@ local catalog = {}       -- ordered array of normalized emote entries
 local byName = {}        -- lowercase name -> emote entry
 local categories = {}    -- sorted unique category names
 local activeByPlayer = {} -- source -> emote name
+local deadPlayers = {}    -- source -> true from dying until back in the world
+local downedPlayers = {}  -- source -> true while the emote of a player who goes down is ended
 local favCache = {}      -- source -> { slots = { [1..6] = name|false }, starred = { [name] = true } }
 
 local function cfg(key, default)
@@ -212,6 +214,13 @@ local function removeProp(source)
     if h then pcall(DeleteObject, h) end
 end
 
+-- The end of an emote: standing up straight for a moment, so the body is not left with an arm or the head in front of
+-- the first-person camera (see restoreCamera in client/main.lua). It takes the place of the emote and blends out itself.
+local function straighten(player)
+    local ok, played = pcall(PlayAnimation, player.entityId, RES_NAME .. ':anims/stand.json#stand', { loop = true, duration = 0.4 })
+    return ok and played ~= false
+end
+
 local function stopFor(source, quiet)
     local had = activeByPlayer[source] ~= nil
     local emote = had and byName[activeByPlayer[source]] or nil
@@ -219,10 +228,66 @@ local function stopFor(source, quiet)
     playSerial[source] = (playSerial[source] or 0) + 1
     removeProp(source)
     local player = GetPlayer(source)
-    -- only the emote's own clip: anything else on the player (the downed pose, another resource's clip) stays
-    if emote and player and player.entityId then pcall(StopAnimation, player.entityId, RES_NAME .. ':' .. emote.anim) end
+    if emote and player and player.entityId then
+        -- not over the downed pose or a dead body; then only the emote's own clip ends and anything else stays
+        local downed = rawget(_G, 'IsPlayerDowned')
+        local down = quiet or deadPlayers[source] or downedPlayers[source] or (type(downed) == 'function' and downed(source))
+        if down or not straighten(player) then
+            pcall(StopAnimation, player.entityId, RES_NAME .. ':' .. emote.anim)
+        end
+    end
     if had and not quiet then TriggerClientEvent('d8-emotes:state', source, false) end
     return had
+end
+
+-- Day8Core native by name, or nil on a version without it
+local function native(name)
+    local fn = rawget(_G, name)
+    return type(fn) == 'function' and fn or nil
+end
+
+-- why this player cannot do this emote now, or nil
+local function refusal(source, emote)
+    -- a downed player lies on the ground (Day8Core's downed pose); an emote would stand them up
+    local downed, vehicle, prone, pose = native('IsPlayerDowned'), native('GetPlayerVehicle'), native('IsPlayerProne'), native('GetPlayerPose')
+    if deadPlayers[source] or (downed and downed(source)) then return 'not while you are down' end
+    if vehicle and not cfg('AllowInVehicle', false) and vehicle(source) then return 'not in a vehicle' end
+    if prone and prone(source) then return 'not while you are prone' end
+    -- on a seat or bed only the upper body can move, so a dance or push-up would look broken
+    if not emote.upperBody and pose and pose(source) then return 'stand up first' end
+    return nil
+end
+
+-- A sound of the game's own player voice ('vomit'): player1... is the man's, player2... the woman's
+local function playVoice(source, me, voice)
+    local near, play = native('GetEntitiesInArea'), native('PlayPlayerSound')
+    if not play then return end
+    local woman = false
+    local ok, list = pcall(near or function() end, me.position, 3, { 'player' })
+    for _, e in ipairs(ok and type(list) == 'table' and list or {}) do
+        if e.id == me.entityId then woman = e.name == 'playerFemale' end
+    end
+    pcall(play, source, (woman and 'player2' or 'player1') .. voice, { nearby = true })
+end
+
+-- An emote's sounds, at their moment in the clip, for every player near enough to hear them
+local function playSounds(source, emote, serial)
+    if not emote.sounds or not cfg('Sounds', true) then return end
+    for _, sound in ipairs(emote.sounds) do
+        SetTimeout(math.floor(sound.at * 1000), function()
+            local me = playSerial[source] == serial and GetPlayer(source) or nil
+            if not me or not me.entityId then return end
+            if sound.game then return playVoice(source, me, sound.game) end
+            local file, range = sound.files[math.random(#sound.files)], tonumber(cfg('SoundRange', 18)) or 18
+            for _, src in ipairs(GetPlayers()) do
+                local p = GetPlayer(src)
+                local a, b = me.position, p and p.position
+                if a and b and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2 <= range * range then
+                    TriggerClientEvent('d8-emotes:sound', src, me.entityId, file)
+                end
+            end
+        end)
+    end
 end
 
 local function playFor(source, name)
@@ -231,17 +296,16 @@ local function playFor(source, name)
     if not emote then return false, 'unknown emote' end
     local player = GetPlayer(source)
     if not player or not player.entityId then return false, 'no player' end
-    -- a downed player lies on the ground (Day8Core's downed pose); an emote would stand them up
-    local downedFn = rawget(_G, 'IsPlayerDowned')
-    if type(downedFn) == 'function' and downedFn(source) then return false, 'not while you are down' end
+    local why = refusal(source, emote)
+    if why then return false, why end
 
     removeProp(source)
-    local opts = { loop = emote.loop, upperBody = emote.upperBody }
-    -- only when configured: a field set to nil in the table still reaches Day8Core, which refused it as a bad number
+    -- only options that have a value: Day8Core refuses an option that is there but nil ("blendIn must be 0 to 10 seconds")
+    local options = { loop = emote.loop, upperBody = emote.upperBody }
     local blendIn, blendOut = tonumber(cfg('DefaultBlendIn')), tonumber(cfg('DefaultBlendOut'))
-    if blendIn then opts.blendIn = blendIn end
-    if blendOut then opts.blendOut = blendOut end
-    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, opts)
+    if blendIn then options.blendIn = blendIn end
+    if blendOut then options.blendOut = blendOut end
+    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, options)
     if not ok then
         print('[d8-emotes] ' .. emote.name .. ': ' .. tostring(err))
         return false, 'this emote could not start'
@@ -253,7 +317,7 @@ local function playFor(source, name)
     local prop = emote.prop
     if prop then
         local p = player.position or { x = 0, y = 0, z = 0 }
-        local okc, handle = pcall(CreateObject, prop.model, vector3(p.x, p.y + 1, p.z), 0, { collision = false })
+        local okc, handle = pcall(CreateObject, prop.model, vector3(p.x, p.y + 1, p.z), 0, { collision = false, scale = prop.scale or 1 })
         if okc and handle then
             local o, r = prop.offset, prop.rotation
             local oka = pcall(AttachObjectToEntity, handle, player.entityId, prop.bone,
@@ -270,10 +334,13 @@ local function playFor(source, name)
             if playSerial[source] == serial then
                 activeByPlayer[source] = nil
                 removeProp(source)
+                local p = GetPlayer(source)
+                if p and p.entityId then straighten(p) end
                 TriggerClientEvent('d8-emotes:state', source, false)
             end
         end)
     end
+    playSounds(source, emote, serial)
     TriggerClientEvent('d8-emotes:state', source, emote.name)
     return true
 end
@@ -331,7 +398,10 @@ loadEmoteCatalog()
 
 AddEventHandler('playerSpawned', function(player)
     local src = type(player) == 'table' and player.source or player
-    if src then syncClient(src) end
+    if src then
+        deadPlayers[src] = nil
+        syncClient(src)
+    end
 end)
 
 AddEventHandler('playerDropped', function(player)
@@ -339,6 +409,7 @@ AddEventHandler('playerDropped', function(player)
     if src then
         stopFor(src, true)
         favCache[src] = nil
+        deadPlayers[src] = nil
         playSerial[src] = nil
     end
 end)
@@ -346,15 +417,44 @@ end)
 -- going down ends the emote (the prop too); Day8Core lays the player on the ground
 AddEventHandler('playerDowned', function(player)
     local src = type(player) == 'table' and player.source or player
-    if src and activeByPlayer[src] then stopFor(src) end
+    if not src or not activeByPlayer[src] then return end
+    downedPlayers[src] = true   -- IsPlayerDowned may not say so yet
+    stopFor(src)
+    downedPlayers[src] = nil
 end)
 
 AddEventHandler('playerDied', function(player)
     local src = type(player) == 'table' and player.source or player
-    if src and activeByPlayer[src] then stopFor(src) end
+    if not src then return end
+    deadPlayers[src] = true
+    if activeByPlayer[src] then stopFor(src) end
+end)
+
+AddEventHandler('playerRespawned', function(player)
+    local src = type(player) == 'table' and player.source or player
+    if src then deadPlayers[src] = nil end
+end)
+
+-- the player got into a vehicle, went prone, or sat or lay down: end what cannot go on there
+AddEventHandler('vehicleEntered', function(player)
+    local src = type(player) == 'table' and player.source or player
+    if src and activeByPlayer[src] and not cfg('AllowInVehicle', false) then stopFor(src) end
+end)
+
+AddEventHandler('playerProneChanged', function(player, prone)
+    local src = type(player) == 'table' and player.source or player
+    if prone and src and activeByPlayer[src] then stopFor(src) end
+end)
+
+AddEventHandler('playerPoseChanged', function(src, pose)
+    local emote = pose and activeByPlayer[src] and byName[activeByPlayer[src]]
+    if emote and not emote.upperBody then stopFor(src) end
 end)
 
 AddEventHandler('onResourceStop', function(name)
     if name ~= RES_NAME then return end
-    for src in pairs(propByPlayer) do removeProp(src) end
+    -- the clips play on in every game until they are stopped; the client hears it too, so its camera and item come back
+    local playing = {}
+    for src in pairs(activeByPlayer) do playing[#playing + 1] = src end
+    for _, src in ipairs(playing) do stopFor(src) end
 end)
