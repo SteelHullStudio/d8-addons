@@ -7,6 +7,73 @@ local walkman = { on = false, station = nil, volume = nil }
 local audioWarned = false
 local WALKMAN_ID = 'd8radio_walkman'
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Memory: what this player chose, kept on their own PC with Day8Core's client storage (SetResourceKvp in client
+-- scripts, Day8Core 0.7.217 and newer). On an older Day8Core nothing is kept and the defaults apply, as before. A kept
+-- value that is broken or from an older version never breaks anything: check() cleans it, or the default is used.
+-- save() writes only when the value differs from what was kept, so it can be called on every change.
+-- The same block is in d8-map, d8-minimap, d8-radar and d8-radio.
+-- ---------------------------------------------------------------------------------------------------------------
+local Memory = {}
+do
+    local set, get = rawget(_G, 'SetResourceKvp'), rawget(_G, 'GetResourceKvp')
+    Memory.available = type(set) == 'function' and type(get) == 'function'
+    local kept = {}
+    local function encode(v, depth)
+        depth = depth or 0
+        if type(v) == 'table' and depth < 8 then
+            local keys = {}
+            for k in pairs(v) do keys[#keys + 1] = k end
+            table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+            local parts = {}
+            for _, k in ipairs(keys) do parts[#parts + 1] = tostring(k) .. '=' .. encode(v[k], depth + 1) end
+            return '{' .. table.concat(parts, ',') .. '}'
+        end
+        return type(v) .. ':' .. tostring(v)
+    end
+    -- The kept value of key, cleaned by check(value) (returns the value to use, or nil), else fallback.
+    -- place: nil for every server, 'server' for the server the player is on now.
+    function Memory.load(key, check, fallback, place)
+        local value = fallback
+        if Memory.available then
+            local ok, v = pcall(get, key, place)
+            if ok and v ~= nil then
+                local fine, clean = pcall(check, v)
+                if fine and clean ~= nil then value = clean end
+            end
+        end
+        kept[(place or '') .. '|' .. key] = encode(value)
+        return value
+    end
+    -- Keeps value under key when it changed. True when it was written.
+    function Memory.save(key, value, place)
+        if not Memory.available then return false end
+        local id, enc = (place or '') .. '|' .. key, encode(value)
+        if kept[id] == enc then return false end
+        kept[id] = enc
+        return (pcall(set, key, value, place))
+    end
+end
+
+-- The walkman is the player's own: its volume, last station and on or off are kept, the same on every server.
+-- Block and car radios are shared with everyone and stay on the server, as before.
+local function cleanWalkman(v)
+    if type(v) ~= 'table' then return nil end
+    local out = { on = v.on == true }
+    if type(v.station) == 'string' and #v.station > 0 and #v.station <= 64 then out.station = v.station end
+    local vol = tonumber(v.volume)
+    local most = D8Radio.Clamp((Config and Config.MaxVolume) or 1.0, 0.05, 1.0)
+    if vol and vol == vol then out.volume = math.max(0, math.min(most, vol)) end
+    return out
+end
+do
+    local kept = Memory.load('walkman', cleanWalkman, nil)
+    if kept then walkman.on, walkman.station, walkman.volume = kept.on, kept.station, kept.volume end
+end
+local function rememberWalkman()
+    Memory.save('walkman', { on = walkman.on == true, station = walkman.station, volume = walkman.volume })
+end
+
 local function localNotify(text, kind)
     local fn = rawget(_G, 'Notify')
     if type(fn) == 'function' then
@@ -212,6 +279,7 @@ RegisterNUICallback('control', function(data, cb)
         elseif action.power == false then
             stopWalkman()
         end
+        rememberWalkman()
         SendNUIMessage({ type = 'state', key = panel.key, state = walkmanPanelState() })
         return
     end
@@ -327,4 +395,12 @@ CreateThread(function()
     Wait(1500)
     audioAvailable()
     TriggerServerEvent('d8-radio:hello')
+    -- The walkman was playing when the player left: play it again (when audio works here and the walkman is enabled).
+    if walkman.on then
+        walkman.on = false
+        if walkmanCfg().Enabled ~= false and audioAvailable() then
+            walkman.volume = walkman.volume or D8Radio.Clamp((Config and Config.DefaultVolume) or 0.6, 0, 1)
+            startWalkman()
+        end
+    end
 end)

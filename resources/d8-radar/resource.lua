@@ -1,5 +1,5 @@
 name 'd8-radar'
-version '0.1.3'
+version '0.1.4'
 author 'Steel Hull Studio'
 description 'Procedural holographic Lidar 3-level voxel floorplan radar with live entity pings, sweep animation, and selectable themes.'
 min_core_version '0.7.156'
