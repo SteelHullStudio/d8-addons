@@ -214,11 +214,13 @@ end
 
 local function stopFor(source, quiet)
     local had = activeByPlayer[source] ~= nil
+    local emote = had and byName[activeByPlayer[source]] or nil
     activeByPlayer[source] = nil
     playSerial[source] = (playSerial[source] or 0) + 1
     removeProp(source)
     local player = GetPlayer(source)
-    if player and player.entityId then pcall(StopAnimation, player.entityId) end
+    -- only the emote's own clip: anything else on the player (the downed pose, another resource's clip) stays
+    if emote and player and player.entityId then pcall(StopAnimation, player.entityId, RES_NAME .. ':' .. emote.anim) end
     if had and not quiet then TriggerClientEvent('d8-emotes:state', source, false) end
     return had
 end
@@ -339,6 +341,12 @@ AddEventHandler('playerDropped', function(player)
         favCache[src] = nil
         playSerial[src] = nil
     end
+end)
+
+-- going down ends the emote (the prop too); Day8Core lays the player on the ground
+AddEventHandler('playerDowned', function(player)
+    local src = type(player) == 'table' and player.source or player
+    if src and activeByPlayer[src] then stopFor(src) end
 end)
 
 AddEventHandler('playerDied', function(player)

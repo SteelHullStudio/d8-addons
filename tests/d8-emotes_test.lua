@@ -69,7 +69,7 @@ function GetPlayer(src) if src == 1 then return { source = 1, entityId = 40, pos
 function GetPlayerData(src, key) return data[src .. ':' .. key] end
 function SetPlayerData(src, key, v) data[src .. ':' .. key] = v end
 function PlayAnimation(e, anim, opts) calls[#calls + 1] = { 'play', e, anim, opts }; return true end
-function StopAnimation(e, anim) calls[#calls + 1] = { 'stop', e }; return true end
+function StopAnimation(e, anim) calls[#calls + 1] = { 'stop', e, anim }; return true end
 function CreateObject(model, pos, rot, opts) nextHandle = nextHandle + 1; objects[nextHandle] = { model = model }; return nextHandle end
 function AttachObjectToEntity(h, e, bone, off, rot) objects[h].attached = { e = e, bone = bone, off = off, rot = rot }; return true end
 function DeleteObject(h) objects[h] = nil; return true end
@@ -136,6 +136,15 @@ check(last('d8-emotes:state').args[1] == false and last('d8-emotes:state').args[
 local before = #calls
 call('d8-emotes:play', 9, 'wave')
 check(#calls == before, 'nothing plays for a player who is not in the game')
+
+-- going down during an emote: only the emote's own clip is stopped, and the prop goes
+call('d8-emotes:play', 1, 'coffee')
+events['playerDowned']({ source = 1 })
+check(calls[#calls][1] == 'stop' and calls[#calls][3] == 'd8-emotes:anims/emotes.json#coffee' and next(objects) == nil,
+    'going down stops the emote by name, not the downed pose')
+before = #calls
+call('d8-emotes:stop', 1)
+check(#calls == before, 'stopping without an emote touches no animation')
 
 -- a downed player cannot emote (the lying pose stays)
 downed[1] = true
