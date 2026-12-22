@@ -5,7 +5,4 @@ Thumbs.db
 config.lua
 resources/*/config.lua
 
-# The wet concrete texture is not ours to publish yet (the servers get it from the deploy).
-resources/d8-concrete/textures/wet_concrete_*.png
-resources/d8-concrete/textures/drying_concrete_*.png
 __pycache__/

@@ -1,5 +1,5 @@
 name 'd8-concrete'
-version '0.1.5'
+version '0.1.6'
 author 'Steel Hull Studio'
 description 'Classic concrete curing: freshly poured concrete starts wet and weak and cures to full strength over in-game time.'
 min_core_version '0.7.156'
@@ -16,7 +16,8 @@ files {
     'html/index.html',
     'html/style.css',
     'html/app.js',
-    -- the wet concrete texture (RegisterBlockTexture, Day8Core 0.7.181); without it the wet stage uses a game paint
+    -- the wet and drying concrete textures (RegisterBlockTexture, Day8Core 0.7.181), made by tools/concrete-textures/make.js;
+    -- without them those stages use a game paint
     'textures/*.png',
 }
 
