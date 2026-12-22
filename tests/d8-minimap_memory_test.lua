@@ -17,7 +17,7 @@ local function start(store)
     env.RegisterNUICallback = function(n, fn) E.cbs[n] = fn end
     env.RegisterCommand = function(n, fn) E.cmds[n] = fn end
     env.RegisterKeyMapping = function() end
-    env.exports = function() end
+    env.exports = function(n, fn) E.cmds['export:' .. n] = fn end
     env.GetCurrentResourceName = function() return 'd8-minimap' end
     env.SetNuiFocus = function() end
     env.IsNuiFocused = function() return false end
@@ -79,6 +79,34 @@ check(ds and ds.prefs.shape == 'square' and ds.prefs.size == 196 and ds.prefs.sh
     'from an older or edited value only the known, sensible fields are taken')
 
 -- Day8Core 0.7.214: no client storage, the minimap works as before
+-- Another resource hides the minimap or adds/clears waypoints (a cutscene, a tour stop): shown now, never kept.
+local h = {}
+local x = start(h)
+x.boot()
+x.cmds['waypoint'](0, { '10', '20', 'Home' })
+x.cmds['minimap'](0, { 'toggle' })
+local mine = h['global|prefs'].visible
+local wx = x.writes
+x.cmds['export:SetMinimapVisible'](not mine)
+x.cmds['export:AddWaypoint'](500, 600, 'Tour stop')
+check(x.settings().prefs.visible == not mine and #x.settings().waypoints == 2, 'exports change the minimap now')
+check(x.writes == wx and h['global|prefs'].visible == mine and #h['server|waypoints'] == 1, 'exports are not kept')
+x.cmds['export:ClearWaypoints']()
+check(#x.settings().waypoints == 0 and #h['server|waypoints'] == 1 and h['server|waypoints'][1].label == 'Home', 'a script clearing the waypoints does not clear the kept ones')
+x.cb('updatePrefs', { visible = not mine, shape = 'round' })
+check(h['global|prefs'].shape == 'round' and h['global|prefs'].visible == mine, 'a player change while a script hides the minimap keeps their own visible')
+x.cmds['waypoint'](0, { '30', '40', 'Mine' })
+check(#h['server|waypoints'] == 2 and h['server|waypoints'][2].label == 'Mine', 'a waypoint the player adds afterwards joins their kept ones')
+local y = start(h)
+y.boot()
+local ys = y.settings()
+check(ys.prefs.visible == mine and ys.prefs.shape == 'round' and #ys.waypoints == 2 and ys.waypoints[1].label == 'Home', 'after a restart the minimap is the player\'s, not the script\'s')
+y.cmds['export:AddWaypoint'](1, 2, 'Tour')
+y.cb('removeWaypoint', { id = ys.waypoints[1].id })
+check(#h['server|waypoints'] == 1 and h['server|waypoints'][1].label == 'Mine', 'the player removing a waypoint removes it from the kept ones')
+y.cmds['waypoint'](0, { 'clear' })
+check(#h['server|waypoints'] == 0 and #y.settings().waypoints == 0, 'the player clearing waypoints clears the kept ones')
+
 local e = start(nil)
 e.boot()
 e.cb('updatePrefs', { shape = 'round' })

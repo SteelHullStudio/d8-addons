@@ -70,6 +70,26 @@ local d = start({ ['global|prefs'] = 42 })
 d.boot()
 check(d.prefs() and d.prefs().theme == 'dark', 'a kept value of the wrong kind gives the defaults')
 
+-- Another resource hides the radar or changes its theme: shown now, never kept.
+local h = {}
+local x = start(h)
+x.boot()
+x.cmds['+d8_radar_toggle']()
+check(h['global|prefs'].visible == true, 'the player switched the radar on')
+local wx = x.writes
+x.cmds['export:SetRadarVisible'](false)
+x.cmds['export:SetRadarTheme']('amber')
+check(x.prefs().visible == false and x.prefs().theme == 'amber', 'an export changes the radar now')
+check(x.writes == wx and h['global|prefs'].visible == true and h['global|prefs'].theme == 'dark', 'an export is not kept')
+x.cb('updatePrefs', { visible = false, theme = 'amber', size = 260 })
+check(h['global|prefs'].size == 260 and h['global|prefs'].visible == true and h['global|prefs'].theme == 'dark', 'a player change while a script hides the radar keeps their own on and theme')
+local y = start(h)
+y.boot()
+check(y.prefs().visible == true and y.prefs().size == 260 and y.prefs().theme == 'dark', 'after a restart the radar is the player\'s, not the script\'s')
+y.cmds['export:SetRadarVisible'](false)
+y.cmds['+d8_radar_toggle']()
+check(h['global|prefs'].visible == true and y.prefs().visible == true, 'the player\'s own key after a script hid it is kept')
+
 local e = start(nil)
 e.boot()
 e.cb('updatePrefs', { theme = 'ice' })

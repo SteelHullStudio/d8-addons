@@ -64,11 +64,25 @@ check(sent.length === 2 && sent[1].zoom === 5 && sent[1].hd === true, 'the kept 
 const b = page();
 b.send({ action: 'open', player: { x: 0, z: 0 }, settings, prefs: false });
 b.send({ action: 'close' });
-check(b.prefsSent()[0].zoom === 1.5 && b.prefsSent()[0].showPois === true && b.prefsSent()[0].tiers === '012345', 'without kept choices the defaults apply');
+check(!('zoom' in b.prefsSent()[0]) && b.prefsSent()[0].showPois === true && b.prefsSent()[0].tiers === '012345', 'without kept choices the defaults apply');
 const c = page();
 c.send({ action: 'open', player: { x: 0, z: 0 }, settings, prefs: { zoom: 'far', showPois: 'no', tiers: 7 } });
 c.send({ action: 'close' });
-check(c.prefsSent()[0].zoom === 1.5 && c.prefsSent()[0].showPois === true && c.prefsSent()[0].tiers === '012345', 'odd values keep the defaults');
+check(!('zoom' in c.prefsSent()[0]) && c.prefsSent()[0].showPois === true && c.prefsSent()[0].tiers === '012345', 'odd values keep the defaults');
+
+// Opened by another resource at its own zoom: that zoom is not sent back; the player's own zoom is.
+const d = page();
+d.send({ action: 'open', player: { x: 0, z: 0 }, settings, zoom: 9, center: { x: 5, z: 5 }, prefs: { zoom: 2 } });
+d.el('btn-names').click();
+check(d.prefsSent()[0].zoom === 2, 'a zoom asked for by the opener is not kept: the player\'s own kept zoom is sent');
+const f = page();
+f.send({ action: 'open', player: { x: 0, z: 0 }, settings, zoom: 9, prefs: false });
+f.send({ action: 'close' });
+check(f.prefsSent().length === 1 && !('zoom' in f.prefsSent()[0]), 'with no zoom of the player\'s own, none is sent');
+f.send({ action: 'open', player: { x: 0, z: 0 }, settings, prefs: false });
+f.el('btn-zoom-in').click();
+f.send({ action: 'close' });
+check(f.prefsSent()[1].zoom === 13.5, 'zooming with the buttons is the player\'s own zoom');
 
 console.log(`d8-map_memory_test (page): ${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

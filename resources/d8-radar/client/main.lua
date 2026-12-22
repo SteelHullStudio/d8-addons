@@ -97,6 +97,17 @@ end
 -- The player's own radar (theme, size, place, what is shown, on or off), the same on every server.
 local function copyPrefs(src) local t = {} for k, v in pairs(src) do t[k] = v end return t end
 prefs = Memory.load('prefs', function(v) if type(v) == 'table' then return applyPrefs(copyPrefs(prefs), v) end end, prefs)
+-- What the player chose themselves. Only this is kept: what another resource does through an export (hide the radar
+-- for a cutscene) counts for this session only and never overwrites the player's own choice.
+local own = copyPrefs(prefs)
+
+-- The player changed something (keys, the settings page, /radar): what now differs from what is shown is their choice.
+local function playerChanged(data)
+    local wanted = applyPrefs(copyPrefs(prefs), data)
+    for k, v in pairs(wanted) do
+        if v ~= prefs[k] then prefs[k] = v; own[k] = v end
+    end
+end
 
 local function safeGetVoxels()
     local fn = rawget(_G, 'GetRadarVoxels')
@@ -117,7 +128,7 @@ local function safeGetVoxels()
 end
 
 local function pushPrefs()
-    Memory.save('prefs', prefs)
+    Memory.save('prefs', own)
     SendNUIMessage({
         type = 'radarPrefs',
         prefs = prefs,
@@ -148,7 +159,7 @@ RegisterNUICallback('closeDrawer', function(_, cb)
 end)
 
 RegisterNUICallback('updatePrefs', function(data, cb)
-    applyPrefs(prefs, data)
+    playerChanged(data)
     pushPrefs()
     cb({ ok = true })
 end)
@@ -160,18 +171,17 @@ RegisterCommand('radar', function(_, args)
         return
     end
     if sub == 'theme' and args[2] and VALID_THEMES[args[2]:lower()] then
-        prefs.theme = args[2]:lower()
-        prefs.visible = true
+        playerChanged({ theme = args[2]:lower(), visible = true })
         pushPrefs()
         return
     end
-    prefs.visible = not prefs.visible
+    playerChanged({ visible = not prefs.visible })
     pushPrefs()
 end, false)
 
 RegisterCommand('+d8_radar_toggle', function()
     if IsNuiFocused() then return end
-    prefs.visible = not prefs.visible
+    playerChanged({ visible = not prefs.visible })
     pushPrefs()
 end, false)
 
@@ -206,6 +216,7 @@ CreateThread(function()
     end
 end)
 
+-- Exports change the radar for this session only; the player's own choice stays kept (see own above).
 exports('SetRadarVisible', function(visible)
     prefs.visible = visible == true
     pushPrefs()

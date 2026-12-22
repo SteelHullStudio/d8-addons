@@ -8,11 +8,11 @@ local R = 'resources/d8-radio/'
 
 local function start(store, opts)
     opts = opts or {}
-    local E = { nui = {}, cbs = {}, cmds = {}, threads = {}, writes = 0, streams = {}, server = {} }
+    local E = { nui = {}, cbs = {}, cmds = {}, threads = {}, writes = 0, streams = {}, server = {}, net = {} }
     local env = setmetatable({}, { __index = _G })
     env.print = function() end
     env.AddEventHandler = function() end
-    env.RegisterNetEvent = function() end
+    env.RegisterNetEvent = function(n, fn) E.net[n] = fn end
     env.RegisterNUICallback = function(n, fn) E.cbs[n] = fn end
     env.RegisterCommand = function(n, fn) E.cmds[n] = fn end
     env.RegisterKeyMapping = function() end
@@ -89,6 +89,21 @@ check(e.streams.d8radio_walkman == nil and e.walkmanState().volume == 0.6, 'a ke
 local f = start({ ['global|walkman'] = { on = true, volume = 0 / 0 } }, { audio = false })
 f.boot()
 check(next(f.streams) == nil, 'without audio support nothing is started')
+
+-- Only the player changes the walkman (d8-radio has no export for it): the server closing the tuner or sending
+-- radio states for blocks and cars never changes what is kept.
+local h = {}
+local x = start(h)
+x.boot()
+x.cmds.walkman()
+x.control({ power = true, volume = 0.4 })
+local wx = x.writes
+x.net['d8-radio:closePanel']()
+x.net['d8-radio:state']('block_1_2_3', { station = x.stations[1].id, volume = 1, kind = 'block', pos = { x = 1, y = 2, z = 3 } })
+x.net['d8-radio:state']('block_1_2_3', nil)
+x.net['d8-radio:openPanel']({ key = 'block_1_2_3', mode = 'block', state = { on = false }, stations = {} })
+x.control({ power = false, volume = 0.1 })
+check(x.writes == wx and h['global|walkman'].on == true and h['global|walkman'].volume == 0.4, 'server events and the block radio tuner never change the kept walkman')
 
 local g = start(nil)
 g.boot()
