@@ -110,9 +110,17 @@ Config = {
     TidyRadius = 45,
     TidyKinds = { 'zombie', 'animal' },
 
-    -- /showcase rotations: metres between the four copies of a block. A scene can give its blocks more room
-    -- (rotationGap = the length of its longest model in blocks, plus 3).
+    -- /showcase rotations: metres between the four copies of a block. Blocks of one block, and models that fit in it,
+    -- keep this.
     RotationGap = 3,
+    -- A model as long as that or longer (see BlockSizes) gets its own length plus RotationAir metres between its
+    -- copies, so even turned sideways it keeps air to its neighbour.
+    RotationAir = 3,
+    -- The size of models that take more than one block, in blocks at rotation 0: w across (x), l along (z), h high
+    -- (MultiBlockDim in the game's blocks.xml; the model sits about centred on its block). /showcase rotations spaces
+    -- them by it. The Feel pack below fills it for its wrecks; add your own in config.lua:
+    --   Config.BlockSizes.myTrailer = { w = 3, l = 12, h = 4 }
+    BlockSizes = {},
 
     -- Named places for scenes (place = 'name'): x, z and the world they are in. A scene at a place of another world
     -- runs only with /showcase here, where you stand. Add your own in config.lua:
@@ -3277,8 +3285,8 @@ main('feel-vehicles', VEH, {
     },
     at = { 0.5, 1.2, 3 }, w = across(14.5, 10, 25), h = 4, fill = 0.88, depth = 12, yaw = -25, pitch = -11, fov = 42,
 })
--- /showcase rotations: the semi truck is 8 blocks long (see ROOM below)
-Scenes['feel-vehicles'].rotationGap = 8 + 3
+-- the two Feel mod vehicles are not wrecks: their size is estimated like the wreck pickups and box vans (BlockSizes)
+local Sizes = { feelVehicle_pickup_a = { w = 3, l = 5, h = 2 }, feelVehicle_van_a = { w = 3, l = 7, h = 4 } }
 
 -- Wreck lineups: up to PER_SCENE models of one kind side by side (set PER_SCENE = 1 for one hero per model).
 local PER_SCENE = 3
@@ -3286,10 +3294,10 @@ local CAR = { gap = 4, width = 2.4, length = 5.5, height = 1.7, y = 0.8, xoff = 
 local BIG = { gap = 6, width = 3, length = 9, height = 3.9, y = 1.7, xoff = 0, fov = 38 }
 
 -- A rotation run (/showcase rotations feel-vehicles) puts four copies of a model side by side, two of them turned
--- sideways: with the usual RotationGap of 3 m a long wreck reaches into its neighbour. Each lineup gives its models the
--- room of its longest one plus 3 blocks (long: MultiBlockDim of feel-vehicles' blocks.xml, in blocks: cars 5 to 6, box
--- vans 7, semi trucks 8, logging and flatbed trucks 9, truck chassis 10, trailers 12).
-local ROOM = 3
+-- sideways: with the usual RotationGap of 3 m a long wreck reaches into its neighbour. So every wreck's size goes into
+-- BlockSizes (long: MultiBlockDim of feel-vehicles' blocks.xml, in blocks: cars 5 to 6, box vans 7, semi trucks 8,
+-- logging and flatbed trucks 9, truck chassis 10, trailers 12; across and high from its class), and the rotation run
+-- gives each its own length plus RotationAir.
 
 local function wrecks(id, shotName, title, caption, names, class, yaw, long)
     local blocks, mid = row(names, class.gap, 3)
@@ -3300,7 +3308,9 @@ local function wrecks(id, shotName, title, caption, names, class, yaw, long)
         at = { mid + class.xoff, class.y, 3 }, w = across(span, class.length, yaw), h = class.height + 1, fill = 0.86,
         yaw = yaw, pitch = -10, fov = class.fov, depth = across(span, class.length, 90 - math.abs(yaw)), lens = 70,
     })
-    Scenes[id].rotationGap = (long or math.ceil(class.length)) + ROOM
+    for _, name in ipairs(names) do
+        Sizes[name] = { w = math.ceil(class.width), l = long or math.ceil(class.length), h = math.ceil(class.height) }
+    end
 end
 
 local WRECK_TYPES = {
@@ -3705,7 +3715,7 @@ for _, mod in ipairs(guessedMods) do
     Notes[#Notes + 1] = ('%s: rotation not measured yet for %s. Check: %s'):format(mod, what, how)
 end
 
-return { Scenes = Scenes, Order = Order, Notes = Notes }
+return { Scenes = Scenes, Order = Order, Notes = Notes, Sizes = Sizes }
 
 end)()
 
@@ -3717,6 +3727,7 @@ end)()
 for _, set in ipairs({ HERE_SCENES, DAY8_SCENES, EXTRA_SCENES, ORP_SCENES, FEEL_SCENES }) do
     for id, sc in pairs(set.Scenes) do Config.Scenes[id] = sc end
     for _, id in ipairs(set.Order) do Config.Order[#Config.Order + 1] = id end
+    for name, size in pairs(set.Sizes or {}) do Config.BlockSizes[name] = size end
 end
 -- scenes that stay out of a full run (start them by name): close-ups that added nothing in review
 for _, id in ipairs({ 'feel-wirerelays-large-detail', 'feel-wirerelays-switchboard-detail' }) do
