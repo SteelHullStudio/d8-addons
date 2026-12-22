@@ -234,12 +234,12 @@ local function playFor(source, name)
     if type(downedFn) == 'function' and downedFn(source) then return false, 'not while you are down' end
 
     removeProp(source)
-    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, {
-        loop = emote.loop,
-        upperBody = emote.upperBody,
-        blendIn = cfg('DefaultBlendIn', nil),
-        blendOut = cfg('DefaultBlendOut', nil),
-    })
+    local opts = { loop = emote.loop, upperBody = emote.upperBody }
+    -- only when configured: a field set to nil in the table still reaches Day8Core, which refused it as a bad number
+    local blendIn, blendOut = tonumber(cfg('DefaultBlendIn')), tonumber(cfg('DefaultBlendOut'))
+    if blendIn then opts.blendIn = blendIn end
+    if blendOut then opts.blendOut = blendOut end
+    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, opts)
     if not ok then
         print('[d8-emotes] ' .. emote.name .. ': ' .. tostring(err))
         return false, 'this emote could not start'
