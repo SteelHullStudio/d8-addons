@@ -64,7 +64,7 @@ html, body {
 
 .crop-stage {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
@@ -99,7 +99,7 @@ html, body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .crop-pct {

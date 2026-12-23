@@ -65,7 +65,7 @@ html, body {
 
 .cure-stage {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
@@ -94,7 +94,7 @@ html, body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .cure-pct {
@@ -115,7 +115,7 @@ html, body {
     margin-top: 7px;
     padding-top: 6px;
     border-top: 1px solid var(--border);
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.04em;
     color: var(--faint);
 }

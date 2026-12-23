@@ -60,7 +60,7 @@ html, body {
 
 .weight-label {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.08em;
     color: var(--muted);
 }
@@ -93,7 +93,7 @@ html, body {
 .weight-tier {
     margin-top: 4px;
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);

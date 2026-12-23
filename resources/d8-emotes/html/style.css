@@ -46,7 +46,7 @@ html, body {
 }
 
 .panel {
-    width: 440px;
+    width: 560px;   /* room for 32 px buttons beside the emote's name */
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 48px);
     display: flex;
@@ -87,7 +87,7 @@ html, body {
 }
 
 .subtitle {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -105,7 +105,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
@@ -127,13 +127,13 @@ html, body {
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
 }
 
 .section-label {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.09em;
     color: var(--faint);
@@ -177,13 +177,13 @@ html, body {
 
 .fav-slot-key {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 9px;
+    font-size: 12px;
     color: var(--accent);
     letter-spacing: 0.06em;
 }
 
 .fav-slot-name {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text);
     white-space: nowrap;
     overflow: hidden;
@@ -242,7 +242,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
@@ -326,7 +326,7 @@ html, body {
 }
 
 .emote-cmd {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--faint);
 }
 
@@ -338,7 +338,7 @@ html, body {
 
 .badge {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 0.05em;
     padding: 1px 4px;
     border-radius: var(--radius);
@@ -362,7 +362,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--faint);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     cursor: pointer;
 }
 
@@ -396,7 +396,7 @@ html, body {
 }
 
 .hint {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--faint);
 }
 
@@ -418,3 +418,12 @@ html, body {
 .toast.ok {
     border-color: var(--ok);
 }
+
+/* A Steam Deck screen (1280 x 800 on 7 inches) and the controller cursor: text is at least 12 px and everything
+   clickable at least 32 px (measured with tools/page-bench). */
+button, select, input[type="text"], input[type="search"], input:not([type]) { min-height: 32px !important; }
+button { min-width: 32px !important; }
+input[type="range"] { height: 32px !important; }
+input[type="checkbox"] { width: 18px !important; height: 18px !important; }
+label.toggle, label.check { min-height: 32px !important; display: flex; align-items: center; }
+.fav-slot-key { white-space: nowrap; }

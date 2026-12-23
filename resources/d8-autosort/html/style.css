@@ -103,7 +103,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     cursor: pointer;
 }
 
@@ -119,7 +119,7 @@ html, body {
 .label {
     display: block;
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.1em;
     color: var(--muted);
     margin-bottom: 6px;
@@ -150,7 +150,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
 }
 
@@ -230,7 +230,7 @@ input[type="range"] {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
     cursor: pointer;
@@ -251,3 +251,12 @@ input[type="range"] {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
 }
+
+/* A Steam Deck screen (1280 x 800 on 7 inches) and the controller cursor: text is at least 12 px and everything
+   clickable at least 32 px (measured with tools/page-bench). */
+button, select, input[type="text"], input[type="search"], input:not([type]) { min-height: 32px !important; }
+button { min-width: 32px !important; }
+input[type="range"] { height: 32px !important; }
+input[type="checkbox"] { width: 18px !important; height: 18px !important; }
+label.toggle, label.check { min-height: 32px !important; display: flex; align-items: center; }
+.cat-item { min-height: 32px !important; }
