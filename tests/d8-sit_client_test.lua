@@ -13,8 +13,20 @@ function RegisterNetEvent(name, fn) netHandlers[name] = fn end
 function AddEventHandler(name, fn) handlers[name] = fn end
 function RegisterCommand(name, fn) commands[name] = fn end
 function RegisterKeyMapping() end
-function CreateThread() end
-function Wait() end
+local threads, now, mods, controls = {}, 0, {}, {}
+local stats = { health = 60, maxHealth = 100, food = 80, water = 80 }
+function CreateThread(fn) threads[#threads + 1] = coroutine.create(fn) end
+function Wait(ms) coroutine.yield(ms) end
+function GetGameTimer() return now end
+function GetPlayerStats() return stats end
+function SetStatModifier(id, stat, mult, seconds, add) mods[id] = add; return true end
+function ClearStatModifier(id) mods[id] = nil; return true end
+function RemoveStatModifier(id) mods[id] = nil; return true end
+function IsControlPressed(_, c) return controls[c] == true end
+function IsDisabledControlPressed(_, c) return controls[c] == true end
+function GetLocalPlayerCVar(n) return n == '.legHurtDurationDisplay' and 300 or 0 end
+-- one frame every 50 ms of the game's clock
+local function run(ms) for _ = 1, ms / 50 do now = now + 50; for _, t in ipairs(threads) do if coroutine.status(t) ~= 'dead' then assert(coroutine.resume(t)) end end end end
 function TriggerServerEvent(name, ...) toServer[#toServer + 1] = { name = name, args = { ... } } end
 function GetCurrentResourceName() return 'd8-sit' end
 function PlayerPedId() return 1 end
@@ -124,6 +136,49 @@ Config.EnableOrpTarget = false
 local before = added
 handlers.onClientResourceStart('orp-target', true)
 check(added == before, 'EnableOrpTarget = false: nothing added to orp-target')
+
+-- ---- resting, walking off and dying on a seat ----
+local function sent(name) for i = #toServer, 1, -1 do if toServer[i].name == name then return toServer[i] end end end
+function GetEntityCoords() return { x = 10.5, y = 41.45, z = 20.5 } end
+local seatState = { active = true, pose = 'sit', pos = { x = 10.5, y = 41.45, z = 20.5 }, yaw = 180, blockName = 'officeChair01Black' }
+toServer = {}
+netHandlers['d8-sit:poseState'](seatState)
+run(5000)
+check(next(mods) == nil, 'no healing in the first seconds of a rest')
+check(sent('d8-sit:injuries') and sent('d8-sit:injuries').args[1] == 300 and sent('d8-sit:injuries').args[2] == 0, 'the seconds left of a hurt leg go to the server')
+run(7000)
+check(mods['d8-sit:health'] == Config.Rest.HealthSit, 'after Rest.Delay: healing at the sitting rate')
+stats.food = 5
+run(500)
+check(next(mods) == nil and sent('d8-sit:resting').args[1] == false, 'too hungry: the healing stops and the server hears it')
+stats.food = 80
+run(500)
+check(mods['d8-sit:health'] ~= nil, 'fed again: it goes on')
+stats.health = 100
+run(500)
+check(next(mods) == nil, 'in full health nothing is changed')
+stats.health = 60
+run(500)
+toServer = {}
+controls[32] = true
+run(200)
+check(sent('d8-sit:requestStand') and next(mods) == nil, 'W stands up and ends the healing')
+netHandlers['d8-sit:poseState'](seatState)
+toServer = {}
+run(500)
+check(not sent('d8-sit:requestStand'), 'a W still held while sitting down does not count')
+controls[32] = nil
+run(200)
+controls[32] = true
+run(200)
+check(sent('d8-sit:requestStand'), 'let go and pressed again it does')
+controls[32] = nil
+netHandlers['d8-sit:poseState'](seatState)
+run(500)
+toServer = {}
+stats.health = 0
+run(500)
+check(sent('d8-sit:died'), 'dying on a seat is reported')
 
 io.write(('d8-sit_client_test: %d passed, %d failed'):format(passed, failed), '\n')
 os.exit(failed == 0 and 0 or 1)

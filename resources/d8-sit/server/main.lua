@@ -3,7 +3,7 @@
 
 local warnedMissingApi = false
 local checkedCore = false
-local activeSeats = {}    -- source -> { key, pose, pos = {x,y,z}, yaw, blockName }
+local activeSeats = {}    -- source -> { key, pose, pos = {x,y,z}, yaw, blockName, back, request, ... }
 local occupiedByKey = {}  -- seat key (one per seat of a sofa, per sleeping place of a bed) -> source
 
 local function hasPoseNatives()
@@ -29,7 +29,31 @@ local function notifyPlayer(source, text, kind)
     end
 end
 
-local function releaseSeat(source, silent)
+local getPlayerPos, dist3
+
+-- The game stops moving the body of a player in first person: it stays (unseen) in the pose of that moment. Straight
+-- out of a seat that can be with the head in front of the camera, and then GetAimTarget finds only the player's own body:
+-- G and every other look-at key stop working until the next pose. Standing up straight for a moment prevents it.
+local function straighten(source)
+    local play = rawget(_G, 'PlayAnimation')
+    local p = GetPlayer(source)
+    if type(play) ~= 'function' or not p or not p.entityId then return end
+    -- not over an emote that goes on (a coffee started on the sofa)
+    local ok, emote = pcall(function() return exports['d8-emotes']:GetActiveEmote(source) end)
+    if ok and emote then return end
+    pcall(play, p.entityId, 'd8-sit:anims/stand.json#stand', { loop = true, duration = 0.4 })
+end
+
+-- Back to where the player stood before sitting: a spot they could stand on, beside the furniture instead of on it.
+-- The pose's own anchor moves them: a teleport (SetPlayerPosition) would raise playerSpawned for every resource.
+local function putBack(source, seat)
+    if not seat.back or (Config and Config.StandBack == false) then return end
+    if dist3(seat.back, seat.pos) > ((Config and Config.StandBackDistance) or 4.5) then return end
+    pcall(rawget(_G, 'SetPlayerPose'), source, 'sit', { x = seat.back.x, y = seat.back.y, z = seat.back.z }, seat.yaw, { floor = seat.back.y })
+end
+
+-- moved = the player was moved or died: do not put them back at the seat
+local function releaseSeat(source, silent, moved)
     local seat = activeSeats[source]
     if not seat then return false end
 
@@ -39,6 +63,10 @@ local function releaseSeat(source, silent)
     activeSeats[source] = nil
 
     if hasPoseNatives() then
+        if not moved then
+            straighten(source)
+            putBack(source, seat)
+        end
         local clearPose = rawget(_G, 'ClearPlayerPose')
         pcall(clearPose, source)
     end
@@ -50,7 +78,7 @@ local function releaseSeat(source, silent)
     return true
 end
 
-local function getPlayerPos(source)
+function getPlayerPos(source)
     local p = GetPlayer(source)
     if p and p.position then
         return p.position
@@ -63,7 +91,7 @@ local function getPlayerPos(source)
     return nil
 end
 
-local function dist3(a, b)
+function dist3(a, b)
     local dx = (a.x or 0) - (b.x or 0)
     local dy = (a.y or 0) - (b.y or 0)
     local dz = (a.z or 0) - (b.z or 0)
@@ -97,8 +125,19 @@ local function checkedShape(blockName, bx, by, bz, shape)
     }
 end
 
+-- A test for D8Sit.Place: is someone else at that seat (or in its way)?
+local function takenFor(source)
+    return function(key)
+        if Config and Config.PreventDoubleOccupancy == false then return false end
+        for held, holder in pairs(occupiedByKey) do
+            if holder ~= source and D8Sit.KeysClash(held, key) and GetPlayer(holder) then return true end
+        end
+        return false
+    end
+end
+
 -- Client requests to sit or lie on a targeted block.
-local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, shape)
+local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, shape, seatNo)
     if not hasPoseNatives() then
         notifyPlayer(source, 'Seating requires Day8Core 0.7.156 or newer.', 'error')
         return
@@ -109,9 +148,25 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
     end
     bx, by, bz = math.floor(bx), math.floor(by), math.floor(bz)
 
+    -- someone who changes seats still stands up where they first came from
     local ppos = getPlayerPos(source)
-    local place, why = D8Sit.Place(blockName, { x = bx, y = by, z = bz }, checkedShape(blockName, bx, by, bz, shape),
-        preferredMode, heading, ppos)
+    local prev = activeSeats[source]
+    local back = prev and prev.back or (ppos and { x = ppos.x, y = ppos.y, z = ppos.z }) or nil
+
+    local taken = takenFor(source)
+    local checked = checkedShape(blockName, bx, by, bz, shape)
+    local opts = { taken = taken, seat = seatNo }
+    if not seatNo and Config and Config.UseNextFreeSeat == false then opts.taken = nil end
+    local place, why = D8Sit.Place(blockName, { x = bx, y = by, z = bz }, checked, preferredMode, heading, back or ppos, opts)
+    if place and not opts.taken and taken(place.key) then place, why = nil, 'taken' end
+    if not place and why == 'taken' then
+        notifyPlayer(source, 'Someone is already using that spot.', 'error')
+        return
+    end
+    if not place and why == 'no such seat' then
+        notifyPlayer(source, 'This furniture has no seat with that number.', 'error')
+        return
+    end
     if not place then
         notifyPlayer(source, why == 'too short to lie down on' and 'That is too short to lie down on.' or 'You cannot sit or lie on that block.', 'error')
         return
@@ -131,29 +186,18 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
     end
 
     local key = place.key
-    if (not Config or Config.PreventDoubleOccupancy ~= false) then
-        local holder = occupiedByKey[key]
-        if holder and holder ~= source and GetPlayer(holder) then
-            notifyPlayer(source, 'Someone is already using that spot.', 'error')
-            return
-        end
-    end
-
-    -- Clear any previous seat held by this player.
-    if activeSeats[source] then
-        local prev = activeSeats[source]
-        if occupiedByKey[prev.key] == source then
-            occupiedByKey[prev.key] = nil
-        end
-    end
-
     local setPose = rawget(_G, 'SetPlayerPose')
-    -- options: the floor (the legs put the feet flat on it) and how far the upper body leans back (Day8Core 0.7.189+)
-    local ok, res, err = pcall(setPose, source, place.pose, anchor, place.yaw, { floor = place.floor, lean = place.lean })
+    -- options: the floor (the legs put the feet flat on it) and how far the upper body leans back (Day8Core 0.7.189+);
+    -- only what has a value, as some natives refuse an option that is there but nil
+    local options = { floor = place.floor }
+    if place.lean then options.lean = place.lean end
+    local ok, res, err = pcall(setPose, source, place.pose, anchor, place.yaw, options)
     if not ok or res == false then
         notifyPlayer(source, tostring(err or res or 'Could not apply pose.'), 'error')
         return
     end
+    -- the seat this player had before is free again
+    if prev and occupiedByKey[prev.key] == source then occupiedByKey[prev.key] = nil end
     -- Only Day8Core 0.7.189+ keeps options.lean (the fitted seated pose: feet on the floor, hands on the thighs);
     -- an older core still seats the player, less well. Say so once in the server log.
     if not checkedCore and place.pose == 'sit' and place.lean ~= nil then
@@ -171,6 +215,12 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
         pos = anchor,
         yaw = place.yaw,
         blockName = blockName,
+        back = back,
+        index = place.index,
+        count = place.count,
+        since = os.time(),
+        resting = true,
+        request = { bx, by, bz, heading, place.pose, shape },
     }
     occupiedByKey[key] = source
 
@@ -180,8 +230,11 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
         pos = anchor,
         yaw = place.yaw,
         blockName = blockName,
+        index = place.index,
+        count = place.count,
     })
 
+    if prev then return end
     notifyPlayer(source, place.pose == 'lie' and 'Lying down.' or 'Sitting down.', 'success')
 end
 
@@ -221,6 +274,140 @@ RegisterNetEvent('d8-sit:requestPoseAt', {
     poseAt(source, b.name, bx, by, bz, heading, preferredMode, shape)
 end)
 
+-- Another seat of the same furniture: its number, or 0 for the next free one.
+local function changeSeat(source, number)
+    local seat = activeSeats[source]
+    if not seat then
+        notifyPlayer(source, 'You are not sitting.', 'info')
+        return false
+    end
+    local r = seat.request
+    local count = seat.count or 1
+    local taken = takenFor(source)
+    if number > 0 then
+        if number == seat.index then return true end
+        poseAt(source, seat.blockName, r[1], r[2], r[3], r[4], r[5], r[6], number)
+        return activeSeats[source] ~= seat
+    end
+    for step = 1, count - 1 do
+        local try = (seat.index - 1 + step) % count + 1
+        -- quietly past the taken ones
+        local place = D8Sit.Place(seat.blockName, { x = r[1], y = r[2], z = r[3] }, checkedShape(seat.blockName, r[1], r[2], r[3], r[6]),
+            r[5], r[4], seat.back, { seat = try, taken = taken })
+        if place then
+            poseAt(source, seat.blockName, r[1], r[2], r[3], r[4], r[5], r[6], try)
+            return activeSeats[source] ~= seat
+        end
+    end
+    notifyPlayer(source, 'There is no other free seat here.', 'info')
+    return false
+end
+
+RegisterNetEvent('d8-sit:changeSeat', {
+    rate = 3,
+    burst = 6,
+    maxBytes = 64,
+    args = { 'integer' },
+}, function(number)
+    local source = source
+    if number < 0 or number > 32 then return end
+    changeSeat(source, number)
+end)
+
+-- The player's game says whether resting does something now (enough food and water).
+RegisterNetEvent('d8-sit:resting', {
+    rate = 2,
+    burst = 4,
+    maxBytes = 32,
+    args = { 'boolean' },
+}, function(on)
+    local source = source
+    if activeSeats[source] then activeSeats[source].resting = on == true end
+end)
+
+-- Timed injuries (a sprain, a break) heal faster at rest: every second of rest counts extra, and the injury goes when
+-- the time gained is as long as what is left of it. The game keeps the time left in counters only the client can read
+-- (GetLocalPlayerCVar), so the client reports them; the rest itself is counted here.
+local REST_STEP = 5
+local credit = {} -- [source] = { [buff] = seconds gained }, kept when they stand up for a moment
+local injuryLeft = {} -- [source] = { leg = seconds, arm = seconds }
+
+RegisterNetEvent('d8-sit:injuries', {
+    rate = 1,
+    burst = 3,
+    maxBytes = 64,
+    args = { 'number', 'number' },
+}, function(leg, arm)
+    local source = source
+    if not activeSeats[source] then return end
+    local before, now = injuryLeft[source] or {}, {}
+    for part, left in pairs({ leg = leg, arm = arm }) do
+        if left > 0 and left < 86400 then
+            now[part] = left
+            -- much longer than before: a new injury, which starts from nothing
+            if left > (before[part] or 0) + 60 and credit[source] then
+                for name in pairs(credit[source]) do
+                    if name:lower():find('^buff' .. part) then credit[source][name] = nil end
+                end
+            end
+        end
+    end
+    injuryLeft[source] = now
+end)
+
+local function injurySecondsLeft(source, buff)
+    local left = tonumber(buff.secondsLeft)
+    if left then return left end
+    local part = tostring(buff.name):lower():match('^buff(leg)') or tostring(buff.name):lower():match('^buff(arm)')
+    return part and injuryLeft[source] and injuryLeft[source][part]
+end
+
+CreateThread(function()
+    while true do
+        Wait(REST_STEP * 1000)
+        local rest = Config and Config.Rest
+        local buffsFn, removeFn = rawget(_G, 'GetPlayerBuffs'), rawget(_G, 'RemovePlayerBuff')
+        if type(rest) == 'table' and rest.Enabled and type(buffsFn) == 'function' and type(removeFn) == 'function' then
+            for source, seat in pairs(activeSeats) do
+                local factor = tonumber(seat.pose == 'lie' and rest.InjuryLie or rest.InjurySit) or 0
+                if factor > 0 and seat.resting and os.time() - seat.since >= (tonumber(rest.Delay) or 0) then
+                    local ok, buffs = pcall(buffsFn, source)
+                    local gained = credit[source] or {}
+                    credit[source] = gained
+                    for _, b in ipairs(ok and type(buffs) == 'table' and buffs or {}) do
+                        local left = b.kind == 'injury' and injurySecondsLeft(source, b)
+                        if left and left > 0 then
+                            gained[b.name] = (gained[b.name] or 0) + REST_STEP * factor
+                            if gained[b.name] >= left then
+                                gained[b.name] = nil
+                                pcall(removeFn, source, b.name)
+                                notifyPlayer(source, (b.label or 'Your injury') .. ' has healed while resting.', 'success')
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- The furniture was picked up or destroyed: nobody stays sitting in the air.
+CreateThread(function()
+    while true do
+        Wait(1000)
+        local getBlock = rawget(_G, 'GetBlock')
+        if type(getBlock) == 'function' then
+            local gone = {}
+            for source, seat in pairs(activeSeats) do
+                local r = seat.request
+                local ok, b = pcall(getBlock, r[1], r[2], r[3])
+                if ok and (not b or b.name ~= seat.blockName) then gone[#gone + 1] = source end
+            end
+            for _, source in ipairs(gone) do releaseSeat(source, true) end
+        end
+    end
+end)
+
 -- Client requests to stand up.
 RegisterNetEvent('d8-sit:requestStand', {
     rate = 5,
@@ -230,6 +417,12 @@ RegisterNetEvent('d8-sit:requestStand', {
 }, function()
     local source = source
     releaseSeat(source, false)
+end)
+
+-- The player died on the seat (their own game says so: not every death raises playerDied)
+RegisterNetEvent('d8-sit:died', { rate = 1, burst = 2, maxBytes = 32, args = {} }, function()
+    local source = source
+    releaseSeat(source, true, true)
 end)
 
 -- Sync with core pose change event (e.g. if player jumped or another resource cleared pose).
@@ -247,15 +440,16 @@ end)
 
 AddEventHandler('playerDropped', function(player)
     local src = type(player) == 'table' and player.source or player
+    if src then credit[src], injuryLeft[src] = nil, nil end
     if src and activeSeats[src] then
-        releaseSeat(src, true)
+        releaseSeat(src, true, true)
     end
 end)
 
 AddEventHandler('playerDied', function(player)
     local src = type(player) == 'table' and player.source or player
     if src and activeSeats[src] then
-        releaseSeat(src, true)
+        releaseSeat(src, true, true)
     end
 end)
 
@@ -265,7 +459,8 @@ AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     if not hasPoseNatives() then return end
     local clearPose = rawget(_G, 'ClearPlayerPose')
-    for src in pairs(activeSeats) do
+    for src, seat in pairs(activeSeats) do
+        putBack(src, seat)
         pcall(clearPose, src)
     end
 end)
@@ -277,6 +472,10 @@ end)
 
 exports('IsPlayerSitting', function(source)
     return activeSeats[source] ~= nil
+end)
+
+exports('ChangeSeat', function(source, number)
+    return changeSeat(source, math.max(0, math.floor(tonumber(number) or 0)))
 end)
 
 exports('ForceStand', function(source)

@@ -14,8 +14,38 @@ Config = {
     -- Distance (meters) the player can move from the seat before automatically standing up.
     AutoStandMoveDistance = 0.65,
 
-    -- Prevent two players from occupying the exact same seat block at once.
+    -- Walking (W, A, S, D) or jumping stands the player up. A key held while sitting down counts only once let go.
+    StandOnMove = true,
+
+    -- Standing up puts the player back where they stood before sitting (beside the sofa, not on it), when that is no
+    -- farther away than StandBackDistance metres. false leaves them on the seat.
+    StandBack = true,
+    StandBackDistance = 4.5,
+
+    -- Prevent two players from occupying the exact same seat at once.
     PreventDoubleOccupancy = true,
+
+    -- When the seat aimed at is taken, use the nearest free one of the same sofa, bench, table or bed.
+    UseNextFreeSeat = true,
+
+    -- Resting: sitting or lying down slowly heals and lets sprains, breaks and other timed injuries heal faster.
+    Rest = {
+        Enabled = true,
+        -- seconds of rest before it starts
+        Delay = 10,
+        -- health per second while sitting / lying
+        HealthSit = 0.1,
+        HealthLie = 0.25,
+        -- every second of rest takes this many seconds extra off a timed injury (0 = off)
+        InjurySit = 0.5,
+        InjuryLie = 1.0,
+        -- the game itself already takes about 1 food and a little water for every point of health that comes back;
+        -- this comes on top of it, per minute. No healing below MinFood / MinWater.
+        FoodPerMinute = 0,
+        WaterPerMinute = 0,
+        MinFood = 20,
+        MinWater = 20,
+    },
 
     -- Show subtle HUD notifications when sitting, lying down, or standing up.
     ShowNotifications = true,
@@ -59,7 +89,6 @@ Config = {
         'frame',
         'flowerbed',
         'bedrock',
-        'bedroll',
     },
 
     -- With orp-target (0.3.3 or newer) running: Sit, Lie down and Stand up in its look-at menu (Left Alt) as well.

@@ -26,7 +26,7 @@ for _, name in ipairs({ 'banditWallRibbed2x1Blue', 'barbedFence', 'barbedWireSpi
                         'decoTableRound', 'decoToolSetOpen', 'decoTreadmill', 'plantedCotton1', 'workbench', 'cntCollapsedWorkbench',
                         'chairFoldingMetalFoldedFallenArmy', 'chairFoldingMetalFoldedLeaningBlue', 'churchPewPile', 'decoBenchPress',
                         'decoCarSeatFlipped', 'couchModernArmBlack', 'sectionalLeatherCouchSofaArm', 'theaterSeatUpFullArmsUpBlack',
-                        'mattressCurled', 'bedroll', 'flowerbedBlock' }) do
+                        'mattressCurled', 'flowerbedBlock' }) do
     check(D8Sit.MatchBlock(name, nil) == nil and D8Sit.MatchBlock(name, 'sit') == nil and D8Sit.MatchBlock(name, 'lie') == nil, 'not a seat: ' .. name)
 end
 for name, pose in pairs({ bunkBedMade = 'lie', bed02Blue = 'lie', gurneyBed = 'lie', hospitalBed = 'lie', mattressFlatThin = 'lie',
@@ -79,7 +79,7 @@ local edge = D8Sit.Place('bunkBedMade', { x = 0, y = 0, z = 0 }, { rot = 0, cx =
 check(edge and edge.pose == 'sit' and near(edge.yaw, 270) and near(edge.x, 0.5 - 0.28) and near(edge.y, 0.65),
     'sitting on a bed: on the edge on the player\'s side, facing out (' .. (edge and string.format('%.2f yaw %.0f', edge.x, edge.yaw) or '-') .. ')')
 local hosp = D8Sit.Place('hospitalBed', { x = 0, y = 0, z = 0 }, { rot = 0, cx = 0.5, cz = 0, floor = 0, sx = 1, sy = 1, sz = 2, px = 0, py = 0, pz = 0 }, nil, 0)
-check(hosp and near(hosp.yaw, 180) and near(hosp.y, 0.62), 'hospital bed: head to the raised end')
+check(hosp and near(hosp.yaw, 180) and near(hosp.y, 0.59), 'hospital bed: head to the raised end')
 
 -- ---- benches and stools ----
 local bench = { rot = 0, cx = 0, cz = 0.5, floor = 0, sx = 2, sy = 1, sz = 1, px = 0, py = 0, pz = 0 }
@@ -112,6 +112,43 @@ check(mod and mod.pose == 'sit' and near(mod.x, 3.5) and near(mod.z, 5.5) and ne
 local noShape = D8Sit.Place('couchUglyLargeBrown', { x = 0, y = 1, z = 1 }, nil, nil, 0)
 check(noShape and noShape.pose == 'sit' and not noShape.measured, 'without a shape the game\'s sofa still works by its keyword')
 check(D8Sit.Place('couchModernArmBlack', { x = 0, y = 0, z = 0 }, nil, nil, 0) == nil, 'a sofa arm piece is not a seat')
+
+-- ---- furniture added in 0.3.0, on rotation 0 at the origin ----
+local function box(sx, sz, cx, cz) return { rot = 0, cx = cx or 0.5, cz = cz or 0.5, floor = 0, sx = sx or 1, sy = 1, sz = sz or 1, px = 0, py = 0, pz = 0 } end
+local O = { x = 0, y = 0, z = 0 }
+for name, want in pairs({
+    decoPicnicTable = { 6, box(3, 3) }, fastFoodBoothRed = { 2, box(2, 1, 0) }, fastFoodBoothMiddleRed = { 2, box(2, 1, 0) },
+    decoCarSeatUpright = { 2, box(1, 1) }, decoSwingSet = { 2, box(5, 3) }, cntToilet01 = { 1, box() }, couchUglyLargeRed = { 3, box(3, 1) },
+}) do
+    local keys, n = {}, 0
+    for i = 1, want[1] do
+        local s = D8Sit.Place(name, O, want[2], 'sit', 0, { x = 0.5, z = 3 }, { seat = i })
+        if s and s.index == i and s.count == want[1] and not keys[s.key] then keys[s.key] = true; n = n + 1 end
+    end
+    local none, reason = D8Sit.Place(name, O, want[2], 'sit', 0, { x = 0.5, z = 3 }, { seat = want[1] + 1 })
+    check(n == want[1] and none == nil and reason == 'no such seat', name .. ' has ' .. want[1] .. ' numbered seats (' .. n .. ')')
+end
+for _, name in ipairs({ 'oldChair1BrokenRed', 'woodChair1Broken', 'bunkBedFrame' }) do
+    check(D8Sit.Place(name, O, box(), nil, 0) == nil, 'not a seat: ' .. name)
+end
+local tubSit = D8Sit.Place('cntBathTubEmpty', O, box(1, 2, 0.5, 0), 'sit', 0, { x = 2, z = 0 })
+local tubLie = D8Sit.Place('cntBathTubEmpty', O, box(1, 2, 0.5, 0), nil, 0, { x = 2, z = 0 })
+check(tubSit and tubSit.pose == 'sit' and near(tubSit.yaw, 180) and near(tubSit.x, 0.5) and tubLie and tubLie.pose == 'lie' and near(tubLie.yaw, 0),
+    'a bathtub: sit in it (not on its edge) or lie down')
+local bedEdge = D8Sit.Place('bed02Brown', O, box(2, 2, 0, 0), 'sit', 0, { x = 3, z = 0 })
+check(bedEdge and near(bedEdge.yaw, 90) and bedEdge.x > 0.5, 'a king size bed: sitting on the outer edge, not in the middle')
+
+-- ---- taken seats ----
+local cbox = box(3, 1)
+local from = { x = 0.5, z = 3 }
+local near1 = D8Sit.Place('couchUglyLargeRed', O, cbox, 'sit', 0, from)
+local next1 = D8Sit.Place('couchUglyLargeRed', O, cbox, 'sit', 0, from, { taken = function(k) return k == near1.key end })
+check(next1 and next1.key ~= near1.key, 'the seat aimed at is taken: the next free one of the sofa')
+local full, whyFull = D8Sit.Place('couchUglyLargeRed', O, cbox, 'sit', 0, from, { taken = function() return true end })
+check(full == nil and whyFull == 'taken', 'a full sofa: taken')
+local along = D8Sit.Place('couchUglyLargeRed', O, cbox, 'lie', 0, from)
+check(D8Sit.KeysClash(along.key, near1.key) and D8Sit.KeysClash(near1.key, along.key) and not D8Sit.KeysClash(near1.key, next1.key),
+    'someone lying along the sofa takes every seat; two seats next to each other do not clash')
 
 print(string.format('%d passed, %d failed', passed, failed))
 if failed > 0 then os.exit(1) end

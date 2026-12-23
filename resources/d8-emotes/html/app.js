@@ -174,6 +174,7 @@
         if (!msg || typeof msg !== 'object') return;
 
         if (msg.type === 'setOpen') {
+            const wasOpen = state.open;
             state.open = !!msg.open;
             if (Array.isArray(msg.emotes)) state.emotes = msg.emotes;
             if (Array.isArray(msg.categories)) state.categories = msg.categories;
@@ -184,6 +185,10 @@
             if (typeof msg.nativesAvailable === 'boolean') state.nativesAvailable = msg.nativesAvailable;
 
             overlayEl.classList.toggle('hidden', !state.open);
+            if (state.open && !wasOpen) {
+                state.query = '';
+                searchEl.value = '';
+            }
             if (state.open) {
                 renderAll();
                 setTimeout(() => searchEl.focus(), 20);

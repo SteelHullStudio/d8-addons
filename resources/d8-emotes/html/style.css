@@ -48,7 +48,7 @@ html, body {
 .panel {
     width: 560px;   /* room for 32 px buttons beside the emote's name */
     max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 48px);
+    height: min(860px, calc(100vh - 48px));   /* fixed, so it does not jump while searching */
     display: flex;
     flex-direction: column;
     background: var(--panel);
