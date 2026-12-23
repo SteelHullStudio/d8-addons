@@ -15,6 +15,7 @@ global.fetch = () => Promise.resolve({ json: () => ({}) });
 global.GetParentResourceName = () => 'd8-radar';
 global.performance = { now: () => 0 };
 window.D8RadarColors = require('../resources/d8-radar/html/colors.js');
+window.Day8Blocks = require('../resources/d8-radar/html/blocks.js');
 eval(fs.readFileSync(path.join(__dirname, '../resources/d8-radar/html/app.js'), 'utf8'));
 
 // a drawing starts with clearRect on the radar canvas: count those

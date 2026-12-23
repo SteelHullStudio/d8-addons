@@ -64,6 +64,9 @@
         }).catch(() => {});
     }
 
+    // blocks.js: the blocks around the player, from what changed
+    const blocks = window.Day8Blocks.create(() => postNui('blocks'));
+
     function applyPrefsToDom() {
         const p = state.prefs;
         hudEl.className = 'hud pos-' + (p.position || 'top-left') + (p.visible ? '' : ' hidden');
@@ -370,9 +373,12 @@
             state.y = Number(msg.y) || 0;
             state.z = Number(msg.z) || 0;
             state.heading = Number(msg.heading) || 0;
-            if (msg.voxels) state.voxels = msg.voxels;
+            if (msg.blocks) state.voxels = blocks.take(msg.blocks, msg.number) || state.voxels;
+            else blocks.check(msg.number);
+            if (msg.voxels) state.voxels = msg.voxels;   // Day8Core before 0.7.232
             requestDraw();
         }
     });
     window.D8_RADAR = { state, renderLoop, requestDraw };
+    postNui('ready');
 })();
