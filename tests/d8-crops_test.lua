@@ -45,6 +45,8 @@ function TriggerClientEvent(name, target, data) toClient[#toClient + 1] = { name
 function GetCurrentResourceName() return 'd8-crops' end
 function exports() end
 function GetCropGrowthInfo(x, y, z) return serverCrops[x .. ':' .. y .. ':' .. z] end
+local positions = { [4] = { x = 11, y = 40, z = 21 } }
+function GetPlayer(src) return positions[src] and { source = src, position = positions[src] } or nil end
 function SetBlockInfo() setInfo = setInfo + 1 end        -- planned in Day8Core: d8-crops no longer calls it
 function ClearBlockInfo() setInfo = setInfo + 1 end
 assert(loadfile(R .. 'config.default.lua'))()
@@ -63,6 +65,15 @@ check(setInfo == 0, 'server: no SetBlockInfo or ClearBlockInfo, even with the ol
 handlers['d8-crops:queryCrop'](1, 2, 3)
 a = toClient[#toClient]
 check(a.data.isCrop == false and a.data.x == 1 and a.data.z == 3, 'server: not a crop, for that block')
+serverCrops['500:40:500'] = corn(1, STAGE / 2)
+handlers['d8-crops:queryCrop'](500, 40, 500)
+a = toClient[#toClient]
+check(a.data.isCrop == false, 'server: a crop 700 m away is not told about (no farm map for a game that asks)')
+source = 5
+handlers['d8-crops:queryCrop'](10, 40, 20)
+a = toClient[#toClient]
+check(a.data.isCrop == false, 'server: a player without a known position is not told either')
+source = 4
 
 -- ==== the client of a player on a dedicated server ====
 handlers, toClient = {}, {}
