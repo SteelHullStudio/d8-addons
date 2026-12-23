@@ -42,6 +42,9 @@ Config = {
     -- Claims, protected areas, reach and limits still apply.
     CreativeAce = 'd8buildassist.creative',
     CreativeMaxBlocksPerAction = 256,
+    -- In a world of your own (Singleplayer in the Day8 Launcher) you are always admin, so there the ace would make
+    -- everything free. Building costs materials there, as in the game itself; true makes it free.
+    CreativeInSingleplayer = false,
 
     -- Preview colours (r, g, b, a 0-255).
     Colors = {
