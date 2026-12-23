@@ -58,14 +58,14 @@ function D8Emotes.NormalizeEntry(raw)
     }
 end
 
--- What PlayAnimation gets, the same on both sides. blendIn and blendOut only when they are configured.
+-- What PlayAnimation gets, the same on both sides. blendIn and blendOut only when they are configured: a Day8Core before
+-- 0.7.214 refuses the whole clip when one of them is in the table without a value.
 function D8Emotes.PlayOptions(emote)
-    return {
-        loop = emote.loop == true,
-        upperBody = emote.upperBody == true,
-        blendIn = Config and tonumber(Config.DefaultBlendIn) or nil,
-        blendOut = Config and tonumber(Config.DefaultBlendOut) or nil,
-    }
+    local options = { loop = emote.loop == true, upperBody = emote.upperBody == true }
+    local blendIn, blendOut = Config and tonumber(Config.DefaultBlendIn), Config and tonumber(Config.DefaultBlendOut)
+    if blendIn then options.blendIn = blendIn end
+    if blendOut then options.blendOut = blendOut end
+    return options
 end
 
 function D8Emotes.EmptyFavourites(maxSlots)

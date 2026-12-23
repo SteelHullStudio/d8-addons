@@ -167,6 +167,17 @@ call('d8-emotes:play', 1, 'coffee')
 events['playerDropped']({ source = 1 })
 check(next(objects) == nil, 'leaving removes the prop')
 
+-- what PlayAnimation gets: a Day8Core before 0.7.214 refuses a clip with an option that is in the table without a value
+-- (LuaJIT leaves such a key out by itself, so the source is read too)
+local options = io.open('resources/d8-emotes/shared/util.lua'):read('*a'):match('function D8Emotes%.PlayOptions.-\nend')
+local env = setmetatable({ D8Emotes = {} }, { __index = _G })
+local function play(config) env.Config = config; local n, o = 0, env.D8Emotes.PlayOptions({ loop = true }); for _ in pairs(o) do n = n + 1 end; return n, o end
+setfenv(assert(loadstring(options)), env)()
+local none, plain = play({})
+local both, full = play({ DefaultBlendIn = 0.2, DefaultBlendOut = '0.4' })
+check(not options:find('or nil', 1, true) and none == 2 and plain.loop == true and plain.upperBody == false, 'an emote without blend times names none')
+check(both == 4 and full.blendIn == 0.2 and full.blendOut == 0.4, 'and with them both are given')
+
 print = realPrint
 print(passed .. ' passed, ' .. failed .. ' failed')
 os.exit(failed == 0 and 0 or 1)
