@@ -20,7 +20,8 @@ local function fresh(opts)
         table.insert(handlers[name], fn)
     end
     function RegisterNetEvent(name, opts2, fn) AddEventHandler(name, fn or opts2) end
-    function TriggerClientEvent() end
+    env.sent = {}
+    function TriggerClientEvent(name, _, data) env.sent[#env.sent + 1] = { name, data } end
     function GetCurrentResourceName() return 'd8-map' end
     function exports() end
     function GetPlayers() return {} end
@@ -91,6 +92,20 @@ fire('onResourceStart', 'd8-map', false)
 source = 3
 fire('d8-map:setWaypoint', 100, -250, 'Camp')
 check(env.blips['d8map_wp_3'] and env.blips['d8map_wp_3'].label == 'Camp', 'a waypoint is still a blip for the player (map and compass)')
+
+-- ==== back on the server: the waypoint the player left with (their own game kept it) ====
+local function word() local e = env.sent[#env.sent] return e and e[1] == 'd8-map:waypoint' and type(e[2]) == 'table' and ('%g %g %s'):format(e[2].x, e[2].z, e[2].label) or 'nothing' end
+fresh() fire('onResourceStart', 'd8-map', false) source = 3
+fire('d8-map:resync', 100, -250, 'Camp')
+check(env.blips['d8map_wp_3'] and env.blips['d8map_wp_3'].label == 'Camp' and env.blips['d8map_wp_3'].pos.x == 100, 'given back: a blip for the player again')
+check(word() == '100 -250 Camp', 'and their map hears it (' .. word() .. ')')
+fire('d8-map:resync', 5, 5, 'Old')
+check(env.blips['d8map_wp_3'].label == 'Camp' and word() == '100 -250 Camp', 'the server has one already: that one counts')
+fresh() fire('onResourceStart', 'd8-map', false) source = 4
+fire('d8-map:resync')
+check(next(env.blips) == nil and #env.sent == 0, 'no waypoint: nothing happens')
+fire('d8-map:resync', 99999, 0, 'Far')
+check(next(env.blips) == nil, 'one outside this world (the server has another map now) is refused')
 
 io.write(('d8-map_server_test: %d passed, %d failed'):format(passed, failed), '\n')
 os.exit(failed == 0 and 0 or 1)
