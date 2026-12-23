@@ -43,7 +43,15 @@ local function pdata(source)
     return p
 end
 
+-- A world of one's own: the Day8 Launcher makes its only player admin, so having every ace says nothing there.
+local YES = { ['true'] = true, ['1'] = true, yes = true, on = true }
+local function isSingleplayer()
+    local ok, v = pcall(GetConvar, 'day8_singleplayer', '')
+    return ok and type(v) == 'string' and YES[v:lower():match('^%s*(.-)%s*$')] == true
+end
+
 local function isCreative(source)
+    if isSingleplayer() and cfg('CreativeInSingleplayer', false) ~= true then return false end
     local ace = cfg('CreativeAce', 'd8buildassist.creative')
     if type(ace) ~= 'string' or ace == '' then return false end
     local ok, allowed = pcall(IsPlayerAceAllowed, source, ace)

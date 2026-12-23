@@ -1,4 +1,4 @@
--- d8-map remembers the player's map choices (Day8Core client storage), and works as before without it.
+-- d8-map remembers the player's map choices and their waypoint (Day8Core client storage), and works as before without it.
 -- Run from the repository root: luajit tests/d8-map_memory_test.lua  (the page side: node tests/d8-map_memory_test.js)
 local failed, passed = 0, 0
 local function check(ok, what)
@@ -7,11 +7,11 @@ end
 local R = 'resources/d8-map/'
 
 local function start(store)
-    local E = { nui = {}, cbs = {}, writes = 0 }
+    local E = { nui = {}, cbs = {}, writes = 0, on = {}, sent = {} }
     local env = setmetatable({}, { __index = _G })
     env.print = function() end
-    env.AddEventHandler = function() end
-    env.RegisterNetEvent = function() end
+    env.AddEventHandler = function(n, fn) E.on[n] = fn end
+    env.RegisterNetEvent = function(n, fn) E.on[n] = fn end
     env.RegisterCommand = function() end
     env.RegisterKeyMapping = function() end
     env.RegisterNUICallback = function(n, fn) E.cbs[n] = fn end
@@ -19,7 +19,7 @@ local function start(store)
     env.GetCurrentResourceName = function() return 'd8-map' end
     env.SetNuiFocus = function() end
     env.SendNUIMessage = function(m) E.nui[#E.nui + 1] = m end
-    env.TriggerServerEvent = function() end
+    env.TriggerServerEvent = function(...) E.sent[#E.sent + 1] = { ... } end
     env.Notify = function() end
     env.PlayerPedId = function() return 7 end
     env.GetEntityCoords = function() return { x = 1, y = 2, z = 3 } end
@@ -77,6 +77,50 @@ check(h['global|prefs'].zoom == 3.5, 'the player\'s own zoom is kept')
 local e = start(nil)
 check(e.open().prefs == false, 'without client storage the map opens as before')
 check(e.cb('prefs', { zoom = 3 }).ok == true, 'without client storage the page can still send its choices')
+
+-- ==== the waypoint is there again when the player comes back ====
+-- start() is one time playing on this server (or in this world of one's own); join() is what the game does then.
+local function join(st) local s = start(st) s.on.onClientResourceStart('d8-map', false) return s end
+local function gives(s) -- what the script gives the server when it starts, as text
+    for _, e in ipairs(s.sent) do if e[1] == 'd8-map:resync' then return ('%s %s %s'):format(tostring(e[2]), tostring(e[3]), tostring(e[4])) end end
+    return 'nothing'
+end
+local function at(s, x, z) s.on.playerLocationChanged({ pos = { x = x, y = 40, z = z }, heading = 0 }) end
+local st = {}
+local g = join(st)
+check(gives(g) == 'nothing' and g.writes == 0, 'the first time there is no waypoint to give, and nothing is written')
+g.cb('setWaypoint', { x = 100.5, z = -250, label = 'Camp' })
+check(gives(join(st)) == '100.5 -250 Camp', 'set, and gone from the game: given to the server at the next start (' .. gives(join(st)) .. ')')
+check(st['global|waypoint'] == nil and st['server|waypoint'] ~= nil, 'kept for this server only, not for others')
+local w1 = join(st).writes
+check(w1 == 0, 'coming back writes nothing')
+local again = start(st) again.on.onClientResourceStart('d8-map', true)
+check(gives(again) == 'nil nil nil', 'after an ensure the server still knows it: only asked for')
+local other = start(st) other.on.onClientResourceStart('d8-radar', false)
+check(#other.sent == 0, 'another resource that starts changes nothing')
+
+g = join(st) g.cb('setWaypoint', { x = 7, z = 8 })
+check(gives(join(st)) == '7 8 Waypoint', 'a new one takes the place of the old one')
+g = join(st) g.cb('clearWaypoint')
+check(gives(join(st)) == 'nothing', 'cleared by the player: it stays away')
+local wr = g.writes g.cb('clearWaypoint')
+check(g.writes == wr, 'clearing again writes nothing')
+
+g = join(st) g.cb('setWaypoint', { x = 500, z = 500, label = 'Trader' }) g.on['d8-map:waypoint']({ x = 500, y = 40, z = 500, label = 'Trader' })
+at(g, 400, 500) check(gives(join(st)) == '500 500 Trader', 'on the way there it is still kept')
+at(g, 495, 500) check(gives(join(st)) == 'nothing', 'reached: it does not come back')
+
+g = join(st) g.cb('setWaypoint', { x = 500, z = 500, label = 'Trader' })
+g.on['d8-map:waypoint']({ x = -300, y = 40, z = 20, label = 'Meeting point' })
+check(gives(join(st)) == '500 500 Trader', 'a waypoint another resource sets does not take the place of the player\'s own')
+at(g, -300, 20) check(gives(join(st)) == '500 500 Trader', 'nor does reaching that one')
+g.on['d8-map:waypoint'](false) check(gives(join(st)) == '500 500 Trader', 'nor another resource that clears it')
+
+for _, odd in ipairs({ 'broken', 5, {}, { x = 'a', z = 3 }, { x = 0 / 0, z = 3 }, { x = 4 } }) do
+    check(gives(join({ ['server|waypoint'] = odd })) == 'nothing', 'a kept waypoint that makes no sense is left out')
+end
+local plain = join(nil) plain.cb('setWaypoint', { x = 1, z = 2, label = 'A' })
+check(plain.sent[1][1] == 'd8-map:setWaypoint' and plain.sent[1][2] == 1 and #plain.sent == 1, 'without client storage a waypoint works as before')
 
 print(('%d passed, %d failed'):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
