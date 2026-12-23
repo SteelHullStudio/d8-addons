@@ -19,5 +19,7 @@ Options: `--sizes 1280x800,1920x1080,3440x1440` (the default), `--only <scenario
 `CHROME` (default `flatpak run com.google.Chrome`); its profile lives in Chrome's own data folder and is removed afterwards.
 A scenario is `{ name, resource, page?, steps: [{ post: message } | { eval: js }, wait?], settle? }`.
 
+`scenarios-orp.js` covers the Outpost Roleplay pages (run it with `--root <day8-outpost-roleplay>/resources/[orp]`).
+
 The quick check that runs with the other tests is `tests/deck_pages_test.js` (font sizes and the 32 px rule in each
 page's stylesheet).
