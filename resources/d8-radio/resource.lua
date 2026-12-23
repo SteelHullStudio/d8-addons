@@ -1,5 +1,5 @@
 name 'd8-radio'
-version '0.1.3'
+version '0.1.4'
 author 'Steel Hull Studio'
 description 'Synced 3D block radios, car radios and a personal walkman with a Minimal Dark tuner panel.'
 min_core_version '0.7.156'
