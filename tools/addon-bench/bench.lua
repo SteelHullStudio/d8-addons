@@ -169,17 +169,22 @@ local function enter(side, fn, ...)
     depth = depth + 1
     local oKB, oS = overheadKB, overheadS
     local g0, t0 = count(), os.clock()
-    local r = { pcall(fn, ...) }
+    local ok, r1, r2, r3 = pcall(fn, ...)   -- no table here: the bench must not add garbage of its own
     local t1, g1 = os.clock(), count()
     depth = depth - 1
     side.ms = side.ms + ((t1 - t0) - (overheadS - oS)) * 1000
     side.kb = side.kb + (g1 - g0) - (overheadKB - oKB)
-    if not r[1] then
+    if not ok then
         side.errorCount = side.errorCount + 1
-        local e = tostring(r[2])
+        local e = tostring(r1)
         if not side.errors[e] and #side.errorList < 8 then side.errors[e] = true; side.errorList[#side.errorList + 1] = e end
     end
-    return unpack(r)
+    return ok, r1, r2, r3
+end
+
+local function resumeThread(co)
+    local ok, err = coroutine.resume(co)
+    if not ok then error(err, 0) end
 end
 
 local function overhead(fn, ...)
@@ -208,10 +213,7 @@ local function runThreads(side)
         local th = list[i]
         if th.wake <= now then
             th.nextWait = 0
-            enter(side, function()
-                local ok, err = coroutine.resume(th.co)
-                if not ok then error(err, 0) end
-            end)
+            enter(side, resumeThread, th.co)
             if coroutine.status(th.co) == 'dead' then
                 table.remove(list, i)
                 i = i - 1
