@@ -88,10 +88,9 @@
         chkPlayers.checked = Boolean(p.showPlayers);
         chkVehicles.checked = Boolean(p.showVehicles);
 
-        if (p.visible && !state.rafId) {
-            state.lastTs = 0;
-            state.rafId = requestAnimationFrame(renderLoop);
-        } else if (!p.visible && state.rafId) {
+        if (p.visible) {
+            requestDraw();
+        } else if (state.rafId) {
             cancelAnimationFrame(state.rafId);
             state.rafId = null;
         }
@@ -284,19 +283,33 @@
         ctx.restore();
     }
 
+    // The radar is drawn when something changed (a tick, the settings). Only the sweep moves by itself: while it is on,
+    // it is drawn 30 times a second at the same turning speed. Every drawing repaints the page, and at 60 a second that
+    // cost a whole CPU core for the engine.
+    const SWEEP_FRAME_MS = 1000 / 30 - 8.4;   // half a 60 Hz frame of slack: every second animation frame
+    function requestDraw() {
+        state.dirty = true;
+        if (!state.rafId && state.prefs.visible) {
+            state.lastTs = 0;
+            state.rafId = requestAnimationFrame(renderLoop);
+        }
+    }
+
     function renderLoop(ts) {
-        if (!state.prefs.visible) {
-            state.rafId = null;
-            return;
+        state.rafId = null;
+        if (!state.prefs.visible) return;
+        const sweeping = Boolean(state.prefs.sweep);
+        const first = !state.lastTs;
+        if (first) state.lastTs = ts;
+        const elapsed = ts - state.lastTs;
+        // with the sweep on, new data waits for the next sweep drawing, so ticks add no drawings of their own
+        if (first || (sweeping ? elapsed >= SWEEP_FRAME_MS : state.dirty)) {
+            if (sweeping) state.sweepAngle = (state.sweepAngle + Math.min(0.1, elapsed / 1000) * 1.8) % (Math.PI * 2);
+            state.lastTs = ts;
+            state.dirty = false;
+            drawRadar();
         }
-        if (!state.lastTs) state.lastTs = ts;
-        const dt = Math.min(0.1, (ts - state.lastTs) / 1000);
-        state.lastTs = ts;
-        if (state.prefs.sweep) {
-            state.sweepAngle = (state.sweepAngle + dt * 1.8) % (Math.PI * 2);
-        }
-        drawRadar();
-        state.rafId = requestAnimationFrame(renderLoop);
+        if (sweeping) state.rafId = requestAnimationFrame(renderLoop);
     }
 
     function pushUpdate(patch) {
@@ -358,6 +371,8 @@
             state.z = Number(msg.z) || 0;
             state.heading = Number(msg.heading) || 0;
             if (msg.voxels) state.voxels = msg.voxels;
+            requestDraw();
         }
     });
+    window.D8_RADAR = { state, renderLoop, requestDraw };
 })();
