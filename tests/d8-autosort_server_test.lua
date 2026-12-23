@@ -48,6 +48,10 @@ function AddContainerItem(x, y, z, name, count, quality)
     return n
 end
 function TakeItem(src, name, count, cb) taken[#taken + 1] = { name = name, count = count }; cb(true) end
+-- what the bag holds, as Day8Core's GetInventory answers (checked against the server's own copy)
+local bag = { { name = 'resourceWood', count = 6050, quality = 0, where = 'bag' }, { name = 'resourceForgedIron', count = 4, quality = 0, where = 'bag' },
+    { name = 'gunHandgunT1Pistol', count = 3, quality = 5, where = 'bag' }, { name = 'gunHandgunT1Pistol', count = 1, quality = 6, where = 'belt' } }
+function GetInventory(src, cb) cb(bag, 'game') end
 function GiveItem(src, name, count, quality) refunds[#refunds + 1] = { name = name, count = count, quality = quality } end
 GetEntityCoords = nil    -- servers have no GetEntityCoords
 
@@ -125,6 +129,30 @@ do
     sort({ { name = 'resourceWood', count = 6050, quality = 1 } }, { mode = 'existing' })
     check(table.concat(put, '; ') == '6050 Q1 nil nil', 'plain stacks in one go: ' .. table.concat(put, '; '))
     AddContainerItem, TakeItem, GiveItem = add, take, give
+end
+
+-- ==== the bag list from the player's game says what to sort, never more or better than the bag holds ====
+do
+    local add = AddContainerItem
+    local put = {}
+    function AddContainerItem(_, _, _, name, n, q) put[#put + 1] = ('%s %d Q%d'):format(name, n, q) return n end
+    listed = { { x = 11, y = 40, z = 10, name = 'cntStorageChest', label = 'Mixed', locked = false, owner = 'Steam_76561190000000001',
+        items = { { name = 'gunHandgunT1Pistol', count = 1, quality = 1, slot = 0 }, { name = 'resourceForgedIron', count = 1, quality = 0, slot = 1 },
+                  { name = 'ammo9mmBulletBall', count = 1, quality = 0, slot = 2 } } } }
+    source = 1
+    now = now + 5000
+    taken = {}
+    bag = { { name = 'gunHandgunT1Pistol', count = 1, quality = 2, where = 'bag' }, { name = 'gunHandgunT1Pistol', count = 1, quality = 6, where = 'belt' },
+            { name = 'resourceForgedIron', count = 4, quality = 0, where = 'bag' } }
+    sort({ { name = 'gunHandgunT1Pistol', count = 1, quality = 6 }, { name = 'resourceForgedIron', count = 50, quality = 1 },
+           { name = 'ammo9mmBulletBall', count = 500, quality = 1 } }, { mode = 'existing' })
+    local got = table.concat(put, '; ')
+    check(got:find('gunHandgunT1Pistol 1 Q2', 1, true) ~= nil, 'a pistol claimed as quality 6 goes in with the quality 2 it has in the bag: ' .. got)
+    local asked = {}
+    for _, t in ipairs(taken) do asked[t.name] = (asked[t.name] or 0) + t.count end
+    check(asked.resourceForgedIron == 4, '50 iron claimed, 4 in the bag: only 4 are asked for (' .. tostring(asked.resourceForgedIron) .. ')')
+    check(asked.ammo9mmBulletBall == nil, 'ammo the bag does not hold is not asked for at all')
+    AddContainerItem = add
 end
 
 io.write(('d8-autosort_server_test: %d passed, %d failed'):format(passed, failed), '\n')

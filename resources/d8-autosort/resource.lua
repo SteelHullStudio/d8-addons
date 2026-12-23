@@ -1,5 +1,5 @@
 name 'd8-autosort'
-version '0.1.2'
+version '0.1.3'
 author 'Steel Hull Studio'
 description 'Quick-sort bag items into nearby unlocked/owned storage containers with configurable rules and Minimal Dark filter UI.'
 min_core_version '0.7.156'
