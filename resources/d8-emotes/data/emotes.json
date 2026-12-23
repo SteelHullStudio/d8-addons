@@ -4,7 +4,7 @@
     "label": "Wave",
     "category": "Greetings",
     "anim": "anims/emotes.json#wave",
-    "length": 2.2,
+    "length": 2.6,
     "loop": false,
     "upperBody": true
   },
@@ -49,7 +49,7 @@
     "label": "Sit on Ground",
     "category": "Postures",
     "anim": "anims/emotes.json#sitground",
-    "length": 4.5,
+    "length": 12,
     "loop": true,
     "upperBody": false
   },

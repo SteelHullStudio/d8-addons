@@ -193,7 +193,7 @@
     "label": "Laugh",
     "category": "Feelings",
     "anim": "anims/feelings.json#laugh",
-    "length": 3.2,
+    "length": 5,
     "loop": true,
     "upperBody": true
   },
@@ -950,7 +950,7 @@
     "label": "Drunk",
     "category": "Funny",
     "anim": "anims/funny.json#drunk",
-    "length": 6,
+    "length": 8,
     "loop": true,
     "upperBody": false,
     "screen": {
@@ -1085,7 +1085,7 @@
     "label": "High Five",
     "category": "Together",
     "anim": "anims/together.json#highfive2",
-    "length": 2.1,
+    "length": 2.3,
     "loop": false,
     "upperBody": false,
     "partner": {
@@ -1142,7 +1142,7 @@
     "label": "Hug",
     "category": "Together",
     "anim": "anims/together.json#hug2",
-    "length": 5.4,
+    "length": 5.7,
     "loop": false,
     "upperBody": false,
     "partner": {

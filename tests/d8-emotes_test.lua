@@ -152,7 +152,7 @@ local c = calls[#calls]
 check(c and c[1] == 'play' and c[2] == 40 and c[3] == 'd8-emotes:anims/emotes.json#wave' and c[4].upperBody == true and c[4].loop == false,
     'wave: PlayAnimation on the player entity with the clip of this resource, upper body, once')
 check(last('d8-emotes:state') and last('d8-emotes:state').args[1] == 'wave', 'the client hears its emote plays')
-check(#timers == 1 and timers[1].ms == 2300, 'a single emote ends by itself after its length (' .. (timers[1] and timers[1].ms or '-') .. ' ms)')
+check(#timers == 1 and timers[1].ms == 2700, 'a single emote ends by itself after its length (' .. (timers[1] and timers[1].ms or '-') .. ' ms)')
 timers[1].fn()
 check(last('d8-emotes:state').args[1] == false, 'when it ends the client hears it')
 
@@ -319,7 +319,7 @@ events['playerDied']({ source = 2 })
 check(own.GetActiveEmote(1) == nil, 'the other one dying ends it')
 events['playerRespawned']({ source = 2 })
 fresh()
-call('d8-emotes:play', 1, 'highfive2'); call('d8-emotes:answer', 2, true); fire(700); fire(2300)
+call('d8-emotes:play', 1, 'highfive2'); call('d8-emotes:answer', 2, true); fire(700); fire(2500)
 check(own.GetActiveEmote(1) == nil and own.GetActiveEmote(2) == nil and #calls == 4, 'it ends by itself for both')
 
 fresh()
