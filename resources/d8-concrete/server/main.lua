@@ -435,7 +435,12 @@ RegisterNetEvent('d8-concrete:query', {
     local source = source
     if not available then return end
     local key = C.Key(x, y, z)
-    TriggerClientEvent('d8-concrete:info', source, info(key) or { curing = false, x = math.floor(x), y = math.floor(y), z = math.floor(z) })
+    -- Only about a block the player can look at: no map of curing concrete (where people build) for a game that asks.
+    local pos = playerPos(source)
+    local reach = (tonumber(C.Sub('Tooltip', 'MaxDistance', 5.0)) or 5.0) + 3
+    local dx, dy, dz = pos and pos.x - (math.floor(x) + 0.5), pos and pos.y - (math.floor(y) + 0.5), pos and pos.z - (math.floor(z) + 0.5)
+    local near = pos ~= nil and dx * dx + dy * dy + dz * dz <= reach * reach
+    TriggerClientEvent('d8-concrete:info', source, (near and info(key)) or { curing = false, x = math.floor(x), y = math.floor(y), z = math.floor(z) })
 end)
 
 local function applyFinish(source, key)
