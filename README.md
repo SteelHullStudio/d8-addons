@@ -14,7 +14,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 | Resource | Purpose | Commands / Keybinds |
 |---|---|---|
 | `d8-sit` | Sit or lie down on any vanilla or modded chair, bench, stool, sofa, or bed. The game's own furniture is measured: the seat height, which way it faces, each seat of a sofa, the length and pillow end of a bed. Real seated and lying poses need Day8Core 0.7.188 or newer (an older core still seats players, crouched). With `orp-target` 0.3.3 or newer running, Sit, Lie down and Stand up are in its look-at menu (Left Alt) too. | `G`, `/sit`, `/lie`, `/stand` |
-| `d8-doors` | Auto-closing doors with owner awareness, per-player toggle, and a skill-based lockpicking NUI minigame with dispatch event hook. | `/autoclose`, `/lockpick`, `H` |
+| `d8-doors` | Auto-closing doors with owner awareness, per-player toggle, and a skill-based lockpicking NUI minigame (needs a lockpick; the server judges every strike) with dispatch event hook. | `/autoclose`, `/lockpick`, `H` |
 | `d8-crops` | Crop growth HUD tooltip when aiming at any vanilla or modded crop: its stage, how far the whole crop has grown and the time until it can be harvested, from the server's own growth timer (also on a dedicated server). | `/crophud` |
 | `d8-autosort` | Quick-sort matching items from your bag into nearby unlocked/owned containers with configurable rules and Minimal Dark filter UI. | `Shift+R`, `/sort`, `/sortui` |
 | `d8-minimap` | Configurable HTML5 Canvas HUD minimap with voxel terrain footprint (walls, doors, water, plants, containers), player arrow, the players within 180 m, the server's blips, custom waypoints, compass strip, and settings drawer. | `/minimap`, `/waypoint`, `N`, `=`, `-` |
