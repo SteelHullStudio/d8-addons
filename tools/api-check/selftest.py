@@ -4,7 +4,7 @@ import json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-SPEC = {'functions': [
+SPEC = {'version': '0.7.214', 'functions': [
     {'name': 'GetResourceKvp', 'side': 'shared', 'params': [{'name': 'key', 'type': 'string'}, {'name': 'place?', 'type': 'string'}]},
     {'name': 'SetPlayerPosition', 'side': 'server', 'params': [{'name': 'source', 'type': 'number'}, {'name': 'pos', 'type': 'table'},
                                                                 {'name': 'rotY', 'type': 'number?'}]},
@@ -39,6 +39,20 @@ FILES = {
     '[test]/t-core/server/main.lua': "exports('GetJob', function() end)\n",
     '[test]/t-dispatch/resource.lua': "name 't-dispatch'\nversion '0.1.0'\nserver_scripts { 'server/*.lua' }\n",
     '[test]/t-dispatch/server/main.lua': "exports('AddCall', function() end)\n",
+    # locals without a value in loops: wrong before 0.7.229 inside a for ... in loop only
+    't-loops/resource.lua': "name 't-loops'\nversion '0.1.0'\nserver_scripts { 'main.lua' }\n",
+    't-loops/main.lua': (
+        "for _, v in ipairs({}) do\n"
+        "    local best\n"                                          # line 2: warning
+        "    local a, b = 1\n"                                      # a value: fine
+        "    local function f() local inner end\n"                  # its own function: fine
+        "    while true do local deep break end\n"                  # line 5, deeper in the loop: warning
+        "end\n"
+        "for i = 1, 3 do local plain end\n"                         # a counting loop: fine
+        "local top\n"                                               # outside a loop: fine
+        "for k in pairs({}) do if k then local q, r end end\n"),   # line 9: warning, both names
+    't-loops-new/resource.lua': "name 't-loops-new'\nversion '0.1.0'\nmin_core_version '0.7.229'\nserver_scripts { 'main.lua' }\n",
+    't-loops-new/main.lua': "for _, v in ipairs({}) do local later end\n",   # needs 0.7.229: fine
 }
 
 EXPECT = [  # (text that must be in the report, true when it must be there, false when it must not)
@@ -52,6 +66,15 @@ EXPECT = [  # (text that must be in the report, true when it must be there, fals
     ("RegisterKeyMapping 'panel' on F8 (Config.PanelKey in config.default.lua): reserved", True),
     ("RegisterKeyMapping 'other' on", False),
     ("RegisterKeyMapping 'lit' on escape: reserved", True),
+    ('main.lua:2: local best without a value in a for ... in loop: on Day8Core before 0.7.229 (v0.7.214 here)', True),
+    ('local a, b without', False),
+    ('local inner without', False),
+    ('main.lua:5: local deep without a value', True),
+    ('local plain without', False),
+    ('local top without', False),
+    ('main.lua:9: local q, r without a value', True),
+    ('write local q, r = nil', True),
+    ('local later without', False),
 ]
 
 

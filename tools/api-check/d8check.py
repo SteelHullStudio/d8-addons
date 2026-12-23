@@ -119,6 +119,51 @@ def call_args(toks, k):
     return args, j
 
 
+# Day8Core before this read "local x" without a value inside a "for ... in" loop as the list being walked (a second
+# name as the key), not as nil. 0.7.229 puts "= nil" behind every such local when it loads a script.
+LOOP_LOCAL_FIXED = (0, 7, 229)
+
+
+def version(v):
+    """'0.7.214' -> (0, 7, 214); None for anything that is not a version."""
+    m = re.match(r'^\s*v?(\d+)\.(\d+)\.(\d+)', v or '')
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def loop_locals(toks):
+    """(line, names) of every local without a value inside a for ... in loop, not counting functions defined in it."""
+    found, stack, pending = [], [], []
+    for k, t in enumerate(toks):
+        if t[0] != 'kw': continue
+        w = t[1]
+        if w == 'function':
+            stack.append('fn')
+        elif w == 'for':
+            j = k + 1
+            while j + 1 < len(toks) and toks[j][0] == 'name' and toks[j + 1][1] == ',': j += 2
+            pending.append('forin' if j + 1 < len(toks) and toks[j + 1][1] == 'in' else 'for')
+        elif w == 'while':
+            pending.append('while')
+        elif w == 'do':
+            stack.append(pending.pop() if pending else 'do')
+        elif w in ('if', 'repeat'):
+            stack.append(w)
+        elif w in ('end', 'until'):
+            if stack: stack.pop()
+        elif w == 'local' and k + 1 < len(toks) and toks[k + 1][0] == 'name':
+            names, j = [], k + 1
+            while j < len(toks) and toks[j][0] == 'name':
+                names.append(toks[j][1])
+                if j + 1 < len(toks) and toks[j + 1][1] == ',': j += 2
+                else: break
+            if j + 1 < len(toks) and toks[j + 1][1] == '=': continue
+            for kind in reversed(stack):
+                if kind == 'fn': break
+                if kind == 'forin':
+                    found.append((t[2], names)); break
+    return found
+
+
 def manifest(resdir):
     path = os.path.join(resdir, 'resource.lua')
     if not os.path.exists(path):
@@ -168,6 +213,7 @@ class Spec:
         s = json.load(open(stable))
         self.fn = {f['name']: f for f in d['functions']}
         self.stable = {f['name'] for f in s['functions']}
+        self.stable_version = s.get('version')
         self.events = {e['name']: e['side'] for e in d['events']}
 
     def sides(self, name):
@@ -300,6 +346,7 @@ def analyse_file(path, toks):
         # bare references to PascalCase globals (feature detection like `if GetBlockBounds then`)
         if t[0] == 'name' and t[1][:1].isupper() and nxt[1] not in ('(', '=', '.', ':', '[') and prev[1] not in ('.', ':', 'function', 'local'):
             info['refs'].append((t[1], t[2]))
+    info['loopLocals'] = loop_locals(toks)
     return info
 
 
@@ -354,6 +401,10 @@ def main():
         for side in ('client', 'server'):
             for f in r['m']['bySide'][side]:
                 gdefs[side] |= r['files'][f]['globaldefs']
+        # a local without a value in a for ... in loop: wrong on a core before 0.7.229, when the resource may run there
+        oldest = version(r['m']['meta'].get('min_core_version')) or version(spec.stable_version)
+        loopWarn = oldest is not None and oldest < LOOP_LOCAL_FIXED
+        warnedFiles = set()
         for side in ('client', 'server'):
             cmds = set()
             for f in r['m']['bySide'][side]:
@@ -362,6 +413,13 @@ def main():
                 fi = r['files'][f]
                 rel = os.path.relpath(f, r['dir'])
                 detected = {n for n, _ in fi['detect']}
+                if loopWarn and f not in warnedFiles:
+                    warnedFiles.add(f)
+                    older = 'v' + '.'.join(map(str, oldest))
+                    for line, names in fi['loopLocals']:
+                        n = ', '.join(names)
+                        out.append(f'{side} {rel}:{line}: local {n} without a value in a for ... in loop: on Day8Core before 0.7.229 '
+                                   f'({older} here) it is the list being walked, not nil; write local {n} = nil')
                 for nm, line in fi['detect']:
                     if nm in LUA_STD or nm in gdefs[side]: continue
                     s = spec.sides(nm)

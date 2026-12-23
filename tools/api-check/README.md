@@ -46,6 +46,9 @@ Per resource and per side (client or server, from the manifest's script globs, i
   - its key must not be one Day8 reserves (F1, F8, Escape). The call throws, and the rest of that file never runs.
     The key is read as a literal, or as `Config.X` from `config.default.lua` / `config.lua`;
 - NUI pages: every `post`/`postNui` name has a `RegisterNUICallback`.
+- `local x` without a value inside a `for ... in` loop (also deeper in it, not in a function defined in it), when the
+  resource may run on a Day8Core before 0.7.229: its `min_core_version`, or else the stable Day8Core. Those cores give
+  such a local the list being walked (a second name gets the key), not nil. Write `local x = nil`.
 
 ## Reading the report
 
@@ -54,6 +57,7 @@ Per resource and per side (client or server, from the manifest's script globs, i
 | ends in `(info)` | A hint: an event only a showcase or orp-target option fires, for example. Not repeated in the summary. |
 | `client ... GetEntityCoords (in-progress)` | Fine: implemented on clients; "in-progress" is about the server side. |
 | `detects X` | Warning: the code looks X up first and does without it. Check that the feature it guards still works, or drop the dead branch. |
+| `local x without a value in a for ... in loop` | Warning: on the stable Day8Core x is not nil there. Write `local x = nil`, or raise `min_core_version` to 0.7.229. |
 | anything else | Fault: fix it before the release. |
 
 ## What it does not check
