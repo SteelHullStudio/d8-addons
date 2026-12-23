@@ -16,6 +16,7 @@ local activeLastPos = nil
 local activeLastSampleAt = nil
 local activeEndsAt = nil
 local synced = false
+local down = false   -- lying downed: the server refuses every emote, so none is shown
 
 local function cfg(key, default)
     local v = Config and Config[key]
@@ -56,11 +57,34 @@ local function clearActive()
     activeEndsAt = nil
 end
 
+local function clipOf(emote) return RES_NAME .. ':' .. emote.anim end
+
+-- The emote starts at once in the player's own game when it has the clip (Day8Core plays it for everyone through the
+-- server); the server leaves it running when it agrees and stops it when it does not. Without the clip, as with an
+-- emote played for the first time, it starts with the server's answer, which brings the clip.
+local function showEmote(emote)
+    local loaded = rawget(_G, 'HasAnimationLoaded')
+    if down or type(loaded) ~= 'function' or type(emote.anim) ~= 'string' or not loaded(clipOf(emote)) then return end
+    pcall(PlayAnimation, PlayerPedId(), clipOf(emote), D8Emotes.PlayOptions(emote))
+end
+
+-- The favourites are the emotes behind a key: their clips are fetched beforehand.
+local function fetchFavourites()
+    local request = rawget(_G, 'RequestAnimation')
+    if type(request) ~= 'function' or type(favourites.slots) ~= 'table' then return end
+    for i = 1, D8Emotes.MAX_SLOTS do
+        local emote = byName[favourites.slots[i] or '']
+        if emote and type(emote.anim) == 'string' then pcall(request, clipOf(emote)) end
+    end
+end
+
 -- The server plays the emote on this player for everyone (Day8Core PlayAnimation) and puts the prop in hand.
 function StopEmote()
-    local wasActive = activeEmote ~= nil
+    local was = activeEmote
+    local wasActive = was ~= nil
     clearActive()
     if wasActive then
+        if type(was.anim) == 'string' and type(rawget(_G, 'StopAnimation')) == 'function' then pcall(StopAnimation, PlayerPedId(), clipOf(was)) end
         TriggerServerEvent('d8-emotes:stop')
         sendActiveUpdate()
     end
@@ -101,6 +125,7 @@ function PlayEmote(name)
         activeEndsAt = nil
     end
 
+    showEmote(emote)   -- before the event: the server then finds it playing
     TriggerServerEvent('d8-emotes:play', emote.name)
     sendActiveUpdate()
     return true
@@ -234,6 +259,7 @@ end
 RegisterNetEvent('d8-emotes:sync', function(data)
     if type(data) ~= 'table' then return end
     synced = true
+    down = data.down == true
     emotes = type(data.emotes) == 'table' and data.emotes or {}
     categories = type(data.categories) == 'table' and data.categories or {}
     maxSlots = math.max(1, math.min(D8Emotes.MAX_SLOTS, tonumber(data.maxSlots) or D8Emotes.MAX_SLOTS))
@@ -245,15 +271,19 @@ RegisterNetEvent('d8-emotes:sync', function(data)
             byName[entry.name] = entry
         end
     end
+    fetchFavourites()
 
     if menuOpen then
         setMenuOpen(true)
     end
 end)
 
+RegisterNetEvent('d8-emotes:down', function(on) down = on == true end)
+
 RegisterNetEvent('d8-emotes:favouritesUpdated', function(favs)
     if type(favs) ~= 'table' then return end
     favourites = favs
+    fetchFavourites()
     SendNUIMessage({
         type = 'favouritesUpdated',
         favourites = favourites,
@@ -271,7 +301,9 @@ RegisterNetEvent('d8-emotes:state', function(name, why)
             activeEndsAt = (not emote.loop and emote.length > 0) and (GetGameTimer() + math.floor(emote.length * 1000)) or nil
         end
     else
+        local was = activeEmote
         clearActive()
+        if was and type(was.anim) == 'string' and why then pcall(StopAnimation, PlayerPedId(), clipOf(was)) end
         if type(why) == 'string' and why ~= '' then notifyLocal(why, false) end
     end
     sendActiveUpdate()

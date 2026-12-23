@@ -15,7 +15,29 @@ local function standUp()
     if not currentSeat then return false end
     currentSeat = nil
     TriggerServerEvent('d8-sit:requestStand')
+    local predict = rawget(_G, 'PredictPlayerPose')
+    if type(predict) == 'function' then predict('none') end
     return true
+end
+
+-- The player sits at once; the server's answer (the same place, worked out by the same code) changes nothing on screen.
+-- When it refuses, Day8Core puts the player back where they stood. Day8Core 0.7.231+; an older one waits for the server.
+local function showSeat(blockName, bp, preferredMode, heading, shape)
+    local predict = rawget(_G, 'PredictPlayerPose')
+    if type(predict) ~= 'function' then return end
+    local ped = PlayerPedId()
+    local from = ped and GetEntityCoords(ped)
+    if not from then return end
+    local place = D8Sit.Place(blockName, { x = math.floor(bp.x), y = math.floor(bp.y), z = math.floor(bp.z) }, shape, preferredMode, heading, from)
+    if not place then return end
+    local dx, dy, dz = place.x - from.x, place.y - from.y, place.z - from.z
+    if math.sqrt(dx * dx + dy * dy + dz * dz) > ((Config and Config.MaxServerDistance) or 4.5) then return end
+    local pos = { x = place.x, y = place.y, z = place.z }
+    if not predict(place.pose, pos, place.yaw, { floor = place.floor, lean = place.lean }) then return end
+    -- the key stands the player up again right away; the server's poseState puts its own seat in the place of this one
+    local expected = { pose = place.pose, pos = pos, yaw = place.yaw, blockName = blockName }
+    currentSeat = expected
+    AfterServer(function() if currentSeat == expected then currentSeat = nil end end)
 end
 
 -- The block's real extent and rotation (multi-block sofas and beds), as plain numbers for the server.
@@ -60,7 +82,9 @@ local function sitOn(blockName, bp, preferredMode)
         return false
     end
     if type(bp) ~= 'table' or type(bp.x) ~= 'number' or type(bp.y) ~= 'number' or type(bp.z) ~= 'number' then return false end
-    TriggerServerEvent('d8-sit:requestPose', blockName, bp.x, bp.y, bp.z, myHeading(), preferredMode, shapeAt(bp.x, bp.y, bp.z))
+    local heading, shape = myHeading(), shapeAt(bp.x, bp.y, bp.z)
+    TriggerServerEvent('d8-sit:requestPose', blockName, bp.x, bp.y, bp.z, heading, preferredMode, shape)
+    showSeat(blockName, bp, preferredMode, heading, shape)
     return true
 end
 

@@ -127,6 +127,11 @@ local function savePlayerFavourites(source, favs)
     end
 end
 
+local function isDown(source)
+    local fn = rawget(_G, 'IsPlayerDowned')
+    return type(fn) == 'function' and fn(source) == true
+end
+
 local function syncClient(source)
     if not source then return end
     local favs = loadPlayerFavourites(source)
@@ -136,6 +141,7 @@ local function syncClient(source)
         favourites = favs,
         maxSlots = maxSlots(),
         active = activeByPlayer[source] or false,
+        down = isDown(source),
     })
 end
 
@@ -206,6 +212,11 @@ end)
 local propByPlayer = {}   -- source -> object handle
 local playSerial = {}     -- source -> number (a newer emote wins over an older one's timer)
 
+local function shownClip(player)
+    local fn = rawget(_G, 'GetPlayingAnimation')
+    return type(fn) == 'function' and fn(player.entityId) or nil
+end
+
 local function removeProp(source)
     local h = propByPlayer[source]
     propByPlayer[source] = nil
@@ -225,23 +236,20 @@ local function stopFor(source, quiet)
     return had
 end
 
-local function playFor(source, name)
+-- asked: the player pressed it; their game may show it already (client/main.lua, showEmote), then it is not started again
+local function playFor(source, name, asked)
     local key = D8Emotes.NormalizeName(name)
     local emote = key and byName[key]
     if not emote then return false, 'unknown emote' end
     local player = GetPlayer(source)
     if not player or not player.entityId then return false, 'no player' end
     -- a downed player lies on the ground (Day8Core's downed pose); an emote would stand them up
-    local downedFn = rawget(_G, 'IsPlayerDowned')
-    if type(downedFn) == 'function' and downedFn(source) then return false, 'not while you are down' end
+    if isDown(source) then return false, 'not while you are down' end
 
     removeProp(source)
-    local opts = { loop = emote.loop, upperBody = emote.upperBody }
-    -- only when configured: a field set to nil in the table still reaches Day8Core, which refused it as a bad number
-    local blendIn, blendOut = tonumber(cfg('DefaultBlendIn')), tonumber(cfg('DefaultBlendOut'))
-    if blendIn then opts.blendIn = blendIn end
-    if blendOut then opts.blendOut = blendOut end
-    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, opts)
+    local clip = RES_NAME .. ':' .. emote.anim
+    local ok, err = true, nil
+    if not (asked and shownClip(player) == clip) then ok, err = pcall(PlayAnimation, player.entityId, clip, D8Emotes.PlayOptions(emote)) end
     if not ok then
         print('[d8-emotes] ' .. emote.name .. ': ' .. tostring(err))
         return false, 'this emote could not start'
@@ -285,8 +293,13 @@ RegisterNetEvent('d8-emotes:play', {
     args = { 'string' },
 }, function(name)
     local source = source
-    local ok, why = playFor(source, name)
-    if not ok then TriggerClientEvent('d8-emotes:state', source, false, why) end
+    local ok, why = playFor(source, name, true)
+    if ok then return end
+    -- refused: what the player's game started already stops, for everyone
+    local player = GetPlayer(source)
+    local clip = player and player.entityId and shownClip(player)
+    if clip and clip:sub(1, #RES_NAME + 1) == RES_NAME .. ':' then pcall(StopAnimation, player.entityId, clip) end
+    TriggerClientEvent('d8-emotes:state', source, false, why)
 end)
 
 RegisterNetEvent('d8-emotes:stop', {
@@ -347,6 +360,12 @@ end)
 AddEventHandler('playerDowned', function(player)
     local src = type(player) == 'table' and player.source or player
     if src and activeByPlayer[src] then stopFor(src) end
+    if src then TriggerClientEvent('d8-emotes:down', src, true) end
+end)
+
+AddEventHandler('playerRevived', function(player)
+    local src = type(player) == 'table' and player.source or player
+    if src then TriggerClientEvent('d8-emotes:down', src, false) end
 end)
 
 AddEventHandler('playerDied', function(player)

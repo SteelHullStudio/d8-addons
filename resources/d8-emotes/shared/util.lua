@@ -58,6 +58,16 @@ function D8Emotes.NormalizeEntry(raw)
     }
 end
 
+-- What PlayAnimation gets, the same on both sides. blendIn and blendOut only when they are configured.
+function D8Emotes.PlayOptions(emote)
+    return {
+        loop = emote.loop == true,
+        upperBody = emote.upperBody == true,
+        blendIn = Config and tonumber(Config.DefaultBlendIn) or nil,
+        blendOut = Config and tonumber(Config.DefaultBlendOut) or nil,
+    }
+end
+
 function D8Emotes.EmptyFavourites(maxSlots)
     local count = math.max(1, math.min(D8Emotes.MAX_SLOTS, tonumber(maxSlots) or D8Emotes.MAX_SLOTS))
     local slots = {}

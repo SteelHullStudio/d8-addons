@@ -213,7 +213,7 @@ local function execute(source, plan, paid)
         if okState and stillAsPlanned(op, st) then
             local allowed = op.kind == 'rotate' or select(2, pcall(CanPlayerBuildAt, source, op.x, op.y, op.z)) == true
             if allowed then
-                local ok, res, extra
+                local ok, res, extra = nil
                 if op.kind == 'rotate' then
                     ok, res, extra = pcall(RotateBlock, op.x, op.y, op.z, op.turns)
                     if ok and res then op.after = extra end
