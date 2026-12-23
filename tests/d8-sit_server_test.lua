@@ -77,6 +77,22 @@ local fake = { rot = 1, cx = 9, cz = 9, floor = 1, sx = 1, sy = 1, sz = 1, px = 
 call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', -1, 1, 1, 0, nil, fake)
 check(poses[2] and near(poses[2].pos.x, -0.5) and near(poses[2].pos.z, 1.5) and near(poses[2].yaw, 180), 'a forged shape is not used: the block centre at the keyword height')
 
+-- a forged floor or size does not move the seat metres away (through a floor or a wall)
+call('d8-sit:requestStand', 2)
+call('d8-sit:requestStand', 1)
+local high = { rot = 2, cx = 0.5, cz = 1.5, floor = 4, sx = 3, sy = 1, sz = 1, px = 0, py = 1, pz = 1, mminy = 4.0 }
+call('d8-sit:requestPose', 1, 'couchUglyLargeBrown', 0, 1, 1, 0, nil, high)
+check(not poses[1] or poses[1].pos.y < 2.5, 'a shape whose floor is three blocks up does not lift the seat to the room above')
+call('d8-sit:requestStand', 1)
+players[3] = { position = { x = -3, y = 1, z = -0.6 } }
+local wide = { rot = 2, cx = -4, cz = 1.5, floor = 1, sx = 8, sy = 1, sz = 1, px = -1, py = 1, pz = 1 }
+call('d8-sit:requestPose', 3, 'couchUglyLargeBrown', -1, 1, 1, 0, nil, wide)
+check(not poses[3] or math.abs(poses[3].pos.x - (-0.5)) <= 1.6, 'an 8-block "sofa" does not seat a player metres from the block (got ' .. tostring(poses[3] and poses[3].pos.x) .. ')')
+call('d8-sit:requestStand', 3)
+players[4] = { }
+call('d8-sit:requestPose', 4, 'couchUglyLargeBrown', 0, 1, 1, 0, nil, couch)
+check(poses[4] == nil, 'a player without a known position is not seated')
+
 -- a block the client names wrongly is refused
 call('d8-sit:requestStand', 2)
 call('d8-sit:requestPose', 2, 'bunkBedMade', 1, 1, 1, 0, nil, couch)
