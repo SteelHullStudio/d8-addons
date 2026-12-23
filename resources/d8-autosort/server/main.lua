@@ -180,6 +180,25 @@ local function takenStacks(items, job)
     return list
 end
 
+-- What the bag holds by Day8Core's GetInventory (checked against the server's own copy), by lower-case name:
+-- { count = all of it in the bag, quality = the best quality of a stack }. The list the player's game sends only
+-- says what to sort: never more, or better, than this.
+local function bagSeen(items)
+    local seen = {}
+    for _, it in ipairs(type(items) == 'table' and items or {}) do
+        if type(it) == 'table' and type(it.name) == 'string' and (it.where == nil or it.where == 'bag') then
+            local key = it.name:lower()
+            local e = seen[key] or { count = 0, quality = 0 }
+            e.count = e.count + math.max(0, math.floor(tonumber(it.count) or 0))
+            e.quality = math.max(e.quality, math.floor(tonumber(it.quality) or 0))
+            seen[key] = e
+        end
+    end
+    return seen
+end
+
+local sortWith
+
 RegisterNetEvent('d8-autosort:executeSort', {
     rate = 2,
     burst = 3,
@@ -199,6 +218,23 @@ RegisterNetEvent('d8-autosort:executeSort', {
     local now = GetGameTimer()
     local readyAt = playerCooldowns[source] or 0
     if now < readyAt then return end
+
+    local invFn = rawget(_G, 'GetInventory')
+    if type(invFn) ~= 'function' then
+        notifyPlayer(source, 'Auto-sort needs a newer Day8Core (GetInventory).', 'error')
+        return
+    end
+    activeSorts[source] = true
+    local asked = GetGameTimer()
+    local ok = pcall(invFn, source, function(items)
+        if activeSorts[source] ~= true or GetGameTimer() - asked > 10000 then return end
+        activeSorts[source] = nil
+        sortWith(source, bagItems, prefs, bagSeen(items))
+    end)
+    if not ok then activeSorts[source] = nil end
+end)
+
+sortWith = function(source, bagItems, prefs, seen)
 
     local containers = getNearbySortable(source, Config and Config.ScanRadius)
     if #containers == 0 then
@@ -224,8 +260,10 @@ RegisterNetEvent('d8-autosort:executeSort', {
     for i = 1, limit do
         local entry = bagItems[i]
         if type(entry) == 'table' and type(entry.name) == 'string' and entry.name ~= '' then
-            local count = math.floor(tonumber(entry.count) or 0)
-            local quality = math.floor(tonumber(entry.quality) or 1)
+            local have = seen[entry.name:lower()]
+            local count = math.min(math.floor(tonumber(entry.count) or 0), have and have.count or 0)
+            local quality = math.min(math.floor(tonumber(entry.quality) or 1), have and have.quality or 1)
+            if have then have.count = have.count - math.max(0, count) end
             if count > 0 and count <= 10000 and not D8AutoSort.IsExcluded(entry.name, extraExcludes) then
                 local cat = D8AutoSort.GetItemCategory(entry.name)
                 if not (cat and enabledCats and enabledCats[cat] == false) then
@@ -318,7 +356,7 @@ RegisterNetEvent('d8-autosort:executeSort', {
     end
 
     step(1)
-end)
+end
 
 AddEventHandler('playerDropped', function(player)
     local src = type(player) == 'table' and player.source or player

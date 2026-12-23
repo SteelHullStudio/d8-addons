@@ -81,17 +81,19 @@ local function checkedShape(blockName, bx, by, bz, shape)
         local parent = getBlock(math.floor(px), math.floor(py), math.floor(pz))
         if not parent or parent.name ~= blockName then return nil end
     end
-    local sx, sz = tonumber(shape.sx) or 1, tonumber(shape.sz) or 1
+    local sx, sz, sy = tonumber(shape.sx) or 1, tonumber(shape.sz) or 1, tonumber(shape.sy) or 1
+    -- the game's largest seat is a 3-block sofa; a bigger "shape" would let a game seat itself metres away
+    if sx > 4 or sz > 4 or sy > 3 or sx <= 0 or sz <= 0 then return nil end
     local cx, cz = tonumber(shape.cx), tonumber(shape.cz)
     if not cx or not cz then return nil end
     if math.abs((bx + 0.5) - cx) > sx / 2 + 0.01 or math.abs((bz + 0.5) - cz) > sz / 2 + 0.01 then return nil end
     local floor = tonumber(shape.floor) or by
-    if math.abs(floor - by) > 8 then floor = by end
+    if math.abs(floor - by) > 2 then floor = by end
     local mminy = tonumber(shape.mminy)
     if mminy and math.abs(mminy - floor) > 1 then mminy = nil end
     return {
         rot = tonumber(shape.rot) or 0, cx = cx, cz = cz, floor = floor,
-        sx = sx, sy = tonumber(shape.sy) or 1, sz = sz, px = px, py = py, pz = pz, mminy = mminy,
+        sx = sx, sy = sy, sz = sz, px = px, py = py, pz = pz, mminy = mminy,
     }
 end
 
@@ -117,7 +119,13 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
 
     local maxDist = (Config and Config.MaxServerDistance) or 4.5
     local anchor = { x = place.x, y = place.y, z = place.z }
-    if ppos and dist3(ppos, anchor) > maxDist then
+    -- The seat must belong to the block the server found: never a spot metres away (through a wall or a floor).
+    local hx, hz = anchor.x - (bx + 0.5), anchor.z - (bz + 0.5)
+    if hx * hx + hz * hz > 2.6 * 2.6 or anchor.y < by - 2.5 or anchor.y > by + 2.5 then
+        notifyPlayer(source, 'You cannot sit or lie on that block.', 'error')
+        return
+    end
+    if not ppos or dist3(ppos, anchor) > maxDist then
         notifyPlayer(source, 'Move closer to use that seat.', 'error')
         return
     end

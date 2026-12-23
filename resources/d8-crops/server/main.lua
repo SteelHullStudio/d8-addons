@@ -20,6 +20,17 @@ local function safeGetCropInfo(x, y, z)
     return info
 end
 
+-- Only about the block a player can look at: a game asking about crops far away learns nothing (where other players
+-- farm). The player's feet may be a little further from the block than the eyes that aimed at it.
+local function nearEnough(source, bx, by, bz)
+    local p = GetPlayer(source)
+    local pos = p and p.position
+    if type(pos) ~= 'table' or (pos.x == 0 and pos.y == 0 and pos.z == 0) then return false end
+    local reach = ((Config and Config.MaxDistance) or 4.5) + 3
+    local dx, dy, dz = pos.x - (bx + 0.5), pos.y - (by + 0.5), pos.z - (bz + 0.5)
+    return dx * dx + dy * dy + dz * dz <= reach * reach
+end
+
 RegisterNetEvent('d8-crops:queryCrop', {
     rate = 6,
     burst = 12,
@@ -28,7 +39,7 @@ RegisterNetEvent('d8-crops:queryCrop', {
 }, function(x, y, z)
     local source = source
     local bx, by, bz = math.floor(x), math.floor(y), math.floor(z)
-    local info = safeGetCropInfo(bx, by, bz)
+    local info = nearEnough(source, bx, by, bz) and safeGetCropInfo(bx, by, bz) or nil
     if not info then
         TriggerClientEvent('d8-crops:cropInfo', source, { isCrop = false, x = bx, y = by, z = bz })
         return
