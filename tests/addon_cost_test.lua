@@ -5,8 +5,8 @@ local failed, passed = 0, 0
 local function check(ok, what)
     if ok then passed = passed + 1 else failed = failed + 1; io.write('FAIL ' .. what, '\n') end
 end
-local function bench(res, players, layout, seconds)
-    local cmd = ("BENCH_FLAT=1 luajit tools/addon-bench/bench.lua '%s' %s %d %d %s"):format(root, res, players, seconds or 40, layout)
+local function bench(res, players, layout, seconds, scenario)
+    local cmd = ("BENCH_FLAT=1 luajit tools/addon-bench/bench.lua '%s' %s %d %d %s %s"):format(root, res, players, seconds or 40, layout, scenario or '')
     local p = assert(io.popen(cmd))
     local r = {}
     for line in p:lines() do local k, v = line:match('^([%w%.]+)=(.+)$'); if k then r[k] = tonumber(v) end end
@@ -24,6 +24,12 @@ local apart = bench('d8-minimap', 20, 'spread')
 check(apart['server.events'] <= 0.5, ('d8-minimap: 20 players far apart get no player lists (%.2f a second)'):format(apart['server.events']))
 local walking = bench('d8-minimap', 1, 'spread')
 check(walking['client.nui'] >= 4, ('d8-minimap: a walking player still gets 5 frames a second (%.2f)'):format(walking['client.nui']))
+
+-- d8-radar (switched on): standing still with nothing moving around, the page is sent next to nothing.
+local radarStill = bench('d8-radar', 1, 'still', 40, 'tools/addon-bench/scenarios/radar-on.lua')
+check(radarStill['client.nuiBytes'] <= 1500, ('d8-radar: on and standing still, under 1.5 KB a second to the page (%.0f B)'):format(radarStill['client.nuiBytes']))
+local radarWalk = bench('d8-radar', 1, 'spread', 40, 'tools/addon-bench/scenarios/radar-on.lua')
+check(radarWalk['client.nui'] >= 3, ('d8-radar: on and walking, still about 4 scans a second (%.2f)'):format(radarWalk['client.nui']))
 
 io.write(('addon_cost_test: %d passed, %d failed\n'):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

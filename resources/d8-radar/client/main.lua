@@ -187,30 +187,64 @@ end, false)
 
 RegisterKeyMapping('+d8_radar_toggle', 'Toggle Lidar voxel radar', 'keyboard', (Config and Config.ToggleKey) or 'N')
 
--- Main voxel scan loop
+-- Same scan as the last one sent: the same blocks, and every entity within half a block and 5 degrees of where it was.
+local function sameVoxels(a, b)
+    if type(a) ~= 'table' or type(b) ~= 'table' then return false end
+    if a.cx ~= b.cx or a.cy ~= b.cy or a.cz ~= b.cz or a.size ~= b.size then return false end
+    local la, lb = a.levels or {}, b.levels or {}
+    if #la ~= #lb then return false end
+    for l = 1, #la do
+        local ga, gb = la[l], lb[l]
+        if type(ga) ~= 'table' or type(gb) ~= 'table' or #ga ~= #gb then return false end
+        for i = 1, #ga do if ga[i] ~= gb[i] then return false end end
+    end
+    local ea, eb = a.entities or {}, b.entities or {}
+    if #ea ~= #eb then return false end
+    for i = 1, #ea do
+        local x, y = ea[i], eb[i]
+        if type(x) ~= 'table' or type(y) ~= 'table' or x.id ~= y.id or x.type ~= y.type or x.hostile ~= y.hostile
+            or math.floor((x.x or 0) * 2) ~= math.floor((y.x or 0) * 2) or math.floor((x.z or 0) * 2) ~= math.floor((y.z or 0) * 2)
+            or math.floor((x.y or 0) * 2) ~= math.floor((y.y or 0) * 2) or math.floor((x.yaw or 0) / 5) ~= math.floor((y.yaw or 0) / 5) then return false end
+    end
+    return true
+end
+
+-- Main voxel scan loop. The page keeps what it was sent last, so a tick goes out only when something changed: the
+-- player moved or turned, or the scan differs (a block, a zombie that moved). Every 10 s it is sent again anyway.
+local KEYFRAME_MS = 10000
 CreateThread(function()
     Wait(800)
     pushPrefs()
+    local last = nil
 
     while true do
         local interval = math.max(120, (Config and Config.RefreshIntervalMs) or 250)
         Wait(interval)
 
-        if prefs.visible then
+        if not prefs.visible then
+            last = nil   -- shown again: send everything
+        else
             local ped = PlayerPedId()
             local pos = ped and GetEntityCoords(ped)
             local heading = (ped and GetEntityHeading(ped)) or 0
             local voxels = safeGetVoxels()
 
             if pos then
-                SendNUIMessage({
-                    type = 'radarTick',
-                    x = pos.x or 0,
-                    y = pos.y or 0,
-                    z = pos.z or 0,
-                    heading = heading,
-                    voxels = voxels,
-                })
+                local now = GetGameTimer()
+                local msg = { type = 'radarTick', x = pos.x or 0, y = pos.y or 0, z = pos.z or 0, heading = heading }
+                local full = last == nil or now - last.at >= KEYFRAME_MS
+                local changed = full
+                    or math.abs(msg.x - last.x) >= 0.05 or math.abs(msg.z - last.z) >= 0.05 or math.abs(msg.y - last.y) >= 0.2
+                    or math.abs(((msg.heading - last.heading + 540) % 360) - 180) >= 0.5
+                if voxels and (full or not sameVoxels(voxels, last.voxels)) then
+                    msg.voxels = voxels
+                    changed = true
+                end
+                if changed then
+                    SendNUIMessage(msg)
+                    last = { at = full and now or last.at, x = msg.x, y = msg.y, z = msg.z, heading = msg.heading,
+                        voxels = msg.voxels or (last and last.voxels) }
+                end
             end
         end
     end
