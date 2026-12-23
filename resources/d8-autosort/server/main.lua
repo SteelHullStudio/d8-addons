@@ -227,8 +227,9 @@ RegisterNetEvent('d8-autosort:executeSort', {
     activeSorts[source] = true
     local asked = GetGameTimer()
     local ok = pcall(invFn, source, function(items)
-        if activeSorts[source] ~= true or GetGameTimer() - asked > 10000 then return end
+        if activeSorts[source] ~= true then return end
         activeSorts[source] = nil
+        if GetGameTimer() - asked > 10000 then return end
         sortWith(source, bagItems, prefs, bagSeen(items))
     end)
     if not ok then activeSorts[source] = nil end
