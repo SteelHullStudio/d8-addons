@@ -746,11 +746,20 @@ local function layLoop(o)
     return true
 end
 
+local function lineKey(d)
+    return table.concat(type(d.consist) == 'table' and d.consist or {}, ',') .. '/' .. tostring(tonumber(d.pieces) or 24)
+end
+
 function ops.railway(source, s, d)
     local o = s.railway
     local shape = d.shape == 'loop' and 'loop' or 'line'
     -- another shape (a run with the line and then the loop): the old one is taken up first
     if o and (o.shape or 'line') ~= shape then
+        takeUpRailway(s)
+        o = nil
+    end
+    -- another train or length on the line (a photo with a long train after the scenes' short one): laid anew
+    if o and shape == 'line' and o.want and o.want ~= lineKey(d) then
         takeUpRailway(s)
         o = nil
     end
@@ -798,7 +807,7 @@ function ops.railway(source, s, d)
         end
         -- kept at once, so the bed goes back even when no track can be laid on it; a wreck of its own per run or key
         o = { shape = 'line', x = x, z = z, heading = h, count = pieces, half = half, y = y, bed = bed, pieces = {},
-            consist = d.consist, lights = d.lights, wreckAt = d.wreck,
+            consist = d.consist, lights = d.lights, wreckAt = d.wreck, want = lineKey(d),
             wreckId = 'showcase-wreck-' .. tostring(s.key or ('run' .. tostring(s.runId or 0))) }
         s.railway = o
     end
@@ -949,11 +958,23 @@ end
 --   'here' / 'here <scenes or families>'             the 'here' family / those scenes where the admin stands: their
 --                                                   ids get 'here:' in front (a scene with here = true needs none)
 --   'rotations <family|scene>'                       every block of those studio scenes at rotation 0 to 3
+--   'photos' / 'photos <word>'                       the photo round: every photo of Config.Photos (word: those whose
+--                                                   file or page has it), as 'photo:<n>'
 -- Returns the ids, or nil and why.
 local function requestList(what)
     local scenes = cfg('Scenes', {})
     what = type(what) == 'string' and what:match('^%s*(.-)%s*$') or ''
     if what == '' then what = 'all' end
+    local photoWord = what:match('^photos%s+(.+)$')
+    if what == 'photos' or photoWord then
+        local list = {}
+        for i, ph in ipairs(cfg('Photos', {})) do
+            local hay = (tostring(ph.file or '') .. ' ' .. tostring(ph.page or '')):lower()
+            if not photoWord or hay:find(photoWord:lower(), 1, true) then list[#list + 1] = 'photo:' .. i end
+        end
+        if #list == 0 then return nil, photoWord and ('no photo with "' .. photoWord .. '" in its file or page') or 'Config.Photos is empty' end
+        return list
+    end
     local rotTarget = what:match('^rotations%s+(.+)$')
     if rotTarget then
         -- every block of those scenes four times, at rotation 0, 1, 2 and 3 from left to right, one shot each
@@ -994,6 +1015,25 @@ end
 -- Why a scene cannot run on this server now (nil: it can). A scene id with 'here:' in front runs where the admin stands.
 local function cannotRun(id, have)
     local scenes = cfg('Scenes', {})
+    local pn = tonumber(id:match('^photo:(%d+)$'))
+    if pn then
+        local ph = cfg('Photos', {})[pn]
+        if type(ph) ~= 'table' then return 'there is no such photo' end
+        local base = ph.scene and scenes[ph.scene]
+        if ph.scene and type(base) ~= 'table' then return 'its scene ' .. tostring(ph.scene) .. ' does not exist' end
+        local def = type(ph.def) == 'table' and ph.def or {}
+        for _, list in ipairs({ ph.requires or {}, (base or {}).requires or {}, def.requires or {} }) do
+            for _, r in ipairs(list) do
+                if have[r] == nil then have[r] = present(r) end
+                if not have[r] then return 'resource' end
+            end
+        end
+        if not ph.here and not def.here then
+            local world = sceneWorld(base or def)
+            if world and not inThisWorld({ world = world }) then return ('made for the world %s'):format(world) end
+        end
+        return nil
+    end
     local real = id:match('^here:(.+)$')
     local sc = scenes[real or id]
     if type(sc) ~= 'table' then

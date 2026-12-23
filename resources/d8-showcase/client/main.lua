@@ -18,6 +18,12 @@ local function cfg(name, default)
 end
 
 local function log(msg) print('[d8-showcase] ' .. msg) end
+
+-- A short message on the admin's screen (Day8's Notify), next to the console line.
+local function notify(msg, kind, seconds)
+    local toast = rawget(_G, 'Notify')
+    if toast then pcall(toast, 'Showcase: ' .. msg, { type = kind or 'info', seconds = seconds or 5 }) end
+end
 local shotBook = {}   -- file -> manifest entry, for every picture of this game session
 
 local function native(name)
@@ -161,6 +167,26 @@ local function doAction(r, sc, a)
             local payload = copy(cfg('Casino', {}))
             payload.tab = a.casino
             TriggerEvent('orp-casino:open', payload)
+        elseif a.notify then
+            -- a notification as a resource shows it (Day8's own toast, top left)
+            local toast = native('Notify')
+            if toast then pcall(toast, tostring(a.notify), { type = a.type or 'info', seconds = tonumber(a.seconds) or 12 }) end
+        elseif a.point then
+            -- an interaction point only this player sees (a client script's own), with its prompt; gone after the scene
+            local o, add = a.point, native('AddInteraction')
+            if not add then error('this Day8Core has no AddInteraction for client scripts') end
+            local id = 'photo-' .. tostring(o.id or (#sc.points + 1))
+            local ok, err = pcall(add, id, { pos = abs(sc, o.at or { 0, 0, 0 }), radius = tonumber(o.radius) or 2, text = o.text })
+            if not ok then error('interaction: ' .. tostring(err)) end
+            sc.points[#sc.points + 1] = id
+        elseif a.marker then
+            local o, add = a.marker, native('AddMarker')
+            if not add then error('this Day8Core has no AddMarker for client scripts') end
+            local id = 'photo-' .. tostring(o.id or (#sc.markers + 1))
+            local ok, err = pcall(add, id, { pos = abs(sc, o.at or { 0, 0, 0 }), type = o.type or 'cylinder', color = o.color, size = o.size,
+                drawDistance = tonumber(o.drawDistance) or 25 })
+            if not ok then error('marker: ' .. tostring(err)) end
+            sc.markers[#sc.markers + 1] = id
         elseif a.give then
             local count = tonumber(a.count) or 1
             local add = native('AddLocalItem')
@@ -263,6 +289,32 @@ local function shotOpts(sc, shot)
     return o
 end
 
+-- Saves one picture and waits until it is written: its path, or false and why.
+local function capture(r, name, opts)
+    local path, err = TakeScreenshot(name, opts)
+    if not path then return false, 'screenshot ' .. name .. ': ' .. tostring(err) end
+    local untilT = nowS() + cfg('ShotTimeout', 15)
+    while true do
+        local state, fail = GetScreenshotStatus(path)
+        if state == 'saved' then return path end
+        if state == 'failed' then return false, 'screenshot ' .. name .. ': ' .. tostring(fail) end
+        if nowS() > untilT then return false, 'screenshot ' .. name .. ': not saved in time' end
+        local slept, swhy = sleep(r, 0.1)
+        if not slept then return false, swhy end
+    end
+end
+
+-- Another resource's capture may be running: wait for it (true), or give up after ShotTimeout.
+local function waitForCapture(r)
+    local untilT = nowS() + cfg('ShotTimeout', 15)
+    while IsScreenshotPending() do
+        if nowS() > untilT then return false, 'another screenshot did not finish' end
+        local ok, why = sleep(r, 0.1)
+        if not ok then return false, why end
+    end
+    return true
+end
+
 local function takeShot(r, sc, shot)
     -- a shot may have a camera of its own (a close-up after the scene's wide view); the next shots keep it
     -- (a camera by a railway that was not laid gives nothing: the view stays where it is)
@@ -278,33 +330,16 @@ local function takeShot(r, sc, shot)
     ok, why = sleep(r, tonumber(shot.delay) or cfg('ShotDelay', 0.8))
     if not ok then return false, why end
     -- wait for a capture another resource may have running
-    local untilT = nowS() + cfg('ShotTimeout', 15)
-    while IsScreenshotPending() do
-        if nowS() > untilT then return false, 'another screenshot did not finish' end
-        ok, why = sleep(r, 0.1)
-        if not ok then return false, why end
-    end
-    local function capture(name, opts)
-        local path, err = TakeScreenshot(name, opts)
-        if not path then return false, 'screenshot ' .. name .. ': ' .. tostring(err) end
-        local untilT2 = nowS() + cfg('ShotTimeout', 15)
-        while true do
-            local state, fail = GetScreenshotStatus(path)
-            if state == 'saved' then return path end
-            if state == 'failed' then return false, 'screenshot ' .. name .. ': ' .. tostring(fail) end
-            if nowS() > untilT2 then return false, 'screenshot ' .. name .. ': not saved in time' end
-            local slept, swhy = sleep(r, 0.1)
-            if not slept then return false, swhy end
-        end
-    end
+    ok, why = waitForCapture(r)
+    if not ok then return false, why end
     local name = shortName(sc) .. '-' .. (shot.name or 'shot')
-    local path, err = capture(name, shotOpts(sc, shot))
+    local path, err = capture(r, name, shotOpts(sc, shot))
     if not path then return false, err end
     -- the same view without any page right after a 'ui' shot: the difference between the two is exactly where the
     -- screen is, so the card maker can enlarge it without anyone measuring
     local bg
     if (shot.mode or 'clean') == 'ui' and cfg('UiBackground', true) ~= false then
-        local bgPath = capture(name .. '-bg', shotOpts(sc, { mode = 'clean' }))
+        local bgPath = capture(r, name .. '-bg', shotOpts(sc, { mode = 'clean' }))
         if bgPath then bg = name .. '-bg.png' end
     end
     local entry = {
@@ -464,6 +499,8 @@ end
 local function sceneCleanup(r, sc, def)
     r.cleaning = true
     doActions(r, sc, def.cleanup)
+    for _, id in ipairs(sc.points or {}) do pcall(RemoveInteraction, id) end
+    for _, id in ipairs(sc.markers or {}) do pcall(RemoveMarker, id) end
     local take = native('TakeLocalItem')
     for _, g in ipairs(sc.given) do
         if take then pcall(take, g[1], g[2]) end
@@ -518,14 +555,146 @@ local function rotationScene(id)
     }
 end
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- The photo round (/showcase photos): every picture of Config.Photos is built like a scene, then the run waits for the
+-- admin. The next key takes it under the photo's own file name, the skip key leaves it out. A photo marked manual is
+-- one the game itself has to show (a menu, the console): the admin takes it with their own screenshot key.
+-- ---------------------------------------------------------------------------------------------------------------
+local function photoFile(ph)
+    local f = tostring(ph.file or 'photo'):gsub('%.png$', ''):gsub('[^%w_%-%.]', '_')
+    return f
+end
+
+-- 'photo:<n>' as the scene to build, the photo, and the shot of its scene whose camera and steps it uses
+local function photoScene(id)
+    local n = tonumber(type(id) == 'string' and id:match('^photo:(%d+)$'))
+    local ph = n and cfg('Photos', {})[n]
+    if type(ph) ~= 'table' then return nil end
+    local base = ph.scene and cfg('Scenes', {})[ph.scene]
+    local def = copy(type(base) == 'table' and base or {})
+    for k, v in pairs(type(ph.def) == 'table' and ph.def or {}) do def[k] = copy(v) end
+    local shot = {}
+    for _, sh in ipairs(type(base) == 'table' and base.shots or {}) do
+        if sh.name == ph.shot then shot = sh end
+    end
+    def.shots = nil   -- the round takes no picture by itself
+    if ph.manual and def.wait == nil and not def.place and not def.origin then def.wait = 0.5 end
+    return def, ph, shot, n
+end
+
+local function photoAnswer(answer)
+    local r = run
+    if r and r.holding then r.answer = answer return true end
+    return false
+end
+
+local function holdPhoto(r, sc, ph, shot, n)
+    -- the scene's shot may have a camera of its own (a close-up after the wide view)
+    local cam = type(shot.camera) == 'table' and cameraOpts(sc, shot.camera) or nil
+    if cam then
+        local set, err = SetCinematicCamera(cam)
+        if not set then return false, 'camera: ' .. tostring(err) end
+        local moved, mwhy = sleep(r, (tonumber(cam.duration) or 0) + 0.4)
+        if not moved then return false, mwhy end
+    end
+    -- a page with the cursor would put the cursor in the picture and keep the keys from the round: the page stays, the
+    -- cursor goes
+    local focused = native('IsNuiFocused')
+    if focused and focused() then pcall(SetNuiFocus, false, false) end
+    local file = photoFile(ph)
+    local total = #(r.ids or {})
+    local nextKey, skipKey = tostring(cfg('PhotoNextKey', 'PAGEDOWN')), tostring(cfg('PhotoSkipKey', 'PAGEUP'))
+    local hintS = tonumber(cfg('PhotoHintSeconds', 6)) or 6
+    local msg
+    if ph.manual then
+        msg = ('photo %d/%d, yours to take: %s (for %s). %s Take it with your own screenshot key and save it as %s.png, then %s; %s skips it')
+            :format(r.photoIndex, total, ph.what or file, ph.page or '?', ph.hint or '', file, nextKey, skipKey)
+    else
+        msg = ('photo %d/%d: %s.png (for %s): %s.%s %s takes it, %s skips it')
+            :format(r.photoIndex, total, file, ph.page or '?', ph.what or '', ph.hint and (' ' .. ph.hint .. '.') or '', nextKey, skipKey)
+    end
+    log(msg)
+    notify(msg, 'info', hintS)
+    local shownAt = nowS()
+    r.deadline, r.answer, r.holding = nil, nil, true
+    local untilT = nowS() + (tonumber(cfg('PhotoWait', 900)) or 900)
+    local why
+    while not r.answer do
+        why = cancelled(r)
+        if why then break end
+        if nowS() > untilT then why = 'no answer within ' .. cfg('PhotoWait', 900) .. ' s' break end
+        r.beat = nowS()
+        Wait(50)
+    end
+    r.holding = false
+    local answer = r.answer
+    r.answer = nil
+    local entry = { n = n, file = file .. '.png', page = ph.page, what = ph.what }
+    r.photos[#r.photos + 1] = entry
+    if why then entry.result = 'not taken: ' .. why return false, why end
+    if answer == 'skip' then
+        entry.result = 'skipped'
+        log(('photo %s skipped'):format(entry.file))
+        return true
+    end
+    if ph.manual then
+        entry.result = 'yours'
+        log(('photo %s: your own screenshot, to be saved as %s'):format(entry.file, entry.file))
+        return true
+    end
+    -- the round's own message must not be in a picture that keeps the HUD
+    local mode = ph.mode or shot.mode or 'clean'
+    if mode == 'full' then
+        local rest = shownAt + hintS + 0.5 - nowS()
+        if rest > 0 then
+            local ok, swhy = sleep(r, rest)
+            if not ok then entry.result = 'not taken: ' .. swhy return false, swhy end
+        end
+    end
+    local ok, swhy = doActions(r, sc, shot.before)
+    if ok then ok, swhy = doActions(r, sc, ph.before) end
+    if ok then ok, swhy = sleep(r, tonumber(ph.delay) or cfg('ShotDelay', 0.8)) end
+    if ok then ok, swhy = waitForCapture(r) end
+    if not ok then entry.result = 'not taken: ' .. tostring(swhy) return false, swhy end
+    local opts = shotOpts(sc, { mode = mode, page = ph.keepPage or shot.page })
+    if ph.hands then opts.hidePlayerHands = false end
+    local path, err = capture(r, file, opts)
+    if not path then entry.result = 'not taken: ' .. tostring(err) return false, err end
+    entry.result, entry.path = 'taken', path
+    shotBook[entry.file] = { family = 'photos', resource = sc.resource or 'photos', scene = sc.id, shot = file, mode = mode,
+        title = ph.what or file, caption = ph.page or '', file = entry.file, path = path, page = ph.page }
+    log(('photo %s saved: %s'):format(entry.file, path))
+    return true
+end
+
+local function runPhoto(r, id)
+    local def, ph, shot, n = photoScene(id)
+    if not def then log('no photo ' .. tostring(id)) return end
+    r.photoIndex = (r.photoIndex or 0) + 1
+    local sc = { id = ph.scene or ('photo-' .. n), family = def.family or 'photos', resource = def.resource, title = ph.what,
+        caption = ph.page, given = {}, points = {}, markers = {}, here = ph.here == true or def.here == true }
+    r.sceneTimeout = tonumber(def.timeout) or cfg('SceneTimeout', 120)
+    r.deadline = nowS() + r.sceneTimeout
+    log(('photo %d/%d: %s'):format(r.photoIndex, #r.ids, photoFile(ph)))
+    local ok, why = sceneBody(r, sc, def)
+    if ok then ok, why = holdPhoto(r, sc, ph, shot, n)
+    else
+        r.photos[#r.photos + 1] = { n = n, file = photoFile(ph) .. '.png', page = ph.page, what = ph.what, result = 'not built: ' .. tostring(why) }
+    end
+    r.deadline = nil
+    if not ok then log(('photo %s: %s'):format(photoFile(ph), tostring(why))) end
+    sceneCleanup(r, sc, def)
+end
+
 -- id: a scene id, 'here:<scene id>' (that scene where the admin stands) or 'rot:<block>' (a rotation check)
 local function runScene(r, id)
+    if type(id) == 'string' and id:match('^photo:') then return runPhoto(r, id) end
     local real = type(id) == 'string' and id:match('^here:(.+)$') or nil
     local sid = real or id
     local def = cfg('Scenes', {})[sid] or rotationScene(sid)
     if type(def) ~= 'table' then log('no scene ' .. tostring(id)) return end
     local sc = { id = sid, family = def.family, resource = def.resource, title = def.title, caption = def.caption, given = {},
-        here = real ~= nil or def.here == true }
+        points = {}, markers = {}, here = real ~= nil or def.here == true }
     -- a scene with many shots may take longer than the usual limit (timeout = seconds)
     r.sceneTimeout = tonumber(def.timeout) or cfg('SceneTimeout', 120)
     r.deadline = nowS() + r.sceneTimeout
@@ -541,23 +710,17 @@ end
 -- The run
 -- ---------------------------------------------------------------------------------------------------------------
 local function saveManifest(r)
-    if #r.manifest == 0 then return end
+    if #r.manifest == 0 and #r.photos == 0 then return end
     -- every picture of this game session, not only this run: a later /showcase orp keeps the d8 entries
     local all = {}
     for _, e in pairs(shotBook) do all[#all + 1] = e end
     table.sort(all, function(a, b) return a.file < b.file end)
-    local data = { generator = RES, shots = all }
+    local data = { generator = RES, shots = all, photos = #r.photos > 0 and r.photos or nil }
     local save = native('SaveScreenshotManifest')
     local path, why
     if save then path, why = save(data) end
     if path then log('manifest saved: ' .. path)
     else log('manifest (not saved: ' .. tostring(why or 'no SaveScreenshotManifest') .. '): ' .. ((json and json.encode) and json.encode(data) or '')) end
-end
-
--- A short message on the admin's screen (Day8's Notify), next to the console line.
-local function notify(msg, kind)
-    local f = rawget(_G, 'Notify')
-    if f then pcall(f, 'Showcase: ' .. msg, { type = kind or 'info', seconds = 5 }) end
 end
 
 local function endRun(r, why)
@@ -569,9 +732,22 @@ local function endRun(r, why)
     local hc = native('SetHudComponentVisible')
     if hc then pcall(hc, 'questTracker', true) end
     saveManifest(r)
+    if #r.photos > 0 then
+        local counts = { taken = 0, yours = 0, skipped = 0, other = 0 }
+        log('photo round: which picture is which file')
+        for _, e in ipairs(r.photos) do
+            local k = counts[e.result] and e.result or 'other'
+            counts[k] = counts[k] + 1
+            log(('  %-34s %-10s %s (%s)'):format(e.file, e.result or '?', e.page or '?', e.what or ''))
+        end
+        notify(('photo round: %d taken, %d yours to rename, %d skipped, %d not made (list in the F1 console)')
+            :format(counts.taken, counts.yours, counts.skipped, counts.other), 'success', 10)
+    end
     TriggerServerEvent('d8-showcase:finish', why or 'done', r.runId)
-    log(('run ended (%s): %d picture(s)'):format(why or 'done', #r.manifest))
-    notify(('%d picture(s) in Day8/screenshots/%s (%s)'):format(#r.manifest, RES, why or 'done'), 'success')
+    local pics = #r.manifest
+    for _, e in ipairs(r.photos) do if e.result == 'taken' then pics = pics + 1 end end
+    log(('run ended (%s): %d picture(s)'):format(why or 'done', pics))
+    if #r.photos == 0 then notify(('%d picture(s) in Day8/screenshots/%s (%s)'):format(pics, RES, why or 'done'), 'success') end
 end
 
 local function startRun(ids, runId)
@@ -603,7 +779,7 @@ local function startRun(ids, runId)
             if x and z then anchor = { x = x, y = y or 0, z = z, heading = tonumber(GetEntityHeading(ped)) or 0 } end
         end
     end)
-    local r = { ids = ids, manifest = {}, beat = nowS(), runId = runId, anchor = anchor }
+    local r = { ids = ids, manifest = {}, photos = {}, beat = nowS(), runId = runId, anchor = anchor }
     run = r
     notify(('%d scene(s); %s stops the run'):format(#ids, cfg('StopKey', 'END')))
     -- the game's quest tracker (a new character's tutorial list) is not part of what a resource shows
@@ -643,9 +819,17 @@ CreateThread(function()
 end)
 
 -- skipped: scenes whose resource is not on the server; notes: other scenes left out, with why
+-- 'photo:3' in a list as its file name, so the admin knows which picture is not made here
+local function named(text)
+    return (tostring(text):gsub('photo:(%d+)', function(n)
+        local ph = cfg('Photos', {})[tonumber(n)]
+        return type(ph) == 'table' and (photoFile(ph) .. '.png') or ('photo ' .. n)
+    end))
+end
+
 local function logSkipped(skipped, notes)
-    if type(skipped) == 'table' and #skipped > 0 then log('skipped (resource not on this server): ' .. table.concat(skipped, ', ')) end
-    if type(notes) == 'table' then for _, n in ipairs(notes) do log('skipped ' .. tostring(n)) end end
+    if type(skipped) == 'table' and #skipped > 0 then log('skipped (resource not on this server): ' .. named(table.concat(skipped, ', '))) end
+    if type(notes) == 'table' then for _, n in ipairs(notes) do log('skipped ' .. named(n)) end end
 end
 
 RegisterNetEvent('d8-showcase:begin', function(ids, skipped, runId, notes)
@@ -680,6 +864,8 @@ local HELP = {
     '/showcase list                 the families and their scenes',
     '/showcase rotations <scene|family>   each block of studio scenes at rotation 0 1 2 3 (left to right)',
     '/showcase pos                  where you stand and look, for writing a scene',
+    '/showcase photos [word]        the photo round: the pictures the site still needs, one by one (word: only those whose file or page has it)',
+    '/showcase next | skip          in the photo round: take this picture / leave it out (or ' .. tostring(cfg('PhotoNextKey', 'PAGEDOWN')) .. ' / ' .. tostring(cfg('PhotoSkipKey', 'PAGEUP')) .. ')',
     '/showcase stop                 stops the run and puts everything back (or the ' .. tostring(cfg('StopKey', 'END')) .. ' key)',
 }
 
@@ -711,6 +897,8 @@ RegisterCommand('showcase', function(_, args)
         TriggerServerEvent('d8-showcase:request', 'stop')
     elseif what == 'list' then
         listScenes()
+    elseif what == 'next' or what == 'skip' then
+        if not photoAnswer(what) then log('no photo is waiting') end
     elseif what == 'pos' then
         local ped = PlayerPedId()
         local c = GetEntityCoords(ped)
@@ -726,6 +914,12 @@ RegisterCommand('+showcase_stop', function()
 end, false)
 RegisterCommand('-showcase_stop', function() end, false)
 RegisterKeyMapping('+showcase_stop', 'Stop the screenshot showcase', 'keyboard', cfg('StopKey', 'END'))
+RegisterCommand('+showcase_next', function() photoAnswer('next') end, false)
+RegisterCommand('-showcase_next', function() end, false)
+RegisterKeyMapping('+showcase_next', 'Photo round: take this picture', 'keyboard', cfg('PhotoNextKey', 'PAGEDOWN'))
+RegisterCommand('+showcase_skip', function() photoAnswer('skip') end, false)
+RegisterCommand('-showcase_skip', function() end, false)
+RegisterKeyMapping('+showcase_skip', 'Photo round: leave this picture out', 'keyboard', cfg('PhotoSkipKey', 'PAGEUP'))
 
 -- For d8-tour: a scene's definition as JSON text. A whole scene (shots, demo data with positions) is nested deeper than
 -- the plain data that may cross between resources, so it travels as text and the tour decodes it again.
@@ -738,4 +932,5 @@ end)
 
 -- for the tests: the pieces that are plain functions
 D8Showcase = { abs = abs, resolve = resolve, cameraOpts = cameraOpts, railPose = railPose, shotOpts = shotOpts, shortName = shortName,
-    rotationScene = rotationScene, rotationGap = rotationGap, isRunning = function() return run ~= nil end }
+    rotationScene = rotationScene, rotationGap = rotationGap, photoScene = photoScene, photoFile = photoFile,
+    isRunning = function() return run ~= nil end, photoWaiting = function() return run ~= nil and run.holding == true end }

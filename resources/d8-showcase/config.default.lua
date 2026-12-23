@@ -53,6 +53,14 @@ Config = {
     -- Key that stops a run at once (also: /showcase stop).
     StopKey = 'END',
 
+    -- The photo round (/showcase photos, see Config.Photos at the end): the key that takes the picture that waits
+    -- (also /showcase next), the key that leaves it out (/showcase skip), how long its message stays on screen, and
+    -- how long a picture waits for you before the round gives up.
+    PhotoNextKey = 'PAGEDOWN',
+    PhotoSkipKey = 'PAGEUP',
+    PhotoHintSeconds = 6,
+    PhotoWait = 900,
+
     -- Every picture: SuperSize 'auto' = twice the screen size on a screen up to 1080 pixels high, else the screen's own
     -- size (or a whole number 1 to 4). Aspect: the middle of the picture is cut to this shape ('16:9', '4:3', '21:9'
     -- or a width / height ratio from 0.25 to 4); false keeps the screen's own shape.
@@ -3738,3 +3746,122 @@ end
 for name, preset in pairs(EXTRA_SCENES.WeatherPresets or {}) do
     if Config.Weather[name] == nil then Config.Weather[name] = preset end
 end
+
+
+-- =====================================================================================================================
+-- The photo round: /showcase photos goes through the pictures the Day8 site still needs (review/site-pages/
+-- pictures-wanted.md and d8-rails-pictures.md), one at a time. The round builds the scene of each, sets time, weather
+-- and camera, and waits: PhotoNextKey takes the picture under its file name, PhotoSkipKey leaves it out. At the end
+-- the F1 console lists which picture is which file and for which page; the manifest has the same list.
+--   file      the picture's name (without .png), the name it goes onto the site with
+--   page      the page or resource page it is for
+--   what      what must be seen, shown while the round waits
+--   scene     a scene above whose place, time, weather, camera and screens it uses; shot: the shot of that scene
+--             whose camera and steps it takes (its mode too)
+--   def       a scene of its own, or what it changes of that scene (camera = false: no camera, the player's own view)
+--   here      true: where you stand when the round starts
+--   mode      'clean' (no HUD), 'ui' (the scene's page, no HUD), 'full' (the HUD as you see it); hands = true shows
+--             the item in your hand
+--   before    steps just before the picture is taken (after the round's own message is gone)
+--   hint      what you do before you press the next key
+--   manual    true: the game itself must show it (a menu, the console): the round only sets the scene, you take the
+--             picture with your own screenshot key and save it under the file name; the next key goes on
+--   requires  resources it needs (with those of its scene); a photo whose resource is not here is skipped
+-- =====================================================================================================================
+local RAIL_AT = { x = 1072, z = 356, world = 'Navezgane' }   -- d8-rails' showcase railway (RAIL.origin)
+local CART_DAYLIGHT = { event = 'd8-rails:cartStorageData', args = { {
+    trainId = 1, carIndex = 3, maxSlots = 16,
+    cartItems = {
+        { name = 'gunHandgunT1Pistol', count = 1, quality = 3, durability = 0.41 },
+        { name = 'meleeToolAxeT1IronFireaxe', count = 1, quality = 4, durability = 0.88 },
+        { name = 'resourceScrapIron', count = 380, quality = 0 }, { name = 'resourceCoal', count = 240, quality = 0 },
+        { name = 'resourceClayLump', count = 150, quality = 0 }, { name = 'resourceOilShale', count = 64, quality = 0 },
+    },
+    playerItems = {
+        { name = 'ammoGasCan', count = 6, quality = 0 }, { name = 'd8railKitEngine', count = 1, quality = 0 },
+        { name = 'gunRifleT1HuntingRifle', count = 1, quality = 2, durability = 0.67 },
+        { name = 'resourceForgedIron', count = 18, quality = 0 }, { name = 'resourceWood', count = 120, quality = 0 },
+    },
+} } }
+-- the long train of two photos: one railway for both, so it is laid once
+local LONG_LINE = { heading = 90, pieces = 30, lights = true,
+    consist = { 'shunter', 'minecart', 'minecart', 'minecart', 'minecart', 'minecart', 'minecart' } }
+local TAP_BLUE = { r = 80, g = 160, b = 255, a = 140 }   -- the water tap's marker colour on /docs/lua/
+
+Config.Photos = {
+    -- d8-rails (resource page 6): the six that are missing ---------------------------------------------------------
+    { file = 'd8-rails-piece-in-hand', page = 'd8-rails: Lay track and switches',
+      what = 'a straight track piece in your hand, its preview snapped onto the open end of the loop, the build bar below',
+      scene = 'd8-rails-close', mode = 'full', hands = true,
+      def = { camera = false, setup = { { wait = 1 } }, cleanup = {} },
+      hint = 'Take a Straight Rail Track (2m) into your hand and aim at the open end in front of you until the preview snaps on' },
+    { file = 'd8-rails-autocomplete', page = 'd8-rails: Lay track and switches',
+      what = 'auto-complete: the whole way round the loop as a preview, with its cost in the build bar',
+      scene = 'd8-rails-close', shot = 'loop' },
+    { file = 'd8-rails-cab-first', page = 'd8-rails: Drive the locomotive',
+      what = 'first person in the cab, with the driving panel',
+      scene = 'd8-rails-cab', shot = 'cab-first' },
+    { file = 'd8-rails-long-train', page = 'd8-rails: Drive the locomotive',
+      what = 'a long train: the shunter with six mine carts, seen from beside the line',
+      def = { family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' }, origin = RAIL_AT, time = { 17, 50 }, weather = 'clear',
+          railway = LONG_LINE,
+          player = { at = { 6, 0, 8 }, heading = 90 },
+          camera = { from = { pos = { 22, 6, 16 }, lookAt = { -10, 1.5, 0 } }, pos = { 14, 3.2, 11 }, lookAt = { -12, 1.4, 0 },
+              fov = 46, duration = 5, focus = { aperture = 8 } } },
+      hint = 'The round lays flat track only: for the ramp or bridge the page asks for, build one by hand somewhere else' },
+    { file = 'd8-rails-barrier', page = 'd8-rails: Crossing barriers',
+      what = 'a crossing barrier closed across the line, the train coming towards it',
+      def = { family = 'd8', resource = 'd8-rails', requires = { 'd8-rails' }, origin = RAIL_AT, time = { 18, 20 }, weather = 'clear',
+          railway = LONG_LINE, player = { at = { 6, 0, 8 }, heading = 90 }, camera = false },
+      mode = 'full',
+      hint = 'By hand: place a Crossing Barrier across the line about 15 m ahead of the locomotive, sit in the cab (F), close it with G, '
+          .. 'get out and stand so the barrier is in front with the locomotive behind it. Afterwards take the barrier up again with right-click' },
+    { file = 'd8-rails-storage', page = 'd8-rails: Carts and cargo',
+      what = 'a mine cart\'s storage in daylight, with quality and wear (Q3 · 41%)',
+      scene = 'd8-rails-storage', mode = 'ui',
+      def = { time = { 12, 30 }, setup = { CART_DAYLIGHT, { wait = 0.6 } } } },
+
+    -- /docs/lua/: the first resources of the guide ----------------------------------------------------------------
+    { file = 'docs-lua-water-tap', page = '/docs/lua/ (a tap that gives water)', here = true, mode = 'full',
+      what = 'the blue marker of a water tap with its "Press E for a drink" prompt',
+      def = { time = { 12, 0 }, weather = 'clear', camera = false, facing = true,
+          setup = { { point = { id = 'tap', at = { 0, 0, 3 }, radius = 2, text = 'Press {key} for a drink' } },
+              { marker = { id = 'tap', at = { 0, 0, 3 }, type = 'cylinder', color = TAP_BLUE, drawDistance = 25 } } } },
+      hint = 'The marker stands 3 m ahead of where you stood: walk up to it until the prompt shows (the same marker and '
+          .. 'prompt as the water-tap example of the page)' },
+    { file = 'docs-lua-hello', page = '/docs/lua/ (your first resource)', here = true, mode = 'full',
+      what = 'the /hello notification at the top left',
+      def = { time = { 12, 0 }, weather = 'clear', camera = false, facing = true },
+      before = { { notify = 'Mia waves at you.', type = 'success', seconds = 8 }, { wait = 1 } },
+      hint = 'Look at something calm; the notification of /hello shows just before the picture (the same text hello-day8 shows)' },
+    { file = 'docs-lua-console', page = '/docs/lua/ (start and check)', here = true, manual = true,
+      what = 'the F1 console after ensure hello-day8',
+      def = { time = { 12, 0 }, weather = 'clear', camera = false, facing = true },
+      hint = 'With hello-day8 in your resources folder: open the F1 console, type ensure hello-day8, so its start line and the '
+          .. 'notification of its client show.' },
+
+    -- other site pages without a picture ---------------------------------------------------------------------------
+    { file = 'docs-html-screen', page = '/docs/', what = 'a Day8 HTML screen in the game, the world behind it (the radio tuner)',
+      scene = 'd8-radio', shot = 'block' },
+    { file = 'docs-html-screens-hud', page = '/docs/html-screens/', what = 'd8-weight\'s kg readout over the normal game HUD',
+      scene = 'd8-weight', shot = 'overloaded-hud' },
+    { file = 'docs-html-screens-menu', page = '/docs/html-screens/', what = 'a menu with buttons: d8-buildassist\'s panel',
+      scene = 'd8-buildassist', shot = 'panel-hud' },
+    { file = 'docs-client-storage', page = '/docs/client-storage/', what = 'd8-minimap\'s settings drawer',
+      scene = 'd8-minimap', shot = 'settings',
+      hint = 'The page wants a changed shape (round) and corner: set those in the drawer first' },
+    { file = 'docs-streaming', page = '/docs/streaming/', what = 'a model that comes from a resource: d8-tv\'s screen on a TV',
+      scene = 'd8-tv', shot = 'news' },
+    { file = 'docs-roleplay-server-staff-menu', page = '/docs/roleplay-server/', what = 'd8-admin\'s staff menu open in the game',
+      scene = 'd8-admin', shot = 'panel' },
+    { file = 'docs-player-keys', page = '/docs/player-keys/', here = true, manual = true,
+      what = 'the game\'s Options > Controls with the Day8 tab open', def = { camera = false },
+      hint = 'Open Escape > Options > Controls and the Day8 tab.' },
+    { file = 'd8-pausemenu', page = 'd8-pausemenu (resource page 16)', here = true, manual = true, requires = { 'd8-pausemenu' },
+      what = 'the pause menu open over the game', def = { time = { 17, 30 }, weather = 'clear', camera = false },
+      hint = 'Press Escape and leave the menu open.' },
+    { file = 'd8-sit', page = 'd8-sit (resource page 9)', what = 'a clothed player sitting on a sofa',
+      scene = 'd8-sit', shot = 'sofa', hint = 'Wear clothes: the page cannot use an undressed character' },
+    { file = 'd8-sit-bed', page = 'd8-sit (resource page 9)', what = 'a clothed player lying on a bed',
+      scene = 'd8-sit-bed', shot = 'bed', hint = 'Wear clothes: the page cannot use an undressed character' },
+}

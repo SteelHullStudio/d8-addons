@@ -54,6 +54,9 @@ sets until the run ends, and the clock then goes back to the time the run starte
 | `/showcase list` | The families and their scenes, in the F1 console. |
 | `/showcase rotations <scene or family>` | Every block of those studio scenes four times, at rotation 0, 1, 2 and 3 from left to right: which one faces the camera? |
 | `/showcase pos` | Prints where you stand and look, for writing a scene. |
+| `/showcase photos [word]` | The photo round: the pictures the Day8 site still needs, one at a time (with a word: only those whose file name or page has it, such as `d8-rails` or `docs/lua`). |
+| `/showcase next` or **Page Down** | In the photo round: takes the picture that waits. |
+| `/showcase skip` or **Page Up** | In the photo round: leaves this picture out. |
 | `/showcase stop` or **End** | Stops the run and puts everything back at once. |
 | `/showcase` | How to use it. |
 | Server console: `showcase <player id or name> [here ... \| scene \| family \| all \| stop]` | Starts (or stops) a run in that player's game. |
@@ -62,6 +65,19 @@ A `/showcase` while a run is going adds its scenes to the end of that run.
 
 A scene is left out of a run (with the reason in the console) when a resource it requires is not started, or when its
 place is in another world than the server's: then `/showcase here <scene>` runs it where you stand.
+
+## The photo round
+
+`/showcase photos` goes through `Config.Photos` (at the end of `config.default.lua`): the pictures that pages of the
+Day8 site still miss. For each it builds the scene, sets time, weather and camera and hides the HUD where the picture
+needs it, then waits. The message at the top left says which file it will be, for which page, and what you do first
+(take a track piece into your hand, walk up to the marker). **Page Down** takes the picture under that file name,
+**Page Up** leaves it out. A photo the game itself must show (the F1 console, the options, the pause menu) is yours:
+take it with your own screenshot key and save it under the file name the message gives; Page Down then goes on.
+
+After every photo the round takes away what it built. At the end the F1 console lists every picture with its file,
+its page and what happened (taken, yours, skipped, not made); the manifest in `Day8/screenshots/d8-showcase` has the
+same list. Each picture waits `PhotoWait` seconds (900) for you; the run's End key stops the round at any time.
 
 ## What a run changes, and puts back
 
