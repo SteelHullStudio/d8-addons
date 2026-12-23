@@ -1,6 +1,6 @@
 # d8-emotes
 
-Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and 110 emotes made for the 7 Days to
+Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and 115 emotes made for the 7 Days to
 Die player body. Everyone around sees them, also players who join while an emote is playing.
 
 Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `StopAnimation`).
@@ -11,6 +11,8 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
   writes it onto the third-person body after the game's own animation and blends in and out of it. Upper-body emotes
   leave the legs to the game (you can walk while waving); full-body ones (sit on the ground, kneel, lean, cheer, dance)
   move the whole body. On a chair or bed (d8-sit) only the upper body moves.
+- **Emotes for two**: a high five, handshake, fist bump, hug or slap asks the nearest player. When they accept, both are
+  put in front of each other and their clips start together. When one stops, the other stops too.
 - **Props**: the journal, the jars, the box, the bucket, the laptop and the other props are the game's own models, attached to the hand on the server so everyone
   sees them, and removed when the emote ends.
 - **Emote menu**: Minimal Dark screen with category tabs, live search, starred favourites and 6 quick-slot keybinds.
@@ -26,7 +28,7 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
 
 ## The emotes
 
-110 emotes in nine categories. Upper-body ones can be done while walking and on a seat.
+115 emotes in ten categories. Upper-body ones can be done while walking and on a seat.
 
 ### Actions
 
@@ -175,6 +177,18 @@ Rude and silly ones. Leave them out by taking them from `data/custom.json`.
 | `bucket` | Carry Bucket | upper body, loops, prop |
 | `laptop` | Work on Laptop | full body, loops, prop |
 
+### Together
+
+For two players. The nearest player gets a question and accepts with `L` or `/e yes`.
+
+| Name | Menu | Kind |
+|---|---|---|
+| `highfive2` | High Five | full body, once, sound |
+| `handshake2` | Shake Hands | full body, once |
+| `fistbump2` | Fist Bump | full body, once, sound |
+| `hug2` | Hug | full body, once, sound |
+| `slap2` | Slap | full body, once, sound |
+
 ### Work
 
 | Name | Menu | Kind |
@@ -200,6 +214,8 @@ The clips are in `anims/`, authored for this resource against the player skeleto
 | `/emotes` or `F2` | Toggle the emote menu (`F2` is unused in 7 Days to Die 3.5; `F4` is Fullscreen) |
 | `/e <name>` | Play an emote by name (for example `/e wave`) |
 | `/e c` or `/e cancel` or `X` | Stop the active emote (`X` is unused on foot in 7 Days to Die 3.5) |
+| `L` or `/e yes` | Accept an emote for two (only while a question is open) |
+| `X` or `/e no` | Refuse an emote for two while a question is open |
 | `NUMPAD1` – `NUMPAD6` | Play favourite slots 1–6 (NumLock on; free in normal gameplay; `NUMPAD1` is Debug Mode free-cam only; all keys are configurable) |
 
 In first person (upper-body emotes without a prop, or `ThirdPerson = false`) you see the world as usual; others see the emote.
@@ -211,9 +227,11 @@ In first person (upper-body emotes without a prop, or `ThirdPerson = false`) you
 - `FavouriteKeys` — Default keys for the 6 favourite slots (`NUMPAD1`..`NUMPAD6`).
 - `MaxFavouriteSlots` — Number of quick-slots (1–6, default `6`).
 - `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — automatic cancel rules (position and speed from `GetEntityCoords` / `playerLocationChanged`, and `itemUsed`).
+- `Together`, `TogetherRange`, `TogetherAskSeconds` — emotes for two: on or off, how near the other player must be (metres, default `3`), and how long they can answer (seconds, default `12`).
+- `AcceptKey` — default key to accept an emote for two (`L`); `CancelKey` refuses it.
 - `ThirdPerson` — `'auto'` (default: full-body emotes and emotes with a prop), `true` (every emote) or `false` (never).
 - `PutItemAway` — put the held item away while such an emote plays (default `true`).
-- `Sounds`, `SoundVolume`, `SoundRange` — sounds of the funny emotes: on or off, how loud (0 to 1), and how far players hear them (metres).
+- `Sounds`, `SoundVolume`, `SoundRange` — sounds of the emotes: on or off, how loud (0 to 1), and how far players hear them (metres).
 - `ScreenEffects` — the drunk emotes give the player doing them double vision (default `true`; nobody else sees it).
 - `AllowInVehicle` — allow emotes in a vehicle (default `false`).
 - `DefaultBlendIn`, `DefaultBlendOut` — blend seconds into and out of an emote; `nil` uses each clip's own.
@@ -254,6 +272,7 @@ Each JSON file in `EmoteFiles` holds an array of emotes (or `{ "emotes": [ ... ]
 | `prop` | object | no | A model in hand while the emote plays: `model` (any `CreateObject` model), `bone`, `offset` (`[x,y,z]` in the bone's frame), `rotation` (`[x,y,z]` Euler degrees), `scale` (default 1) |
 | `sounds` | array | no | Sounds at a moment in the emote: `{ "at": seconds, "files": ["audio/a.wav"] }` (one is picked at random; files of this resource) or `{ "at": seconds, "game": "vomit" }` (the game's own `player1…` / `player2…` voice) |
 | `screen` | object | no | A game screen effect only the player doing the emote sees: `{ "effect": "Drunk", "strength": 0.6 }` |
+| `partner` | object | no | Makes it an emote for two: `{ "anim": "<file>.json#<clip>", "distance": 1 }`, the clip the other player does and how far apart they stand (metres) |
 
 New clips use Day8's clip format (Day8Core `docs/ANIMATIONS.md`): bone names of the player skeleton with keyed local
 rotations, an upper or full body mask, loop and blend times.
@@ -267,6 +286,7 @@ rotations, an upper or full body mask, loop and blend times.
   - `exports['d8-emotes']:GetActiveEmote()` — Return the active emote table or `nil`.
 - **Server**:
   - `exports['d8-emotes']:PlayEmote(source, name)` — Play an emote on a player; returns `true` or `false, reason`.
+  - `exports['d8-emotes']:PlayEmoteTogether(source, other, name)` — Start an emote for two at once, without asking; returns `true` or `false, reason`.
   - `exports['d8-emotes']:StopEmote(source)` — Stop a player's active emote.
   - `exports['d8-emotes']:GetActiveEmote(source)` — The name of the emote a player is playing, or `nil`.
   - `exports['d8-emotes']:GetEmotes()` — Return the loaded emote list.

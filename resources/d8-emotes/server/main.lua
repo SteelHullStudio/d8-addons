@@ -221,10 +221,27 @@ local function straighten(player)
     return ok and played ~= false
 end
 
-local function stopFor(source, quiet)
+local pairOf = {}          -- source -> the player they do an emote together with
+local activeAnim = {}      -- source -> the clip playing on them
+local stopFor
+
+-- An emote together ends for both: when one stops or starts something else, the other one stops too.
+local function leavePair(source)
+    local other = pairOf[source]
+    if not other then return end
+    pairOf[source] = nil
+    if pairOf[other] == source then
+        pairOf[other] = nil
+        stopFor(other)
+    end
+end
+
+function stopFor(source, quiet)
     local had = activeByPlayer[source] ~= nil
     local emote = had and byName[activeByPlayer[source]] or nil
+    local anim = activeAnim[source] or (emote and emote.anim)
     activeByPlayer[source] = nil
+    activeAnim[source] = nil
     playSerial[source] = (playSerial[source] or 0) + 1
     removeProp(source)
     local player = GetPlayer(source)
@@ -233,10 +250,11 @@ local function stopFor(source, quiet)
         local downed = rawget(_G, 'IsPlayerDowned')
         local down = quiet or deadPlayers[source] or downedPlayers[source] or (type(downed) == 'function' and downed(source))
         if down or not straighten(player) then
-            pcall(StopAnimation, player.entityId, RES_NAME .. ':' .. emote.anim)
+            pcall(StopAnimation, player.entityId, RES_NAME .. ':' .. anim)
         end
     end
     if had and not quiet then TriggerClientEvent('d8-emotes:state', source, false) end
+    leavePair(source)
     return had
 end
 
@@ -290,27 +308,23 @@ local function playSounds(source, emote, serial)
     end
 end
 
-local function playFor(source, name)
-    local key = D8Emotes.NormalizeName(name)
-    local emote = key and byName[key]
-    if not emote then return false, 'unknown emote' end
-    local player = GetPlayer(source)
-    if not player or not player.entityId then return false, 'no player' end
-    local why = refusal(source, emote)
-    if why then return false, why end
-
+-- anim: the clip to play when it is not the emote's own (the other player of an emote together)
+local function start(source, player, emote, anim, silent)
+    anim = anim or emote.anim
     removeProp(source)
     -- only options that have a value: Day8Core refuses an option that is there but nil ("blendIn must be 0 to 10 seconds")
     local options = { loop = emote.loop, upperBody = emote.upperBody }
     local blendIn, blendOut = tonumber(cfg('DefaultBlendIn')), tonumber(cfg('DefaultBlendOut'))
     if blendIn then options.blendIn = blendIn end
     if blendOut then options.blendOut = blendOut end
-    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. emote.anim, options)
+    local ok, err = pcall(PlayAnimation, player.entityId, RES_NAME .. ':' .. anim, options)
     if not ok then
         print('[d8-emotes] ' .. emote.name .. ': ' .. tostring(err))
         return false, 'this emote could not start'
     end
+    leavePair(source)
     activeByPlayer[source] = emote.name
+    activeAnim[source] = anim
     playSerial[source] = (playSerial[source] or 0) + 1
     local serial = playSerial[source]
 
@@ -333,6 +347,8 @@ local function playFor(source, name)
         SetTimeout(math.floor(emote.length * 1000) + 100, function()
             if playSerial[source] == serial then
                 activeByPlayer[source] = nil
+                activeAnim[source] = nil
+                pairOf[source] = nil
                 removeProp(source)
                 local p = GetPlayer(source)
                 if p and p.entityId then straighten(p) end
@@ -340,9 +356,220 @@ local function playFor(source, name)
             end
         end)
     end
-    playSounds(source, emote, serial)
+    if not silent then playSounds(source, emote, serial) end
     TriggerClientEvent('d8-emotes:state', source, emote.name)
     return true
+end
+
+-- =============================================================================
+-- Emotes together: one player asks the nearest one, that one accepts, and they are put opposite each other
+-- =============================================================================
+local askedBy = {}      -- target -> { from, emote, id } the question they can still answer
+local asking = {}       -- source -> the target of their open question
+local lastAsk = {}      -- source -> when they last asked (ms)
+local refusedUntil = {} -- 'from:target' -> until when that player is not asked again (ms)
+local placing = {}      -- source -> id while the two are being put in place
+local askId = 0
+local SETTLE_MS = 700   -- a teleport reaches the player's own game and comes back
+
+local function now() return GetGameTimer() end
+
+local function tell(source, text, kind)
+    TriggerClientEvent('d8-emotes:tell', source, text, kind == 'success')
+end
+
+local function nameOf(source)
+    local get = native('GetPlayerName')
+    local ok, n = pcall(get or function() end, source)
+    return ok and type(n) == 'string' and n ~= '' and n:sub(1, 40) or 'Someone'
+end
+
+local function dropAsk(target)
+    local ask = askedBy[target]
+    askedBy[target] = nil
+    if ask and asking[ask.from] == target then asking[ask.from] = nil end
+    if ask then TriggerClientEvent('d8-emotes:asked', target, false) end
+    return ask
+end
+
+local function flat(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
+
+-- plants and grass do not stand in the way
+local function solidAt(x, y, z, low)
+    local get = native('GetBlock')
+    local ok, b = pcall(get or function() end, math.floor(x), math.floor(y), math.floor(z))
+    local n = ok and type(b) == 'table' and type(b.name) == 'string' and b.name:lower() or 'air'
+    -- the ground itself often ends inside a block at knee height (a slope, rubble)
+    if low and n:find('^terr') then return false end
+    return n ~= 'air' and n ~= '' and not n:find('grass', 1, true) and not n:find('plant', 1, true) and not n:find('^tree%a*shrub')
+end
+
+-- Where the one who asked is put: on their own side, opposite the other one, who only turns. Or nil and why not: nobody
+-- may get through a wall or into furniture this way.
+local function spotFor(a, b, emote)
+    local range = tonumber(cfg('TogetherRange', 3)) or 3
+    local d = flat(a, b)
+    if d > range + 0.5 or math.abs(a.y - b.y) > 2 then return nil, 'too far away' end
+    if math.abs(a.y - b.y) > 0.25 then return nil, 'stand on the same level first' end
+    local dx, dz = 0, 1
+    if d > 0.05 then dx, dz = (a.x - b.x) / d, (a.z - b.z) / d end
+    local spot = { x = b.x + dx * emote.partner.distance, y = b.y, z = b.z + dz * emote.partner.distance }
+    local steps = math.ceil(math.max(d, emote.partner.distance) / 0.2)
+    for i = 0, steps do
+        local f = math.max(d, emote.partner.distance) * i / steps
+        if solidAt(b.x + dx * f, b.y + 1.2, b.z + dz * f) then return nil, 'something is in between' end
+    end
+    -- a step or slab the player stands on ends in the same block as their feet
+    local knee = b.y + 0.6
+    if math.floor(knee) == math.floor(b.y) and b.y % 1 > 0.1 then knee = b.y + 1 end
+    if solidAt(spot.x, knee, spot.z, true) or solidAt(spot.x, b.y + 1.7, spot.z) then return nil, 'not enough room here' end
+    -- something to stand on (skipped when the block cannot be read)
+    local get = native('GetBlock')
+    local ok, under = pcall(get or function() end, math.floor(spot.x), math.floor(b.y - 0.3), math.floor(spot.z))
+    if ok and type(under) == 'table' and under.name == 'air' then return nil, 'not enough room here' end
+    return spot, nil, dx, dz
+end
+
+-- degrees of a direction of length 1: 0 = north (+z), 90 = east (+x)
+local function heading(dx, dz)
+    local deg = math.deg(math.acos(math.max(-1, math.min(1, dz))))
+    return dx < 0 and (360 - deg) % 360 or deg
+end
+
+-- Puts both in place and starts their clips at the same moment
+local function together(from, target, emote)
+    local a, b = GetPlayer(from), GetPlayer(target)
+    if not (a and b and a.entityId and b.entityId and a.position and b.position) then return false, 'no player' end
+    local why = refusal(from, emote)
+    if why then return false, why end
+    if refusal(target, emote) then return false, 'the other player cannot do that now' end
+    if placing[from] or placing[target] then return false, 'busy' end
+    local spot, reason, dx, dz = spotFor(a.position, b.position, emote)
+    if not spot then return false, reason end
+    local move = native('SetPlayerPosition')
+    if not move then return false, 'this needs a newer Day8Core' end
+
+    if activeByPlayer[from] then stopFor(from) end
+    if activeByPlayer[target] then stopFor(target) end
+    local stand = { x = b.position.x, y = b.position.y, z = b.position.z }
+    move(from, vector3(spot.x, spot.y, spot.z), heading(-dx, -dz))
+    move(target, vector3(stand.x, stand.y, stand.z), heading(dx, dz))
+    askId = askId + 1
+    local id = askId
+    placing[from], placing[target] = id, id
+    SetTimeout(SETTLE_MS, function()
+        local mine = placing[from] == id and placing[target] == id
+        if placing[from] == id then placing[from] = nil end
+        if placing[target] == id then placing[target] = nil end
+        if not mine then return end
+        local p, q = GetPlayer(from), GetPlayer(target)
+        local ready = p and q and p.position and q.position
+            and flat(p.position, spot) < 0.35 and flat(q.position, stand) < 0.35 and math.abs(p.position.y - q.position.y) < 0.5
+        if not ready or refusal(from, emote) or refusal(target, emote) then
+            if p then tell(from, emote.label .. ': one of you moved away') end
+            if q then tell(target, emote.label .. ': one of you moved away') end
+            return
+        end
+        if start(from, p, emote) then
+            if start(target, q, emote, emote.partner.anim, true) then
+                pairOf[from], pairOf[target] = target, from
+            else
+                stopFor(from)
+            end
+        end
+    end)
+    return true
+end
+
+-- Asks the nearest player who can do it
+local function askNearest(source, emote)
+    if not cfg('Together', true) then return false, 'emotes together are off on this server' end
+    local why = refusal(source, emote)
+    if why then return false, why end
+    if placing[source] or pairOf[source] then return false, 'busy' end
+    local t = now()
+    if lastAsk[source] and t - lastAsk[source] < 1500 then return false, 'not so fast' end
+    lastAsk[source] = t
+    local me = GetPlayer(source)
+    local range = tonumber(cfg('TogetherRange', 3)) or 3
+    local best, bestDist, reason
+    for _, src in ipairs(GetPlayers()) do
+        local p = src ~= source and GetPlayer(src) or nil
+        if p and p.entityId and p.position and me.position then
+            local d = flat(me.position, p.position)
+            if d <= range and math.abs(me.position.y - p.position.y) <= 2 then
+                local spot, no = spotFor(me.position, p.position, emote)
+                if refusal(src, emote) or placing[src] or pairOf[src] then no = nameOf(src) .. ' cannot do that now'
+                elseif askedBy[src] and askedBy[src].from ~= source then no = nameOf(src) .. ' is already being asked'
+                elseif (refusedUntil[source .. ':' .. src] or 0) > t then no = nameOf(src) .. ' said no'
+                elseif spot and (not best or d < bestDist) then best, bestDist = src, d end
+                reason = reason or no
+            end
+        end
+    end
+    if not best then return false, reason or 'nobody close enough' end
+
+    -- they asked each other: that is a yes
+    local mutual = askedBy[source]
+    if mutual and mutual.from == best and mutual.emote == emote.name then
+        dropAsk(source)
+        return together(best, source, emote)
+    end
+    if asking[source] then dropAsk(asking[source]) end
+    askId = askId + 1
+    local id, seconds = askId, math.max(3, math.min(30, tonumber(cfg('TogetherAskSeconds', 12)) or 12))
+    askedBy[best] = { from = source, emote = emote.name, id = id }
+    asking[source] = best
+    TriggerClientEvent('d8-emotes:asked', best, nameOf(source), emote.label, seconds)
+    tell(source, emote.label .. ': asked ' .. nameOf(best))
+    SetTimeout(seconds * 1000, function()
+        if askedBy[best] and askedBy[best].id == id then
+            dropAsk(best)
+            tell(source, nameOf(best) .. ' did not answer')
+        end
+    end)
+    return true
+end
+
+RegisterNetEvent('d8-emotes:answer', {
+    rate = 4,
+    burst = 8,
+    maxBytes = 64,
+    args = { 'boolean' },
+}, function(yes)
+    local source = source
+    local ask = dropAsk(source)
+    if not ask then return end
+    local emote = byName[ask.emote]
+    if not yes then
+        refusedUntil[ask.from .. ':' .. source] = now() + 20000
+        return tell(ask.from, nameOf(source) .. ' said no')
+    end
+    local ok, why = together(ask.from, source, emote)
+    if not ok then
+        tell(source, emote.label .. ': ' .. why)
+        tell(ask.from, emote.label .. ': ' .. why)
+    end
+end)
+
+local function playFor(source, name)
+    local key = D8Emotes.NormalizeName(name)
+    local emote = key and byName[key]
+    if not emote then return false, 'unknown emote' end
+    local player = GetPlayer(source)
+    if not player or not player.entityId then return false, 'no player' end
+    if emote.partner then return askNearest(source, emote) end
+    local why = refusal(source, emote)
+    if why then return false, why end
+    placing[source] = nil   -- another emote instead of the one together
+    return start(source, player, emote)
+end
+
+-- the player left, died or went down: their open questions go
+local function forgetAsks(source)
+    dropAsk(source)
+    if asking[source] then dropAsk(asking[source]) end
+    placing[source] = nil
 end
 
 RegisterNetEvent('d8-emotes:play', {
@@ -371,6 +598,15 @@ end)
 exports('PlayEmote', function(source, name)
     if type(source) ~= 'number' then return false, 'invalid player source' end
     return playFor(source, name)
+end)
+
+-- For a server script: these two do it at once, nobody is asked. They must stand near each other.
+exports('PlayEmoteTogether', function(source, other, name)
+    local key = D8Emotes.NormalizeName(name)
+    local emote = key and byName[key]
+    if type(source) ~= 'number' or type(other) ~= 'number' or source == other then return false, 'invalid player source' end
+    if not emote or not emote.partner then return false, 'unknown emote' end
+    return together(source, other, emote)
 end)
 
 exports('StopEmote', function(source)
@@ -407,7 +643,13 @@ end)
 AddEventHandler('playerDropped', function(player)
     local src = type(player) == 'table' and player.source or player
     if src then
+        forgetAsks(src)
         stopFor(src, true)
+        lastAsk[src] = nil
+        for k in pairs(refusedUntil) do
+            local a, b = k:match('^(%d+):(%d+)$')
+            if tonumber(a) == src or tonumber(b) == src then refusedUntil[k] = nil end
+        end
         favCache[src] = nil
         deadPlayers[src] = nil
         playSerial[src] = nil
@@ -417,7 +659,9 @@ end)
 -- going down ends the emote (the prop too); Day8Core lays the player on the ground
 AddEventHandler('playerDowned', function(player)
     local src = type(player) == 'table' and player.source or player
-    if not src or not activeByPlayer[src] then return end
+    if not src then return end
+    forgetAsks(src)
+    if not activeByPlayer[src] then return end
     downedPlayers[src] = true   -- IsPlayerDowned may not say so yet
     stopFor(src)
     downedPlayers[src] = nil
@@ -427,6 +671,7 @@ AddEventHandler('playerDied', function(player)
     local src = type(player) == 'table' and player.source or player
     if not src then return end
     deadPlayers[src] = true
+    forgetAsks(src)
     if activeByPlayer[src] then stopFor(src) end
 end)
 

@@ -16,6 +16,13 @@ Config = {
     -- Key that cancels the currently playing emote (unused on foot in 7DTD 3.5).
     CancelKey = 'X',
 
+    -- Emotes for two players (category Together): the nearest player within TogetherRange metres is asked and has
+    -- TogetherAskSeconds to accept with AcceptKey (CancelKey says no).
+    Together = true,
+    TogetherRange = 3,
+    TogetherAskSeconds = 12,
+    AcceptKey = 'L',
+
     -- Default keybinds for the 6 favourite emote slots (players can rebind them).
     -- NUMPAD1-6 are free in normal gameplay (NUMPAD1 is only used by Debug Mode free-cam).
     FavouriteKeys = {
@@ -58,7 +65,7 @@ Config = {
     -- Put the held item away (to an empty toolbelt slot) while a full-body emote or one with a prop plays.
     PutItemAway = true,
 
-    -- Sounds of the funny emotes (fart, burp, ...), how loud (0 to 1) and how far players hear them (metres).
+    -- Sounds of the emotes (fart, burp, a slap, ...), how loud (0 to 1) and how far players hear them (metres).
     Sounds = true,
     SoundVolume = 0.7,
     SoundRange = 18,

@@ -27,10 +27,10 @@ local function cfg(key, default)
     return v
 end
 
-local function notifyLocal(text, ok)
+local function notifyLocal(text, ok, seconds)
     -- one message: Day8's own notification, or this page's toast on a version without it
     local fn = rawget(_G, 'Notify')
-    if type(fn) == 'function' and pcall(fn, text, { type = ok and 'success' or 'info', seconds = 4 }) then return end
+    if type(fn) == 'function' and pcall(fn, text, { type = ok and 'success' or 'info', seconds = seconds or 4 }) then return end
     SendNUIMessage({ type = 'toast', text = text, ok = ok == true })
 end
 
@@ -139,6 +139,30 @@ function StopEmote()
     return wasActive
 end
 
+-- An emote together: the question of another player, open until askedUntil
+local askedUntil = nil
+function AnswerAsk(yes)
+    if not askedUntil or GetGameTimer() > askedUntil then
+        askedUntil = nil
+        return false
+    end
+    askedUntil = nil
+    TriggerServerEvent('d8-emotes:answer', yes == true)
+    return true
+end
+
+RegisterNetEvent('d8-emotes:asked', function(who, label, seconds)
+    if type(who) ~= 'string' or type(label) ~= 'string' then askedUntil = nil return end
+    seconds = tonumber(seconds) or 12
+    askedUntil = GetGameTimer() + seconds * 1000
+    local text = ('%s: %s? [%s] yes, [%s] no (or /e yes, /e no)'):format(who, label, cfg('AcceptKey', 'L'), cfg('CancelKey', 'X'))
+    notifyLocal(text, true, seconds)
+end)
+
+RegisterNetEvent('d8-emotes:tell', function(text, ok)
+    if type(text) == 'string' then notifyLocal(text, ok == true) end
+end)
+
 function PlayEmote(name)
     local key = D8Emotes.NormalizeName(name)
     if not key then
@@ -150,6 +174,7 @@ function PlayEmote(name)
         StopEmote()
         return true
     end
+    if key == 'yes' or key == 'no' then return AnswerAsk(key == 'yes') end
 
     local emote = byName[key]
     if not emote then
@@ -163,6 +188,12 @@ function PlayEmote(name)
     end
 
     if isDead() then return false end
+
+    -- together with another player: the server asks them first, and 'd8-emotes:state' comes when it begins
+    if emote.partner then
+        TriggerServerEvent('d8-emotes:play', emote.name)
+        return true
+    end
 
     activeEmote = emote
     local pos = copyPos(GetEntityCoords(PlayerPedId()))
@@ -283,13 +314,18 @@ RegisterCommand('d8_emotes_menu', function()
 end, false)
 
 RegisterCommand('d8_emotes_cancel', function()
-    StopEmote()
+    if not AnswerAsk(false) then StopEmote() end
+end, false)
+
+RegisterCommand('d8_emotes_accept', function()
+    AnswerAsk(true)
 end, false)
 
 local bindFn = rawget(_G, 'RegisterKeyMapping')
 if type(bindFn) == 'function' then
     bindFn('d8_emotes_menu', 'Open Emote Menu', 'keyboard', cfg('MenuKey', 'F2'))
     bindFn('d8_emotes_cancel', 'Cancel Emote', 'keyboard', cfg('CancelKey', 'X'))
+    bindFn('d8_emotes_accept', 'Accept an Emote Together', 'keyboard', cfg('AcceptKey', 'L'))
 
     local favKeys = cfg('FavouriteKeys', { 'NUMPAD1', 'NUMPAD2', 'NUMPAD3', 'NUMPAD4', 'NUMPAD5', 'NUMPAD6' })
     for i = 1, D8Emotes.MAX_SLOTS do

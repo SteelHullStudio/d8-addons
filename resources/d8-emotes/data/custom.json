@@ -1079,5 +1079,120 @@
     "length": 2.2,
     "loop": false,
     "upperBody": true
+  },
+  {
+    "name": "highfive2",
+    "label": "High Five",
+    "category": "Together",
+    "anim": "anims/together.json#highfive2",
+    "length": 2.1,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#highfive2",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 0.8,
+        "files": [
+          "audio/slap1.wav",
+          "audio/slap2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "handshake2",
+    "label": "Shake Hands",
+    "category": "Together",
+    "anim": "anims/together.json#handshake2",
+    "length": 3.4,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#handshake2",
+      "distance": 1.0
+    }
+  },
+  {
+    "name": "fistbump2",
+    "label": "Fist Bump",
+    "category": "Together",
+    "anim": "anims/together.json#fistbump2",
+    "length": 2.2,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#fistbump2",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 0.75,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "hug2",
+    "label": "Hug",
+    "category": "Together",
+    "anim": "anims/together.json#hug2",
+    "length": 5.4,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#hug2",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 2.14,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 2.5,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 2.86,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "slap2",
+    "label": "Slap",
+    "category": "Together",
+    "anim": "anims/together.json#slap2",
+    "length": 3.6,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#slap2_other",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 0.8,
+        "files": [
+          "audio/slap1.wav",
+          "audio/slap2.wav"
+        ]
+      }
+    ]
   }
 ]

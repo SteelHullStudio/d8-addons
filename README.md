@@ -14,7 +14,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 | Resource | Purpose | Commands / Keybinds |
 |---|---|---|
 | `d8-sit` | Sit or lie down on the game's chairs, sofas, benches, booths, picnic tables, swings, toilets, bathtubs, beds and bedrolls, and on modded ones. The game's own furniture is measured per seat. Change seats, rest to heal, stand up beside the furniture by walking away. With `orp-target` 0.3.3 or newer running, Sit, Lie down and Stand up are in its look-at menu (Left Alt) too. Needs Day8Core 0.7.189 or newer. | `G`, `/sit`, `/lie`, `/seat`, `/stand` |
-| `d8-emotes` | 110 emotes everyone sees, with a menu, search, `/e` commands and server-saved favourites on six keys. Needs Day8Core 0.7.194 or newer. | `F2`, `/emotes`, `/e <name>`, `X`, `NUMPAD1`–`NUMPAD6` |
+| `d8-emotes` | 115 emotes everyone sees, five of them for two players, with a menu, search, `/e` commands and server-saved favourites on six keys. Needs Day8Core 0.7.194 or newer. | `F2`, `/emotes`, `/e <name>`, `X`, `L`, `NUMPAD1`–`NUMPAD6` |
 | `d8-doors` | Auto-closing doors with owner awareness, per-player toggle, and a skill-based lockpicking NUI minigame (needs a lockpick; the server judges every strike) with dispatch event hook. | `/autoclose`, `/lockpick`, `H` |
 | `d8-crops` | Crop growth HUD tooltip when aiming at any vanilla or modded crop: its stage, how far the whole crop has grown and the time until it can be harvested, from the server's own growth timer (also on a dedicated server). | `/crophud` |
 | `d8-autosort` | Quick-sort matching items from your bag into nearby unlocked/owned containers with configurable rules and Minimal Dark filter UI. | `Shift+R`, `/sort`, `/sortui` |

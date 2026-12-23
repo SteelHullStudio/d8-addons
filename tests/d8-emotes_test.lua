@@ -65,7 +65,8 @@ function LoadResourceFile(res, path) local f = io.open(ROOT .. path, 'rb'); if n
 function RegisterNetEvent(name, opts, fn) handlers[name] = fn end
 function AddEventHandler(name, fn) events[name] = fn end
 function TriggerClientEvent(name, target, ...) toClient[#toClient + 1] = { name = name, target = target, args = { ... } } end
-function GetPlayer(src) if src == 1 then return { source = 1, entityId = 40, position = { x = 5, y = 60, z = -3 } } end return others[src] end
+function GetPlayer(src) if src == 1 then return { source = 1, entityId = 40, position = self1 } end return others[src] end
+self1 = { x = 5, y = 60, z = -3 }
 others, players, entityClass, voices = {}, { 1 }, 'playerMale', {}
 function GetPlayers() return players end
 function GetEntitiesInArea() return { { id = 40, kind = 'player', name = entityClass } } end
@@ -77,6 +78,12 @@ function StopAnimation(e, anim) calls[#calls + 1] = { 'stop', e, anim }; return 
 function CreateObject(model, pos, rot, opts) nextHandle = nextHandle + 1; objects[nextHandle] = { model = model }; return nextHandle end
 function AttachObjectToEntity(h, e, bone, off, rot) objects[h].attached = { e = e, bone = bone, off = off, rot = rot }; return true end
 function DeleteObject(h) objects[h] = nil; return true end
+local clock = 0
+function GetGameTimer() return clock end
+local moved, blocks = {}, {}
+function SetPlayerPosition(src, pos, rot) moved[src] = { pos = pos, rot = rot }; if others[src] then others[src].position = pos elseif src == 1 then self1 = pos end return true end
+function GetPlayerName(src) return 'P' .. src end
+function GetBlock(x, y, z) return { name = blocks[x .. ',' .. y .. ',' .. z] or (y < 60 and 'stone' or 'air') } end
 function SetTimeout(ms, fn) timers[#timers + 1] = { ms = ms, fn = fn } end
 local downed = {}
 function IsPlayerDowned(src) return downed[src] == true end
@@ -104,7 +111,7 @@ for _, file in ipairs(Config.EmoteFiles) do
         list[#list + 1] = e
     end
 end
-check(#list == 110, 'the lists have 110 emotes (' .. #list .. ')')
+check(#list == 115, 'the lists have 115 emotes (' .. #list .. ')')
 check(#twice == 0, 'no name twice ' .. table.concat(twice, ','))
 local packs = {}
 local function clipsOf(file) packs[file] = packs[file] or decode(readFile(ROOT .. file)); return packs[file] end
@@ -125,7 +132,7 @@ for _, e in ipairs(list) do
 end
 -- Day8Core refuses to send a clip larger than 48 KB
 local big = {}
-for _, dir in ipairs({ 'gestures', 'feelings', 'postures', 'work', 'exercise', 'dances', 'props', 'funny', 'emotes', 'stand' }) do
+for _, dir in ipairs({ 'gestures', 'feelings', 'postures', 'work', 'exercise', 'dances', 'props', 'funny', 'together', 'emotes', 'stand' }) do
     local text = readFile(ROOT .. 'anims/' .. dir .. '.json')
     local names, at = {}, {}
     for name in pairs(decode(text)) do names[#names + 1] = name; at[name] = text:find('"' .. name .. '"%s*:%s*{') or 1 end
@@ -137,7 +144,7 @@ end
 check(#big == 0, 'every clip is small enough to send ' .. table.concat(big, ','))
 check(#missing == 0, 'every emote names a clip that is there, with the same loop, mask and length ' .. table.concat(missing, ','))
 check(#badKeys == 0, 'the keys of every bone are in order and inside the clip ' .. table.concat(badKeys, ','))
-check(printed[1] and printed[1]:find('Loaded 110 emote', 1, true), 'the server loads all 110 emotes: ' .. tostring(printed[1]))
+check(printed[1] and printed[1]:find('Loaded 115 emote', 1, true), 'the server loads all 115 emotes: ' .. tostring(printed[1]))
 
 -- a single emote on the player's entity for everyone
 call('d8-emotes:play', 1, 'wave')
@@ -261,6 +268,102 @@ check(next(objects) == nil and calls[#calls][1] == 'stop', 'dying stops the emot
 call('d8-emotes:play', 1, 'coffee')
 events['playerDropped']({ source = 1 })
 check(next(objects) == nil, 'leaving removes the prop')
+
+-- ---- together: ask, accept, put opposite each other, play, end ----
+local function fire(ms) local due = timers; timers = {} for _, t in ipairs(due) do if t.ms <= ms then t.fn() else timers[#timers + 1] = t end end end
+local function told(target) for i = #toClient, 1, -1 do local m = toClient[i] if m.name == 'd8-emotes:tell' and m.target == target then return m.args[1] end end end
+local function fresh()
+    call('d8-emotes:stop', 1); call('d8-emotes:stop', 2)
+    events['playerDropped'](1); events['playerDropped'](2)
+    self1 = { x = 5, y = 60, z = -3 }
+    players, others = { 1, 2, 3 }, { [2] = { source = 2, entityId = 41, position = { x = 7.5, y = 60, z = -3 } }, [3] = { source = 3, entityId = 42, position = { x = 40, y = 60, z = -3 } } }
+    timers, toClient, calls, moved, blocks = {}, {}, {}, {}, {}
+    clock = clock + 100000
+end
+local together = {}
+for _, e in ipairs(list) do if e.partner then
+    together[#together + 1] = e.name
+    local file, clip = e.partner.anim:match('^(.-)#(.+)$')
+    local c = clipsOf(file)[clip]
+    check(c and math.abs(c.length - e.length) < 1e-6 and not c.loop, e.name .. ': the other player has a clip as long as this one')
+end end
+check(#together == 5, 'five emotes together')
+
+fresh()
+call('d8-emotes:play', 1, 'slap2')
+local asked = last('d8-emotes:asked')
+check(asked and asked.target == 2 and asked.args[1] == 'P1' and asked.args[2] == 'Slap' and #calls == 0 and not moved[1], 'the nearest player is asked; nobody moves or plays yet')
+call('d8-emotes:answer', 3, true)
+check(not moved[1], 'someone who was not asked cannot say yes')
+call('d8-emotes:answer', 2, true)
+check(moved[1] and math.abs(moved[1].pos.x - 6.5) < 1e-6 and math.abs(moved[1].rot - 90) < 1e-6 and moved[2].pos.x == 7.5 and math.abs(moved[2].rot - 270) < 1e-6,
+    'after yes: the one who asked stands 1 m in front of the other, face to face')
+check(#calls == 0, 'the clips wait until both are in place')
+fire(700)
+check(#calls == 2 and calls[1][2] == 40 and calls[1][3]:find('#slap2$') and calls[2][2] == 41 and calls[2][3]:find('#slap2_other$'), 'both clips start together, each their own part')
+local slaps = 0
+toClient = {}
+fire(800)
+for _, m in ipairs(toClient) do if m.name == 'd8-emotes:sound' and m.target == 1 then slaps = slaps + 1 end end
+check(slaps == 1, 'the slap is heard once, not once per player (' .. slaps .. ')')
+call('d8-emotes:stop', 2)
+check(own.GetActiveEmote(1) == nil and own.GetActiveEmote(2) == nil, 'when one stops, the other stops too')
+
+fresh()
+call('d8-emotes:play', 1, 'hug2'); call('d8-emotes:answer', 2, true); fire(700)
+call('d8-emotes:play', 1, 'wave')
+check(own.GetActiveEmote(1) == 'wave' and own.GetActiveEmote(2) == nil, 'another emote of one ends it for the other')
+fresh()
+call('d8-emotes:play', 1, 'hug2'); call('d8-emotes:answer', 2, true); fire(700)
+events['playerDied']({ source = 2 })
+check(own.GetActiveEmote(1) == nil, 'the other one dying ends it')
+events['playerRespawned']({ source = 2 })
+fresh()
+call('d8-emotes:play', 1, 'highfive2'); call('d8-emotes:answer', 2, true); fire(700); fire(2300)
+check(own.GetActiveEmote(1) == nil and own.GetActiveEmote(2) == nil and #calls == 4, 'it ends by itself for both')
+
+fresh()
+call('d8-emotes:play', 1, 'hug2'); call('d8-emotes:answer', 2, false)
+check(told(1) == 'P2 said no' and not moved[1], 'no: nobody moves')
+clock = clock + 5000
+call('d8-emotes:play', 1, 'hug2')
+check(last('d8-emotes:state').args[2] == 'P2 said no', 'after a no that player is left alone for a while')
+fresh()
+call('d8-emotes:play', 1, 'hug2'); fire(12000)
+check(told(1) == 'P2 did not answer', 'no answer: the question ends')
+call('d8-emotes:answer', 2, true)
+check(not moved[1], 'a yes that comes too late does nothing')
+fresh()
+call('d8-emotes:play', 1, 'hug2'); clock = clock + 2000; call('d8-emotes:play', 2, 'hug2')
+check(moved[1] and moved[2], 'asking each other for the same emote is a yes')
+fresh()
+call('d8-emotes:play', 1, 'hug2'); call('d8-emotes:answer', 2, true); others[2].position = { x = 9, y = 60, z = -3 }; fire(700)
+check(#calls == 0 and told(1):find('moved away'), 'walking off before it begins: nothing plays')
+
+local function why() return last('d8-emotes:state').args[2] end
+fresh(); others[2].position = { x = 9, y = 60, z = -3 }; call('d8-emotes:play', 1, 'hug2')
+check(why() == 'nobody close enough', 'nobody within 3 m')
+fresh(); blocks['6,61,-3'] = 'concreteShapes:cube'; call('d8-emotes:play', 1, 'hug2')
+check(why() == 'something is in between', 'not through a wall')
+fresh(); blocks['6,61,-3'] = 'tallGrassDiagonal'; call('d8-emotes:play', 1, 'hug2')
+check(last('d8-emotes:asked'), 'tall grass is no wall')
+fresh(); blocks['6,60,-3'] = 'terrDestroyedStone'; call('d8-emotes:play', 1, 'hug2')
+check(last('d8-emotes:asked'), 'uneven ground is fine')
+fresh(); blocks['6,60,-3'] = 'cntDesk'; call('d8-emotes:play', 1, 'hug2')
+check(why() == 'not enough room here', 'not into a desk')
+fresh(); blocks['6,59,-3'] = 'air'; call('d8-emotes:play', 1, 'hug2')
+check(why() == 'not enough room here', 'not over the edge')
+fresh(); others[2].position.y = 60.8; call('d8-emotes:play', 1, 'hug2')
+check(why() == 'stand on the same level first', 'not on different heights')
+fresh(); vehicle[2] = 5; call('d8-emotes:play', 1, 'hug2')
+check(why() == 'P2 cannot do that now', 'not with someone in a vehicle'); vehicle[2] = nil
+fresh(); call('d8-emotes:play', 1, 'hug2'); pose[2] = { pose = 'sit' }; call('d8-emotes:answer', 2, true)
+check(not moved[1], 'sitting down after the question: refused'); pose[2] = nil
+fresh(); Config.Together = false; call('d8-emotes:play', 1, 'hug2')
+check(last('d8-emotes:asked') == nil, 'Together = false turns it off'); Config.Together = true
+fresh(); check(own.PlayEmoteTogether(1, 2, 'highfive2') == true and moved[1], 'a server script can start it without asking')
+check(own.PlayEmoteTogether(1, 1, 'highfive2') == false and own.PlayEmoteTogether(1, 2, 'wave') == false, 'but not with yourself, or an emote for one')
+fresh()
 
 print = realPrint
 print(passed .. ' passed, ' .. failed .. ' failed')

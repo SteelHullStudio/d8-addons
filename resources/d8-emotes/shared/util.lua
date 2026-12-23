@@ -62,13 +62,25 @@ function D8Emotes.NormalizeScreen(raw)
     return { effect = raw.effect, strength = math.max(0, math.min(1, tonumber(raw.strength) or 1)) }
 end
 
+local function clipId(anim)
+    if type(anim) ~= 'string' or anim:find('..', 1, true) or not anim:match('^[%w_%-/%.]+%.json#[%w_%-]+$') then return nil end
+    return anim
+end
+
+-- partner: { anim = clip of the other player, distance = metres between the two }, an emote for two players
+function D8Emotes.NormalizePartner(raw)
+    local anim = type(raw) == 'table' and clipId(raw.anim)
+    if not anim then return nil end
+    return { anim = anim, distance = math.max(0.5, math.min(2, tonumber(raw.distance) or 1)) }
+end
+
 function D8Emotes.NormalizeEntry(raw)
     if type(raw) ~= 'table' then return nil end
     local name = D8Emotes.NormalizeName(raw.name)
     if not name then return nil end
     -- anim: a Day8 clip of this resource, '<file>.json#<clip>' (docs/ANIMATIONS.md in Day8Core)
-    local anim = raw.anim
-    if type(anim) ~= 'string' or anim:find('..', 1, true) or not anim:match('^[%w_%-/%.]+%.json#[%w_%-]+$') then return nil end
+    local anim = clipId(raw.anim)
+    if not anim then return nil end
 
     local label = (type(raw.label) == 'string' and raw.label ~= '') and raw.label or name
     local category = (type(raw.category) == 'string' and raw.category ~= '') and raw.category or 'General'
@@ -86,6 +98,7 @@ function D8Emotes.NormalizeEntry(raw)
         prop = D8Emotes.NormalizeProp(raw.prop),
         sounds = D8Emotes.NormalizeSounds(raw.sounds),
         screen = D8Emotes.NormalizeScreen(raw.screen),
+        partner = D8Emotes.NormalizePartner(raw.partner),
     }
 end
 
