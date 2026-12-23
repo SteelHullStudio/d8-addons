@@ -127,6 +127,24 @@ local function safeGetVoxels()
     return nil
 end
 
+-- What changed around the player since the last look (Day8Core 0.7.232): the table for the page, or nil when there is
+-- nothing new. whole: everything, for a page that has nothing yet. Without this native the whole area is read and
+-- compared on every look (GetRadarVoxels), as before.
+local radarChanges = rawget(_G, 'GetRadarChanges')
+if type(radarChanges) ~= 'function' then radarChanges = nil end
+local wantWhole, changesSent = true, 0   -- changesSent goes along with every tick: the page sees that it missed one
+
+local function lookAround(radius, levels, whole)
+    whole = whole or wantWhole
+    local ok, d = pcall(radarChanges, radius, levels, whole)
+    if not ok or type(d) ~= 'table' then
+        if whole then wantWhole = true end
+        return nil
+    end
+    if d.full then wantWhole = false end
+    return d
+end
+
 local function pushPrefs()
     Memory.save('prefs', own)
     SendNUIMessage({
@@ -188,17 +206,7 @@ end, false)
 RegisterKeyMapping('+d8_radar_toggle', 'Toggle Lidar voxel radar', 'keyboard', (Config and Config.ToggleKey) or 'N')
 
 -- Same scan as the last one sent: the same blocks, and every entity within half a block and 5 degrees of where it was.
-local function sameVoxels(a, b)
-    if type(a) ~= 'table' or type(b) ~= 'table' then return false end
-    if a.cx ~= b.cx or a.cy ~= b.cy or a.cz ~= b.cz or a.size ~= b.size then return false end
-    local la, lb = a.levels or {}, b.levels or {}
-    if #la ~= #lb then return false end
-    for l = 1, #la do
-        local ga, gb = la[l], lb[l]
-        if type(ga) ~= 'table' or type(gb) ~= 'table' or #ga ~= #gb then return false end
-        for i = 1, #ga do if ga[i] ~= gb[i] then return false end end
-    end
-    local ea, eb = a.entities or {}, b.entities or {}
+local function sameEntities(ea, eb)
     if #ea ~= #eb then return false end
     for i = 1, #ea do
         local x, y = ea[i], eb[i]
@@ -209,13 +217,52 @@ local function sameVoxels(a, b)
     return true
 end
 
+local function sameVoxels(a, b)
+    if type(a) ~= 'table' or type(b) ~= 'table' then return false end
+    if a.cx ~= b.cx or a.cy ~= b.cy or a.cz ~= b.cz or a.size ~= b.size then return false end
+    local la, lb = a.levels or {}, b.levels or {}
+    if #la ~= #lb then return false end
+    for l = 1, #la do
+        local ga, gb = la[l], lb[l]
+        if type(ga) ~= 'table' or type(gb) ~= 'table' or #ga ~= #gb then return false end
+        for i = 1, #ga do if ga[i] ~= gb[i] then return false end end
+    end
+    return sameEntities(a.entities or {}, b.entities or {})
+end
+
+-- What of the changes the page has to know: nil when only entities moved, and none of them far enough to see.
+local shown = { entities = {} }
+local function news(d)
+    if not d then return nil end
+    if not d.full and not d.changes and d.cx == shown.cx and d.cy == shown.cy and d.cz == shown.cz
+        and (not d.entities or sameEntities(d.entities, shown.entities)) then return nil end
+    shown.cx, shown.cy, shown.cz = d.cx, d.cy, d.cz
+    if d.entities then shown.entities = d.entities end
+    changesSent = changesSent + 1
+    return d
+end
+
 -- Main voxel scan loop. The page keeps what it was sent last, so a tick goes out only when something changed: the
 -- player moved or turned, or the scan differs (a block, a zombie that moved). Every 10 s it is sent again anyway.
 local KEYFRAME_MS = 10000
+local last = nil
+
+-- The page is there (it may open later than this script starts): the settings now, everything else with the next tick.
+RegisterNUICallback('ready', function(_, cb)
+    cb({ ok = true })
+    pushPrefs()
+    last = nil
+end)
+
+-- The page missed a message.
+RegisterNUICallback('blocks', function(_, cb)
+    cb({ ok = true })
+    wantWhole = true
+end)
+
 CreateThread(function()
     Wait(800)
     pushPrefs()
-    local last = nil
 
     while true do
         local interval = math.max(120, (Config and Config.RefreshIntervalMs) or 250)
@@ -227,7 +274,6 @@ CreateThread(function()
             local ped = PlayerPedId()
             local pos = ped and GetEntityCoords(ped)
             local heading = (ped and GetEntityHeading(ped)) or 0
-            local voxels = safeGetVoxels()
 
             if pos then
                 local now = GetGameTimer()
@@ -236,11 +282,18 @@ CreateThread(function()
                 local changed = full
                     or math.abs(msg.x - last.x) >= 0.05 or math.abs(msg.z - last.z) >= 0.05 or math.abs(msg.y - last.y) >= 0.2
                     or math.abs(((msg.heading - last.heading + 540) % 360) - 180) >= 0.5
-                if voxels and (full or not sameVoxels(voxels, last.voxels)) then
-                    msg.voxels = voxels
-                    changed = true
+                if radarChanges then
+                    msg.blocks = news(lookAround((Config and Config.Radius) or 18, (Config and Config.HeightLevels) or 3, full))
+                    changed = changed or msg.blocks ~= nil
+                else
+                    local voxels = safeGetVoxels()
+                    if voxels and (full or not sameVoxels(voxels, last.voxels)) then
+                        msg.voxels = voxels
+                        changed = true
+                    end
                 end
                 if changed then
+                    if radarChanges then msg.number = changesSent end
                     SendNUIMessage(msg)
                     last = { at = full and now or last.at, x = msg.x, y = msg.y, z = msg.z, heading = msg.heading,
                         voxels = msg.voxels or (last and last.voxels) }
