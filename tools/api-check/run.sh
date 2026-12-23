@@ -13,6 +13,8 @@
 #   fine:    a client GetEntityCoords call (implemented on clients; "in-progress" is about the server side)
 #   warning: "detects X": the code looks the native up first and does without it; check that the feature
 #            it guards still works without it (a waypoint button that does nothing, for example)
+#   warning: "local x without a value in a for ... in loop": wrong on a Day8Core before 0.7.229 (it holds the list,
+#            not nil); write "local x = nil", or raise min_core_version to 0.7.229
 #   fault:   everything else
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -31,11 +33,12 @@ python3 -I "$here/d8check.py" "$tmp/spec.json" "$tmp/stable.json" "$@" | tee "$t
 
 lines=$(awk '/^== /{r=$2" "$3} /^   /{sub(/^   /,""); print r": "$0}' "$tmp/report.txt" \
   | grep -v '(info)$' | grep -v -E ': client .*GetEntityCoords \(in-progress' || true)
-warnings=$(printf '%s\n' "$lines" | grep -E '^[^:]+: [a-z]+ [^ ]+: detects ' || true)
-faults=$(printf '%s\n' "$lines" | grep -v -E '^[^:]+: [a-z]+ [^ ]+: detects ' | grep . || true)
+warn='^[^:]+: [a-z]+ [^ ]+: (detects |local .* without a value in a for \.\.\. in loop)'
+warnings=$(printf '%s\n' "$lines" | grep -E "$warn" || true)
+faults=$(printf '%s\n' "$lines" | grep -v -E "$warn" | grep . || true)
 if [ -n "$warnings" ]; then
   echo
-  echo "api-check: warnings (a native that is looked up first):"
+  echo "api-check: warnings (a native that is looked up first, or a loop local that is wrong on an older core):"
   printf '%s\n' "$warnings"
 fi
 if [ -n "$faults" ]; then
