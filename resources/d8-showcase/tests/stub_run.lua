@@ -70,6 +70,12 @@ local function newWorld(opts)
     C.TakeLocalItem = function(i, n) W.taken[#W.taken + 1] = i; return true end
     C.IsNuiFocused = function() return W.nuiFocused end
     C.SetNuiFocus = function(f) W.nuiFocused = f end
+    W.notes, W.points, W.markers = {}, {}, {}
+    C.Notify = function(text, o) W.notes[#W.notes + 1] = { text = text, at = W.now, seconds = o and o.seconds } end
+    C.AddInteraction = function(id, o) W.points[id] = o; return true end
+    C.RemoveInteraction = function(id) local had = W.points[id] ~= nil; W.points[id] = nil; return had end
+    C.AddMarker = function(id, o) W.markers[id] = o; return true end
+    C.RemoveMarker = function(id) local had = W.markers[id] ~= nil; W.markers[id] = nil; return had end
     C.PlayerPedId = function() return 1 end
     C.GetEntityCoords = function() return { x = W.pos.x, y = W.pos.y, z = W.pos.z } end
     C.GetEntityHeading = function() return 90 end
@@ -972,6 +978,141 @@ do
     check(cam and cam.lookAt and math.abs(cam.lookAt.x - g.gap.x) < 1e-6 and cam.pos.y == g.gap.y + 5 and cam.from and cam.from.lookAt.x == g.middle.x,
         'loop: a camera by the gap, flying in from above the loop')
     check(W.C.D8Showcase.cameraOpts({}, { gap = { out = 9 } }) == nil, 'loop: without a laid loop there is no rail camera')
+end
+
+
+-- 20. The photo round (/showcase photos): every photo is built, waits for the next key, and is saved under its own
+-- file name; skip leaves one out; a manual one is the admin's own; the end lists which picture is which file.
+local function photoIndex(file) for i, ph in ipairs(config.Photos) do if ph.file == file then return i end end end
+-- runs a photo round; answer(n, W) says what to press at the n-th photo that waits ('next', 'skip' or nil: nothing)
+local function photoRound(word, answer, opts)
+    local W = newWorld({ config = (opts and opts.config) or config })
+    W.waits = {}
+    if word then W.chat('showcase', 'photos', word) else W.chat('showcase', 'photos') end
+    local n, t = 0, 0
+    while t < 3000 * 1000 do
+        t = t + 250
+        W.step(t)
+        if W.C.D8Showcase.photoWaiting() then
+            n = n + 1
+            W.waits[n] = { at = W.now, camera = W.camera, points = deepcopy(W.points), markers = deepcopy(W.markers), shots = #W.shots }
+            local a = answer and answer(n, W)
+            if a then W.chat('showcase', a) else break end
+        elseif n > 0 and not W.C.D8Showcase.isRunning() then break end
+    end
+    W.step(t + 30 * 1000)
+    W.waitCount = n
+    return W
+end
+do
+    -- the list itself: every photo has a file and a page, its scene and shot exist, file names are unique
+    local okList, seen, bad = true, {}, {}
+    for i, ph in ipairs(config.Photos or {}) do
+        local sc = ph.scene and config.Scenes[ph.scene]
+        local shotOk = not ph.shot or (sc and (function() for _, sh in ipairs(sc.shots or {}) do if sh.name == ph.shot then return true end end end)())
+        if type(ph.file) ~= 'string' or ph.file:find('[^%w%-_]') or type(ph.page) ~= 'string' or seen[ph.file]
+            or (ph.scene and not sc) or not shotOk or not (ph.scene or ph.def) then
+            okList = false; bad[#bad + 1] = tostring(ph.file)
+        end
+        seen[ph.file or i] = true
+    end
+    check(okList and #(config.Photos or {}) >= 9, 'photos: every photo has a file name, a page and an existing scene and shot (' .. table.concat(bad, ', ') .. ')')
+    for _, f in ipairs({ 'd8-rails-piece-in-hand', 'd8-rails-autocomplete', 'd8-rails-cab-first', 'd8-rails-long-train', 'd8-rails-barrier',
+        'd8-rails-storage', 'docs-lua-water-tap', 'docs-lua-hello', 'docs-lua-console' }) do
+        check(photoIndex(f) ~= nil, 'photos: the list has ' .. f)
+    end
+end
+do
+    -- the six d8-rails pictures, the next key every time
+    local W = photoRound('d8-rails', function() return 'next' end)
+    local want = {}
+    for _, ph in ipairs(config.Photos) do if ph.file:find('d8-rails', 1, true) then want[#want + 1] = ph end end
+    check(W.waitCount == #want and #want == 6, ('photos d8-rails: the round waits at each of the six (%d)'):format(W.waitCount))
+    local names = {}
+    for _, sh in ipairs(W.shots) do names[#names + 1] = sh.name end
+    local expect = {}
+    for _, ph in ipairs(want) do expect[#expect + 1] = ph.file end
+    check(table.concat(names, ',') == table.concat(expect, ','), 'photos d8-rails: one picture each, under its own file name (' .. table.concat(names, ',') .. ')')
+    local noAuto = true
+    for i = 1, #want do if W.waits[i].shots ~= i - 1 then noAuto = false end end
+    check(noAuto, 'photos d8-rails: nothing is taken before the next key')
+    local byName = {}
+    for _, sh in ipairs(W.shots) do byName[sh.name] = sh end
+    local hand = byName['d8-rails-piece-in-hand']
+    check(hand and hand.opts.hideCrosshair and not hand.opts.hideHud and hand.opts.hidePlayerHands == false and hand.camera == nil,
+        'photos d8-rails: the piece in the hand keeps the HUD and the hand, in the player\'s own view')
+    local cab = byName['d8-rails-cab-first']
+    check(cab and W.has(W.commands, 'd8rail_camera') and cab.opts.hideCrosshair, 'photos d8-rails: first person in the cab (its camera switch, the HUD kept)')
+    check(byName['d8-rails-autocomplete'] and byName['d8-rails-autocomplete'].opts.keepPage == 'd8-rails' and W.has(W.commands, 'railcomplete'),
+        'photos d8-rails: auto-complete started, the build bar kept')
+    check(W.has(W.clientLog, 'run ended (done): 6 picture(s)'), 'photos d8-rails: the end counts the photos')
+    local st = byName['d8-rails-storage']
+    check(st and st.opts.keepPage == 'd8-rails', 'photos d8-rails: the cart storage with its page')
+    local storageData
+    for _, t in ipairs(W.triggered) do if t.name == 'd8-rails:cartStorageData' then storageData = t.args[1] end end
+    check(storageData and storageData.cartItems[1].quality == 3 and storageData.cartItems[1].durability == 0.41, 'photos d8-rails: the cart shows quality 3 and 41% wear')
+    -- the long train: a line with six carts after the cab's three; both trains are gone at the end
+    local consists = {}
+    for _, c in ipairs(W.railCalls) do if c.fn == 'SpawnManagedTrain' then consists[#consists + 1] = c end end
+    check(#consists >= 2 and #W.rail.trains == 0 and next(W.rail.pieces) == nil, ('photos d8-rails: a longer train is laid anew, all track and trains gone after (%d trains)'):format(#consists))
+    check(W.has(W.clientLog, 'photo round: which picture is which file') and W.has(W.clientLog, 'd8-rails-long-train.png'), 'photos d8-rails: the end lists the pictures by file')
+    check(W.manifest and W.manifest.photos and #W.manifest.photos == 6 and W.manifest.photos[1].file == 'd8-rails-piece-in-hand.png', 'photos d8-rails: the manifest has the list of photos')
+    check(W.camera == nil and W.time.hour == 9 and W.safe == false and W.pos.x == 10, 'photos d8-rails: camera, time, safety and position back afterwards')
+    -- the old way of a scene: d8rail_build is not toggled for the piece in the hand (the scene's cleanup is replaced)
+    local builds = 0
+    for _, c in ipairs(W.commands) do if c == 'd8rail_build' then builds = builds + 1 end end
+    check(builds % 2 == 0, 'photos d8-rails: build mode is off again at the end (' .. builds .. ' toggles)')
+end
+do
+    -- skip and manual: the Lua guide's three
+    local W = photoRound('docs/lua', function(n) return n == 2 and 'skip' or 'next' end)
+    check(W.waitCount == 3, 'photos lua: three photos wait (' .. W.waitCount .. ')')
+    local names = {}
+    for _, sh in ipairs(W.shots) do names[#names + 1] = sh.name end
+    check(table.concat(names, ',') == 'docs-lua-water-tap', 'photos lua: skip leaves the hello picture out, the console one is the admin\'s own (' .. table.concat(names, ',') .. ')')
+    check(W.has(W.clientLog, 'photo docs-lua-hello.png skipped') and W.has(W.clientLog, 'your own screenshot, to be saved as docs-lua-console.png'),
+        'photos lua: the log says which was skipped and which file the own screenshot is for')
+    local tap = W.waits[1]
+    local p, m = tap.points['photo-tap'], tap.markers['photo-tap']
+    check(p and m and p.text == 'Press {key} for a drink' and m.color.b == 255 and m.type == 'cylinder', 'photos lua: the tap\'s prompt and blue marker stand there while it waits')
+    check(p and math.abs(p.pos.x - 13) < 0.01 and math.abs(p.pos.z - 20) < 0.01, 'photos lua: 3 m ahead of where the admin stood (they looked east)')
+    check(next(W.points) == nil and next(W.markers) == nil, 'photos lua: prompt and marker are gone after the photo')
+    check(W.shots[1].opts.hideCrosshair and not W.shots[1].opts.hideHud, 'photos lua: the tap picture keeps the HUD (the prompt is in it)')
+    check(W.has(W.clientLog, 'docs-lua-console.png') and W.has(W.clientLog, 'yours'), 'photos lua: the end lists the console picture as the admin\'s own')
+end
+do
+    -- the hello notification is shown just before the picture, after the round's own message is gone
+    local W = photoRound('docs-lua-hello', function() return 'next' end)
+    local hello, hint
+    for _, n in ipairs(W.notes) do
+        if n.text == 'Mia waves at you.' then hello = n end
+        if n.text:find('docs-lua-hello.png', 1, true) and n.text:find('photo 1/1', 1, true) then hint = n end
+    end
+    local shot = W.shots[1]
+    check(shot and shot.name == 'docs-lua-hello' and hello and hint and hello.at < shot.at and hello.at >= hint.at + config.PhotoHintSeconds * 1000,
+        'photos hello: its notification shows after the round\'s message has gone, then the picture')
+end
+do
+    -- unknown word, no answer, a photo whose resource is missing
+    local W = newWorld({ config = config })
+    W.chat('showcase', 'photos', 'nothing-like-this')
+    W.step(5000)
+    check(W.has(W.clientLog, 'no photo with "nothing-like-this"'), 'photos: an unknown word is refused with a reason')
+    local W2 = photoRound('d8-pausemenu', function() return 'next' end, { config = config })
+    check(W2.waitCount == 1, 'photos: the pause menu waits when d8-pausemenu is here')
+    local W3 = newWorld({ config = config, present = { ['d8-rails'] = true } })
+    W3.chat('showcase', 'photos', 'd8-pausemenu')
+    W3.step(5000)
+    check(W3.has(W3.clientLog, 'none of these scenes has its resource on this server'), 'photos: one whose resource is not here does not run')
+    local cfg4 = deepcopy(config)
+    cfg4.PhotoWait = 30
+    local W4 = photoRound('docs-lua-console', function() return nil end, { config = cfg4 })
+    W4.step(W4.now + 60 * 1000)
+    check(not W4.W and W4.has(W4.clientLog, 'not taken: no answer within 30 s') and not W4.C.D8Showcase.isRunning(), 'photos: without an answer the round gives up after PhotoWait')
+    -- next with nothing waiting
+    local W5 = newWorld({ config = config })
+    W5.chat('showcase', 'next')
+    check(W5.has(W5.clientLog, 'no photo is waiting'), 'photos: next without a photo says so')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))
