@@ -37,7 +37,8 @@ local function showSeat(blockName, bp, preferredMode, heading, shape)
     -- the key stands the player up again right away; the server's poseState puts its own seat in the place of this one
     local expected = { pose = place.pose, pos = pos, yaw = place.yaw, blockName = blockName }
     currentSeat = expected
-    AfterServer(function() if currentSeat == expected then currentSeat = nil end end)
+    local after = rawget(_G, 'AfterServer')   -- as old as PredictPlayerPose
+    if type(after) == 'function' then after(function() if currentSeat == expected then currentSeat = nil end end) end
 end
 
 -- The block's real extent and rotation (multi-block sofas and beds), as plain numbers for the server.
