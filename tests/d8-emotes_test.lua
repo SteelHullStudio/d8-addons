@@ -69,7 +69,8 @@ function GetPlayer(src) if src == 1 then return { source = 1, entityId = 40, pos
 self1 = { x = 5, y = 60, z = -3 }
 others, players, entityClass, voices = {}, { 1 }, 'playerMale', {}
 function GetPlayers() return players end
-function GetEntitiesInArea() return { { id = 40, kind = 'player', name = entityClass } } end
+local walkers = {}
+function GetEntitiesInArea(_, _, kinds) if kinds and kinds[1] == 'zombie' then return walkers end return { { id = 40, kind = 'player', name = entityClass } } end
 function PlayPlayerSound(src, name) voices[#voices + 1] = name return true end
 function GetPlayerData(src, key) return data[src .. ':' .. key] end
 function SetPlayerData(src, key, v) data[src .. ':' .. key] = v end
@@ -86,6 +87,9 @@ function GetPlayerName(src) return 'P' .. src end
 function GetBlock(x, y, z) return { name = blocks[x .. ',' .. y .. ',' .. z] or (y < 60 and 'stone' or 'air') } end
 function SetTimeout(ms, fn) timers[#timers + 1] = { ms = ms, fn = fn } end
 local downed = {}
+local frozen, commands, letGo = {}, {}, 0
+function FreezeEntity(id, on) if not on then letGo = letGo + 1 end if id == 666 then return false, 'gone' end frozen[id] = on or nil return true end
+function RegisterCommand(name, fn, opts) commands[name] = { fn = fn, opts = opts } end
 function IsPlayerDowned(src) return downed[src] == true end
 local own = {}
 function exports(name, fn) own[name] = fn end
@@ -111,7 +115,7 @@ for _, file in ipairs(Config.EmoteFiles) do
         list[#list + 1] = e
     end
 end
-check(#list == 115, 'the lists have 115 emotes (' .. #list .. ')')
+check(#list == 131, 'the lists have 131 emotes (' .. #list .. ')')
 check(#twice == 0, 'no name twice ' .. table.concat(twice, ','))
 local packs = {}
 local function clipsOf(file) packs[file] = packs[file] or decode(readFile(ROOT .. file)); return packs[file] end
@@ -132,7 +136,7 @@ for _, e in ipairs(list) do
 end
 -- Day8Core refuses to send a clip larger than 48 KB
 local big = {}
-for _, dir in ipairs({ 'gestures', 'feelings', 'postures', 'work', 'exercise', 'dances', 'props', 'funny', 'together', 'emotes', 'stand' }) do
+for _, dir in ipairs({ 'gestures', 'feelings', 'postures', 'work', 'exercise', 'dances', 'props', 'funny', 'together', 'zombie', 'emotes', 'stand' }) do
     local text = readFile(ROOT .. 'anims/' .. dir .. '.json')
     local names, at = {}, {}
     for name in pairs(decode(text)) do names[#names + 1] = name; at[name] = text:find('"' .. name .. '"%s*:%s*{') or 1 end
@@ -144,7 +148,7 @@ end
 check(#big == 0, 'every clip is small enough to send ' .. table.concat(big, ','))
 check(#missing == 0, 'every emote names a clip that is there, with the same loop, mask and length ' .. table.concat(missing, ','))
 check(#badKeys == 0, 'the keys of every bone are in order and inside the clip ' .. table.concat(badKeys, ','))
-check(printed[1] and printed[1]:find('Loaded 115 emote', 1, true), 'the server loads all 115 emotes: ' .. tostring(printed[1]))
+check(printed[1] and printed[1]:find('Loaded 131 emote', 1, true), 'the server loads all 131 emotes: ' .. tostring(printed[1]))
 
 -- a single emote on the player's entity for everyone
 call('d8-emotes:play', 1, 'wave')
@@ -287,7 +291,7 @@ for _, e in ipairs(list) do if e.partner then
     local c = clipsOf(file)[clip]
     check(c and math.abs(c.length - e.length) < 1e-6 and not c.loop, e.name .. ': the other player has a clip as long as this one')
 end end
-check(#together == 5, 'five emotes together')
+check(#together == 8, 'eight emotes together')
 
 fresh()
 call('d8-emotes:play', 1, 'slap2')
@@ -363,6 +367,60 @@ fresh(); Config.Together = false; call('d8-emotes:play', 1, 'hug2')
 check(last('d8-emotes:asked') == nil, 'Together = false turns it off'); Config.Together = true
 fresh(); check(own.PlayEmoteTogether(1, 2, 'highfive2') == true and moved[1], 'a server script can start it without asking')
 check(own.PlayEmoteTogether(1, 1, 'highfive2') == false and own.PlayEmoteTogether(1, 2, 'wave') == false, 'but not with yourself, or an emote for one')
+fresh()
+
+-- rock paper scissors: each of the two draws their own hand
+local hands, equal, differ = {}, false, false
+for _ = 1, 60 do
+    fresh(); own.PlayEmoteTogether(1, 2, 'rps2'); fire(700)
+    local a, b = calls[1][3]:match('#rps2_(%a+)$'), calls[2][3]:match('#rps2_(%a+)$')
+    hands[a or '?'], hands[b or '?'] = true, true
+    if a == b then equal = true else differ = true end
+end
+check(hands.rock and hands.paper and hands.scissors and not hands['?'], 'rock paper scissors: all three come up')
+check(equal and differ, 'the two draw on their own: a draw and a winner both happen')
+for _, k in ipairs({ 'rock', 'paper', 'scissors' }) do
+    check(clipsOf('anims/together.json')['rps2_' .. k].length == own.GetEmote('rps2').length, k .. ' is as long as the emote')
+end
+
+-- zombies: every game plays the clip, a full-body emote holds the zombie, an upper-body one lets it walk
+fresh()
+local function zombieEvents(target) local t = {} for _, m in ipairs(toClient) do if m.name == 'd8-emotes:zombie' and m.target == target then t[#t + 1] = m.args end end return t end
+check(own.PlayZombieEmote(70, 'zombiedance') == true and frozen[70] and zombieEvents(-1)[1][1] == 70 and zombieEvents(-1)[1][2] == 'anims/zombie.json#zombiedance' and zombieEvents(-1)[1][3] == true,
+    'a zombie dances: held, and every game hears it')
+toClient = {}
+call('d8-emotes:requestSync', 3)
+check(#zombieEvents(3) == 1, 'a player who joins sees the zombie dancing')
+fire(30000)
+check(not frozen[70] and zombieEvents(-1)[1][2] == false, 'after ZombieSeconds it walks on')
+fresh()
+own.PlayZombieEmote(70, 'zombiearms')
+check(not frozen[70], 'an upper-body emote lets it walk')
+local older = timers
+own.PlayZombieEmote(70, 'zombiedance')
+for _, t in ipairs(older) do if t.ms == 30000 then t.fn() break end end
+check(frozen[70], 'the end of an earlier emote does not stop the newer one')
+letGo = 0
+own.PlayZombieEmote(70, 'dance1')
+check(frozen[70] and letGo == 0, 'from one held emote to the next it is not let go')
+events['entityKilled']({ entityId = 70 })
+check(not frozen[70], 'a killed zombie is let go, so its body falls')
+check(own.StopZombieEmote(70) == false, 'and its emote is over')
+check(select(2, own.PlayZombieEmote(70, 'hug2')) == 'this emote is for two players' and select(2, own.PlayZombieEmote(70, 'x')) == 'unknown emote' and own.PlayZombieEmote(666, 'dance1') == false,
+    'refused: an emote for two, an unknown one, a zombie that is gone')
+check(commands.zombies.opts.restricted == true and commands.zombies.opts.ace == 'd8-emotes.zombies', '/zombies is for admins and the ace')
+walkers = { { id = 70 }, { id = 71 } }
+commands.zombies.fn(1, { 'dance1' })
+check(frozen[70] and frozen[71] and told(1) == '2 zombie(s): dance1', '/zombies dance1: those near you')
+commands.zombies.fn(1, { 'c' })
+check(not frozen[70] and not frozen[71], '/zombies c stops them')
+walkers = {}
+commands.zombies.fn(1, { 'dance1' })
+check(told(1) == 'no zombies near you', 'nobody there')
+commands.zombies.fn(0, { 'dance1' })
+Config.Zombies = false
+check(own.PlayZombieEmote(70, 'dance1') == false, 'Zombies = false turns it off')
+Config.Zombies = true
 fresh()
 
 print = realPrint

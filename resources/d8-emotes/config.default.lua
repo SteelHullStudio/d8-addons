@@ -23,6 +23,11 @@ Config = {
     TogetherAskSeconds = 12,
     AcceptKey = 'L',
 
+    -- Zombies can do the emotes too: /zombies <emote> [metres] for admins and the ace d8-emotes.zombies, and exports for
+    -- other resources. ZombieSeconds = how long a looping emote goes on.
+    Zombies = true,
+    ZombieSeconds = 30,
+
     -- Default keybinds for the 6 favourite emote slots (players can rebind them).
     -- NUMPAD1-6 are free in normal gameplay (NUMPAD1 is only used by Debug Mode free-cam).
     FavouriteKeys = {

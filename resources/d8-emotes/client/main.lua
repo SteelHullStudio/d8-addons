@@ -389,6 +389,21 @@ RegisterNetEvent('d8-emotes:sound', function(entityId, file)
     if not ok or not made then print('[d8-emotes] sound ' .. file .. ': ' .. tostring(ok and err or made)) end
 end)
 
+-- A zombie does an emote (anim), or stops (false). The clip plays in this game only; the server tells every game.
+local zombieClips = {}   -- entityId -> clip id
+RegisterNetEvent('d8-emotes:zombie', function(entityId, anim, loop)
+    if type(entityId) ~= 'number' then return end
+    local id = type(anim) == 'string' and RES_NAME .. ':' .. anim or nil
+    if id then
+        -- a zombie this game has not loaded (too far away) cannot play it
+        local ok, played = pcall(PlayAnimation, entityId, id, { loop = loop == true })
+        zombieClips[entityId] = ok and played and id or nil
+    elseif zombieClips[entityId] then
+        pcall(StopAnimation, entityId, zombieClips[entityId])
+        zombieClips[entityId] = nil
+    end
+end)
+
 -- What the server did: name = the emote now playing (also one a server script started), false = none
 RegisterNetEvent('d8-emotes:state', function(name, why)
     if type(name) == 'string' then
@@ -520,6 +535,7 @@ AddEventHandler('onClientResourceStop', function(name)
         SetNuiFocus(false, false)
     end
     StopEmote()
+    for entityId, id in pairs(zombieClips) do pcall(StopAnimation, entityId, id) end
     restoreCamera(true) -- no timers after this
 end)
 

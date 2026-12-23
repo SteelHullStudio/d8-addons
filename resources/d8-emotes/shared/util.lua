@@ -68,10 +68,13 @@ local function clipId(anim)
 end
 
 -- partner: { anim = clip of the other player, distance = metres between the two }, an emote for two players
+-- random: clips to draw from instead, for each of the two on their own (rock paper scissors)
 function D8Emotes.NormalizePartner(raw)
     local anim = type(raw) == 'table' and clipId(raw.anim)
     if not anim then return nil end
-    return { anim = anim, distance = math.max(0.5, math.min(2, tonumber(raw.distance) or 1)) }
+    local random = {}
+    for _, a in ipairs(type(raw.random) == 'table' and raw.random or {}) do random[#random + 1] = clipId(a) end
+    return { anim = anim, distance = math.max(0.5, math.min(2, tonumber(raw.distance) or 1)), random = #random > 0 and random or nil }
 end
 
 function D8Emotes.NormalizeEntry(raw)

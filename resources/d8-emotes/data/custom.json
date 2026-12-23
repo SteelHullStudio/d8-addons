@@ -1194,5 +1194,189 @@
         ]
       }
     ]
+  },
+  {
+    "name": "callme",
+    "label": "Call Me",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#callme",
+    "length": 3.0,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "photo",
+    "label": "Take a Photo",
+    "category": "Actions",
+    "anim": "anims/work.json#photo",
+    "length": 3.8,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "airdrums",
+    "label": "Air Drums",
+    "category": "Dances",
+    "anim": "anims/dances.json#airdrums",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "slowmo",
+    "label": "Slow Motion Run",
+    "category": "Funny",
+    "anim": "anims/funny.json#slowmo",
+    "length": 4.8,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "slip",
+    "label": "Slip and Fall",
+    "category": "Funny",
+    "anim": "anims/funny.json#slip",
+    "length": 5.8,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "faint",
+    "label": "Faint",
+    "category": "Funny",
+    "anim": "anims/funny.json#faint",
+    "length": 7.4,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "doorbump",
+    "label": "Walk into a Door",
+    "category": "Funny",
+    "anim": "anims/funny.json#doorbump",
+    "length": 3.7,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "backflip",
+    "label": "Backflip",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#backflip",
+    "length": 2.3,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "frisk2",
+    "label": "Frisk",
+    "category": "Together",
+    "anim": "anims/together.json#frisk2",
+    "length": 5.6,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#frisk2_other",
+      "distance": 1.0
+    }
+  },
+  {
+    "name": "rps2",
+    "label": "Rock Paper Scissors",
+    "category": "Together",
+    "anim": "anims/together.json#rps2_rock",
+    "length": 4.7,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#rps2_rock",
+      "distance": 1.0,
+      "random": [
+        "anims/together.json#rps2_rock",
+        "anims/together.json#rps2_paper",
+        "anims/together.json#rps2_scissors"
+      ]
+    },
+    "sounds": [
+      {
+        "at": 0.68,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 1.16,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 1.64,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "dancepair2",
+    "label": "Dance Together",
+    "category": "Together",
+    "anim": "anims/together.json#dancepair2",
+    "length": 8.0,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#dancepair2_other",
+      "distance": 1.0
+    }
+  },
+  {
+    "name": "zombie",
+    "label": "Zombie",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombie",
+    "length": 8,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "zombiearms",
+    "label": "Zombie Arms",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombiearms",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "zombieeat",
+    "label": "Zombie Feast",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombieeat",
+    "length": 7,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "zombierise",
+    "label": "Rise from the Grave",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombierise",
+    "length": 7.9,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "zombiedance",
+    "label": "Zombie Dance",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombiedance",
+    "length": 6,
+    "loop": true,
+    "upperBody": false
   }
 ]

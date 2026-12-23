@@ -129,6 +129,8 @@ local function savePlayerFavourites(source, favs)
     end
 end
 
+local sendZombies   -- the emotes zombies are doing now, for a player who joins (below)
+
 local function syncClient(source)
     if not source then return end
     local favs = loadPlayerFavourites(source)
@@ -139,6 +141,7 @@ local function syncClient(source)
         maxSlots = maxSlots(),
         active = activeByPlayer[source] or false,
     })
+    sendZombies(source)
 end
 
 -- =============================================================================
@@ -470,8 +473,9 @@ local function together(from, target, emote)
             if q then tell(target, emote.label .. ': one of you moved away') end
             return
         end
-        if start(from, p, emote) then
-            if start(target, q, emote, emote.partner.anim, true) then
+        local draw = emote.partner.random
+        if start(from, p, emote, draw and draw[math.random(#draw)]) then
+            if start(target, q, emote, draw and draw[math.random(#draw)] or emote.partner.anim, true) then
                 pairOf[from], pairOf[target] = target, from
             else
                 stopFor(from)
@@ -593,8 +597,104 @@ RegisterNetEvent('d8-emotes:stop', {
 end)
 
 -- =============================================================================
+-- Zombies: they have the player's skeleton, so they can do every emote for one player. The server's PlayAnimation only
+-- takes players, so every game plays the clip itself. A full-body emote holds the zombie where it is.
+-- =============================================================================
+local zombies = {}      -- entityId -> { anim, loop, ends = ms, held, serial }
+local zombieSerial = 0
+local MAX_ZOMBIES = 40
+
+function sendZombies(source)
+    local t = now()
+    for id, z in pairs(zombies) do
+        -- a single emote that is already under way is not begun again
+        if z.loop and z.ends > t then TriggerClientEvent('d8-emotes:zombie', source, id, z.anim, true) end
+    end
+end
+
+local function stopZombie(id)
+    local z = zombies[id]
+    if not z then return false end
+    zombies[id] = nil
+    if z.held then pcall(FreezeEntity, id, false) end
+    TriggerClientEvent('d8-emotes:zombie', -1, id, false)
+    return true
+end
+
+-- options: { seconds = how long a looping emote goes on, hold = false to let the zombie walk on }
+local function playZombie(id, name, options)
+    if not cfg('Zombies', true) then return false, 'emotes for zombies are off on this server' end
+    local key = D8Emotes.NormalizeName(name)
+    local emote = key and byName[key]
+    if type(id) ~= 'number' then return false, 'invalid entity' end
+    if not emote then return false, 'unknown emote' end
+    if emote.partner then return false, 'this emote is for two players' end
+    options = type(options) == 'table' and options or {}
+    local hold = options.hold
+    if hold == nil then hold = not emote.upperBody end
+    -- from one held emote to the next it stays held: let go for a moment, it hops and would hang in the air
+    local before = zombies[id]
+    if not (hold and before and before.held) then
+        stopZombie(id)
+        before = nil
+    end
+    if hold and not before then
+        local freeze = native('FreezeEntity')
+        local ok, held = pcall(freeze or function() end, id, true)
+        if not ok or not held then return false, 'this zombie cannot be held' end
+    end
+    local seconds = emote.length
+    if emote.loop then seconds = math.max(1, math.min(600, tonumber(options.seconds) or tonumber(cfg('ZombieSeconds', 30)) or 30)) end
+    zombieSerial = zombieSerial + 1
+    local serial = zombieSerial
+    zombies[id] = { anim = emote.anim, loop = emote.loop, ends = now() + seconds * 1000, held = hold, serial = serial }
+    TriggerClientEvent('d8-emotes:zombie', -1, id, emote.anim, emote.loop)
+    SetTimeout(math.floor(seconds * 1000), function()
+        if zombies[id] and zombies[id].serial == serial then stopZombie(id) end
+    end)
+    return true
+end
+
+-- Every zombie within so many metres of a place; returns how many
+local function playZombies(pos, radius, name, options)
+    local near = native('GetEntitiesInArea')
+    if not near or not pos then return 0, 'this needs a newer Day8Core' end
+    local ok, list = pcall(near, pos, math.max(1, math.min(100, tonumber(radius) or 20)), { 'zombie' })
+    local n, reason = 0, nil
+    for _, e in ipairs(ok and type(list) == 'table' and list or {}) do
+        if n >= MAX_ZOMBIES then break end
+        local done, why = playZombie(e.id, name, options)
+        if done then n = n + 1 else reason = reason or why end
+    end
+    return n, reason or (n == 0 and 'no zombies near you' or nil)
+end
+
+AddEventHandler('entityKilled', function(victim)
+    if type(victim) == 'table' and victim.entityId then stopZombie(victim.entityId) end
+end)
+
+RegisterCommand('zombies', function(source, args)
+    local me = source and source > 0 and GetPlayer(source) or nil
+    if not me or not me.position then return end
+    local name = args and args[1]
+    if not name then return tell(source, 'Usage: /zombies <emote> [metres], or /zombies c to stop') end
+    if name == 'c' or name == 'cancel' then
+        local ids = {}
+        for id in pairs(zombies) do ids[#ids + 1] = id end
+        for _, id in ipairs(ids) do stopZombie(id) end
+        return tell(source, #ids .. ' zombie(s) stopped')
+    end
+    local n, why = playZombies(me.position, args[2], name)
+    tell(source, n > 0 and (n .. ' zombie(s): ' .. name) or why, n > 0 and 'success' or nil)
+end, { ace = 'd8-emotes.zombies', restricted = true, help = 'Zombies near you do an emote', params = { { name = 'emote', help = 'name, or c to stop' }, { name = 'metres', help = 'how far (20)' } } })
+
+-- =============================================================================
 -- Server Exports
 -- =============================================================================
+exports('PlayZombieEmote', playZombie)
+exports('PlayZombieEmotes', playZombies)
+exports('StopZombieEmote', stopZombie)
+
 exports('PlayEmote', function(source, name)
     if type(source) ~= 'number' then return false, 'invalid player source' end
     return playFor(source, name)
@@ -702,4 +802,7 @@ AddEventHandler('onResourceStop', function(name)
     local playing = {}
     for src in pairs(activeByPlayer) do playing[#playing + 1] = src end
     for _, src in ipairs(playing) do stopFor(src) end
+    local ids = {}
+    for id in pairs(zombies) do ids[#ids + 1] = id end
+    for _, id in ipairs(ids) do stopZombie(id) end
 end)

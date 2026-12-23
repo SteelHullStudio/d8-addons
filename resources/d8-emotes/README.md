@@ -1,6 +1,6 @@
 # d8-emotes
 
-Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and 115 emotes made for the 7 Days to
+Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and 131 emotes made for the 7 Days to
 Die player body. Everyone around sees them, also players who join while an emote is playing.
 
 Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `StopAnimation`).
@@ -11,8 +11,12 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
   writes it onto the third-person body after the game's own animation and blends in and out of it. Upper-body emotes
   leave the legs to the game (you can walk while waving); full-body ones (sit on the ground, kneel, lean, cheer, dance)
   move the whole body. On a chair or bed (d8-sit) only the upper body moves.
-- **Emotes for two**: a high five, handshake, fist bump, hug or slap asks the nearest player. When they accept, both are
+- **Emotes for two**: a high five, handshake, fist bump, hug, slap, frisk, dance or rock paper scissors asks the nearest player. When they accept, both are
   put in front of each other and their clips start together. When one stops, the other stops too.
+  With rock paper scissors the server draws a hand for each of the two.
+- **Emotes for zombies**: zombies have the same skeleton, so `/zombies zombiedance` makes the zombies near you dance. A
+  full-body emote holds them where they are, an upper-body one (`zombiearms`) lets them walk on. A killed zombie falls
+  as usual. For admins and the ace `d8-emotes.zombies`, and for other resources through exports.
 - **Props**: the journal, the jars, the box, the bucket, the laptop and the other props are the game's own models, attached to the hand on the server so everyone
   sees them, and removed when the emote ends.
 - **Emote menu**: Minimal Dark screen with category tabs, live search, starred favourites and 6 quick-slot keybinds.
@@ -28,7 +32,7 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
 
 ## The emotes
 
-115 emotes in ten categories. Upper-body ones can be done while walking and on a seat.
+131 emotes in eleven categories. Upper-body ones can be done while walking and on a seat.
 
 ### Actions
 
@@ -37,6 +41,7 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
 | `clap` | Clap | upper body, loops |
 | `cheer` | Cheer | full body, once |
 | `warmhands` | Warm Hands | upper body, loops |
+| `photo` | Take a Photo | upper body, once |
 
 ### Dances
 
@@ -49,6 +54,7 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
 | `dance5` | Two-Step | full body, loops |
 | `headbang` | Headbang | full body, loops |
 | `airguitar` | Air Guitar | full body, loops |
+| `airdrums` | Air Drums | full body, loops |
 
 ### Exercise
 
@@ -59,6 +65,7 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
 | `jumpingjacks` | Jumping Jacks | full body, loops |
 | `squats` | Squats | full body, loops |
 | `boxing` | Shadow Boxing | full body, loops |
+| `backflip` | Backflip | full body, once |
 
 ### Feelings
 
@@ -109,6 +116,10 @@ Rude and silly ones. Leave them out by taking them from `data/custom.json`.
 | `slowclap` | Slow Clap | upper body, loops |
 | `mindblown` | Mind Blown | upper body, once |
 | `dab` | Dab | upper body, once |
+| `slowmo` | Slow Motion Run | full body, loops |
+| `slip` | Slip and Fall | full body, once |
+| `faint` | Faint | full body, once |
+| `doorbump` | Walk into a Door | full body, once |
 
 ### Greetings
 
@@ -135,6 +146,7 @@ Rude and silly ones. Leave them out by taking them from `data/custom.json`.
 | `knock` | Knock | upper body, loops |
 | `nod` | Nod Yes | upper body, once |
 | `shakehead` | Shake No | upper body, once |
+| `callme` | Call Me | upper body, once |
 
 ### Postures
 
@@ -188,6 +200,9 @@ For two players. The nearest player gets a question and accepts with `L` or `/e 
 | `fistbump2` | Fist Bump | full body, once, sound |
 | `hug2` | Hug | full body, once, sound |
 | `slap2` | Slap | full body, once, sound |
+| `frisk2` | Frisk | full body, once |
+| `rps2` | Rock Paper Scissors | full body, once, sound |
+| `dancepair2` | Dance Together | full body, once |
 
 ### Work
 
@@ -198,6 +213,16 @@ For two players. The nearest player gets a question and accepts with `L` or `/e 
 | `undercar` | Work under Car | full body, loops |
 | `cpr` | CPR | full body, loops |
 | `dig` | Dig | full body, loops |
+
+### Zombie
+
+| Name | Menu | Kind |
+|---|---|---|
+| `zombie` | Zombie | full body, loops |
+| `zombiearms` | Zombie Arms | upper body, loops |
+| `zombieeat` | Zombie Feast | full body, loops |
+| `zombierise` | Rise from the Grave | full body, once |
+| `zombiedance` | Zombie Dance | full body, loops |
 
 The clips are in `anims/`, authored for this resource against the player skeleton.
 
@@ -216,6 +241,7 @@ The clips are in `anims/`, authored for this resource against the player skeleto
 | `/e c` or `/e cancel` or `X` | Stop the active emote (`X` is unused on foot in 7 Days to Die 3.5) |
 | `L` or `/e yes` | Accept an emote for two (only while a question is open) |
 | `X` or `/e no` | Refuse an emote for two while a question is open |
+| `/zombies <name> [metres]` | The zombies within so many metres (default 20) do an emote; `/zombies c` stops them (admins and the ace `d8-emotes.zombies`) |
 | `NUMPAD1` – `NUMPAD6` | Play favourite slots 1–6 (NumLock on; free in normal gameplay; `NUMPAD1` is Debug Mode free-cam only; all keys are configurable) |
 
 In first person (upper-body emotes without a prop, or `ThirdPerson = false`) you see the world as usual; others see the emote.
@@ -229,6 +255,7 @@ In first person (upper-body emotes without a prop, or `ThirdPerson = false`) you
 - `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — automatic cancel rules (position and speed from `GetEntityCoords` / `playerLocationChanged`, and `itemUsed`).
 - `Together`, `TogetherRange`, `TogetherAskSeconds` — emotes for two: on or off, how near the other player must be (metres, default `3`), and how long they can answer (seconds, default `12`).
 - `AcceptKey` — default key to accept an emote for two (`L`); `CancelKey` refuses it.
+- `Zombies`, `ZombieSeconds` — emotes for zombies: on or off, and how long a looping one goes on (seconds, default `30`).
 - `ThirdPerson` — `'auto'` (default: full-body emotes and emotes with a prop), `true` (every emote) or `false` (never).
 - `PutItemAway` — put the held item away while such an emote plays (default `true`).
 - `Sounds`, `SoundVolume`, `SoundRange` — sounds of the emotes: on or off, how loud (0 to 1), and how far players hear them (metres).
@@ -272,7 +299,7 @@ Each JSON file in `EmoteFiles` holds an array of emotes (or `{ "emotes": [ ... ]
 | `prop` | object | no | A model in hand while the emote plays: `model` (any `CreateObject` model), `bone`, `offset` (`[x,y,z]` in the bone's frame), `rotation` (`[x,y,z]` Euler degrees), `scale` (default 1) |
 | `sounds` | array | no | Sounds at a moment in the emote: `{ "at": seconds, "files": ["audio/a.wav"] }` (one is picked at random; files of this resource) or `{ "at": seconds, "game": "vomit" }` (the game's own `player1…` / `player2…` voice) |
 | `screen` | object | no | A game screen effect only the player doing the emote sees: `{ "effect": "Drunk", "strength": 0.6 }` |
-| `partner` | object | no | Makes it an emote for two: `{ "anim": "<file>.json#<clip>", "distance": 1 }`, the clip the other player does and how far apart they stand (metres) |
+| `partner` | object | no | Makes it an emote for two: `{ "anim": "<file>.json#<clip>", "distance": 1 }`, the clip the other player does and how far apart they stand (metres). `"random": [clips]` draws one for each of the two instead |
 
 New clips use Day8's clip format (Day8Core `docs/ANIMATIONS.md`): bone names of the player skeleton with keyed local
 rotations, an upper or full body mask, loop and blend times.
@@ -287,6 +314,9 @@ rotations, an upper or full body mask, loop and blend times.
 - **Server**:
   - `exports['d8-emotes']:PlayEmote(source, name)` — Play an emote on a player; returns `true` or `false, reason`.
   - `exports['d8-emotes']:PlayEmoteTogether(source, other, name)` — Start an emote for two at once, without asking; returns `true` or `false, reason`.
+  - `exports['d8-emotes']:PlayZombieEmote(entityId, name, options)` — A zombie does an emote; `options`: `seconds` (a looping emote), `hold = false` (let it walk on). Returns `true` or `false, reason`.
+  - `exports['d8-emotes']:PlayZombieEmotes(pos, metres, name, options)` — Every zombie around a place (at most 40); returns how many.
+  - `exports['d8-emotes']:StopZombieEmote(entityId)` — Stop it and let the zombie go.
   - `exports['d8-emotes']:StopEmote(source)` — Stop a player's active emote.
   - `exports['d8-emotes']:GetActiveEmote(source)` — The name of the emote a player is playing, or `nil`.
   - `exports['d8-emotes']:GetEmotes()` — Return the loaded emote list.
