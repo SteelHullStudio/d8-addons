@@ -13,7 +13,11 @@ SPEC = {'version': '0.7.214', 'functions': [
     {'name': 'RegisterCommand', 'side': 'shared', 'params': [{'name': 'name', 'type': 'string'}, {'name': 'handler', 'type': 'function'},
                                                               {'name': 'restricted', 'type': 'boolean?'}]},
     {'name': 'SetBlockInfo', 'side': 'server', 'status': 'planned', 'params': [{'name': 'pos', 'type': 'table'}]},
-], 'events': []}
+], 'events': [
+    {'name': 'interactionPressed', 'side': 'server'},
+    {'name': 'interactionPressed', 'side': 'client'},
+    {'name': 'playerJoined', 'side': 'server'},
+]}
 
 FILES = {
     # one resource that calls the other's export through a multiple assignment
@@ -35,6 +39,10 @@ FILES = {
         "RegisterKeyMapping('other', 'Other', 'keyboard', Config.OtherKey)\n"          # F6: no fault
         "RegisterCommand('lit', function() end)\n"
         "RegisterKeyMapping('lit', 'Literal', 'keyboard', 'escape')\n"),              # Escape: fault
+    # an event that fires on both sides under one name, and one that only fires on the server
+    '[test]/t-events/resource.lua': "name 't-events'\nversion '0.1.0'\nclient_scripts { 'client.lua' }\nserver_scripts { 'server.lua' }\n",
+    '[test]/t-events/server.lua': "AddEventHandler('interactionPressed', function(p, id) end)\n",
+    '[test]/t-events/client.lua': "AddEventHandler('interactionPressed', function(id) end)\nAddEventHandler('playerJoined', function(p) end)\n",
     '[test]/t-core/resource.lua': "name 't-core'\nversion '0.1.0'\nserver_scripts { 'server/*.lua' }\n",
     '[test]/t-core/server/main.lua': "exports('GetJob', function() end)\n",
     '[test]/t-dispatch/resource.lua': "name 't-dispatch'\nversion '0.1.0'\nserver_scripts { 'server/*.lua' }\n",
@@ -75,6 +83,9 @@ EXPECT = [  # (text that must be in the report, true when it must be there, fals
     ('main.lua:9: local q, r without a value', True),
     ('write local q, r = nil', True),
     ('local later without', False),
+    ('server.lua:1: handles core event interactionPressed', False),
+    ('client client.lua:1: handles core event interactionPressed', False),
+    ('client client.lua:2: handles core event playerJoined, which fires on the server', True),
 ]
 
 
