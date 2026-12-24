@@ -6,11 +6,25 @@
 A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-crops/issues).
 <!-- links -->
 
+![A card with the growth of the crop you look at](https://raw.githubusercontent.com/SteelHullStudio/d8-addons/main/docs/pictures/d8-crops.jpg)
+
 How far a crop has grown, its stage and the time left, for the game's crops and modded ones, in a small card when you look at a plant.
 
-Settings are in `config.default.lua`; copy it to `config.lua` to change them.
+## What you get
 
-## For films and showcases: SetSpotlight
+- Look at a plant from close by to see its stage, how far it has grown and the time left.
+- Works with the game's crops and with modded ones.
+- `/crophud` hides the card or shows it again.
+
+## Install
+
+1. Download the Day8 Addons pack from [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/14618), or only `d8-crops-<version>.zip` from the [releases](https://github.com/SteelHullStudio/d8-crops/releases).
+2. Unzip into the server folder (with the pack, you only need `resources/d8-crops`).
+3. Add `ensure d8-crops` to `day8.cfg` and restart the server.
+
+Needs Day8Core 0.7.156 or newer. To change settings, copy `config.default.lua` to `config.lua`.
+
+## For developers: SetSpotlight (films and showcases)
 
 Client export, the same in every d8 screen the showcase film shows (d8-minimap, d8-radar, d8-weight, d8-crops, d8-map,
 d8-buildassist, d8-autosort, d8-doors):

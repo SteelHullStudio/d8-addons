@@ -6,6 +6,8 @@
 A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-christmas/issues).
 <!-- links -->
 
+![Models of the sleigh, presents, tree, snowman and decorations](https://raw.githubusercontent.com/SteelHullStudio/d8-addons/main/docs/pictures/d8-christmas.jpg)
+
 Christmas for everybody on your server. One line in `day8.cfg` is enough:
 
 ```

@@ -6,11 +6,26 @@
 A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-weight/issues).
 <!-- links -->
 
+![The carry weight readout](https://raw.githubusercontent.com/SteelHullStudio/d8-addons/main/docs/pictures/d8-weight.jpg)
+
 Carry weight: the bag, toolbelt and worn gear weigh something; heavy and overloaded slow you down and cost stamina. A small kg / capacity readout shows it.
 
-Settings are in `config.default.lua`; copy it to `config.lua` to change them.
+## What you get
 
-## For films and showcases: SetSpotlight
+- Your bag, toolbelt and worn gear weigh something, and a small readout shows kg against your capacity.
+- Heavy and overloaded slow you down and cost stamina; the readout turns amber, then red.
+- `/weight` shows your load in the chat, `/weighthud` hides the readout or shows it again.
+- Server owners set the weights and the capacity.
+
+## Install
+
+1. Download the Day8 Addons pack from [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/14618), or only `d8-weight-<version>.zip` from the [releases](https://github.com/SteelHullStudio/d8-weight/releases).
+2. Unzip into the server folder (with the pack, you only need `resources/d8-weight`).
+3. Add `ensure d8-weight` to `day8.cfg` and restart the server.
+
+Needs Day8Core 0.7.156 or newer. To change settings, copy `config.default.lua` to `config.lua`.
+
+## For developers: SetSpotlight (films and showcases)
 
 Client export, the same in every d8 screen the showcase film shows (d8-minimap, d8-radar, d8-weight, d8-crops, d8-map,
 d8-buildassist, d8-autosort, d8-doors):
