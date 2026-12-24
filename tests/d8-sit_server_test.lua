@@ -97,6 +97,21 @@ SetPlayerPose = function(src, pose, pos, ...) moves[#moves + 1] = pos; return se
 call('d8-sit:requestStand', 2)
 check(plays[#plays] and plays[#plays][1] == 42 and plays[#plays][2] == 'd8-sit:anims/stand.json#stand', 'and straight, so the look-at keys keep working')
 check(poses[2] == nil and moves[#moves] and near(moves[#moves].x, 1.5) and near(moves[#moves].z, -0.6), 'standing up: back beside the sofa where they stood')
+-- the player's game hears where that is, so it can put them there in the frame of the key
+call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 1, 1, 1, 0, nil, couch)
+local told = toClient[#toClient].data
+check(told.active and told.back and near(told.back.x, 1.5) and near(told.back.z, -0.6), 'the client hears where standing up puts the player')
+-- teleported away while seated: the seat is free again, and nothing pulls the player back to it
+moves = {}
+call('d8-sit:requestStand', 2, true)
+check(poses[2] == nil and #moves == 0 and own.IsPlayerSitting(2) == false, 'no longer at the seat: they stay where they are')
+Config.StandBack = false
+call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 1, 1, 1, 0, nil, couch)
+moves = {}
+check(toClient[#toClient].data.back == nil, 'StandBack = false: the client hears no place')
+call('d8-sit:requestStand', 2)
+check(poses[2] == nil and #moves == 0, 'StandBack = false: up at the seat')
+Config.StandBack = true
 SetPlayerPose = set
 
 -- a shape that does not fit the block is ignored (no rotation trusted): the middle of the block, facing back

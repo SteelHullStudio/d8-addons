@@ -14,7 +14,8 @@ local function world(files, server, client)
         env.AddEventHandler = function(n, f) env.handlers[n] = f end
         env.print = function() end; env.exports = function() end; env.Notify = function() end
         env.pcall, env.rawget = pcall, rawget
-        env.CreateThread = function() end; env.SetTimeout = function() end; env.RegisterKeyMapping = function() end; env.RegisterCommand = function() end
+        env.threads = {}; env.Wait = coroutine.yield
+        env.CreateThread = function(f) env.threads[#env.threads + 1] = coroutine.create(f) end; env.SetTimeout = function() end; env.RegisterKeyMapping = function() end; env.RegisterCommand = function() end
         env.GetGameTimer = function() return clock end; env.GetPlayers = function() return { 1 } end
         for k, v in pairs(extra) do env[k] = v end
         return env
@@ -30,55 +31,98 @@ local function world(files, server, client)
 end
 local function run(list) local l = {}; for i, f in ipairs(list) do l[i] = f end; for i = #list, 1, -1 do list[i] = nil end; for _, f in ipairs(l) do f() end end
 local function trip() run(up); run(down) end
+local function frames(env, n) for _ = 1, n do clock = clock + 100; for _, t in ipairs(env.threads) do assert(coroutine.resume(t)) end end end
 
 -- ---- d8-sit ----
 do
     up, down = {}, {}
     local R = 'resources/d8-sit/'
-    local pose, shown, predictions = nil, nil, 0      -- the server's pose, what the game shows
+    local pose, predictions, notes = nil, 0, {}               -- the server's pose
+    local stoodAt = { x = 0.5, y = 1, z = -0.6 }
+    local me, known = stoodAt, stoodAt                        -- where the player is in their own game, and on the server
+    local function goTo(p) me = p; up[#up + 1] = function() known = p end end
     local bounds = { name = 'couchUglyLargeBrown', multi = true, rotation = 2, min = { x = -1, y = 1, z = 1 }, size = { x = 3, y = 1, z = 1 } }
-    local s, c = world({ server = { R .. 'config.default.lua', R .. 'shared/matcher.lua', R .. 'shared/furniture.lua', R .. 'server/main.lua' },
-                         client = { R .. 'config.default.lua', R .. 'shared/matcher.lua', R .. 'shared/furniture.lua', R .. 'client/main.lua' } }, {
+    local s, c
+    -- Day8Core's rules for the own player's pose (Client/PosePrediction.cs): what the game shows, and where that puts them
+    local shown, truth, pending, stood, serial = nil, nil, false, nil, 0
+    local function same(a, b) if not a or not b then return a == b end for i = 1, 7 do if a[i] ~= b[i] and math.abs((a[i] or 99) - (b[i] or 99)) > 0.001 then return false end end return true end
+    local function show(p, back) shown = p; if p then goTo({ x = p[2], y = p[3], z = p[4] }) elseif back then goTo(back) end end
+    local function fromServer(p) truth = p; if not pending then stood = nil; show(p) end end
+    local function predict(kind, pos, yaw, o)
+        predictions = predictions + 1; serial = serial + 1
+        local mine, expected, p = serial, pending, kind ~= 'none' and { kind, pos.x, pos.y, pos.z, yaw, o.floor, o.lean } or nil
+        if not shown then stood = p and me or nil elseif not pending then stood = nil end
+        pending = true
+        c.AfterServer(function()
+            if mine ~= serial or not pending then return end
+            pending = false
+            local back = stood; stood = nil
+            if not same(truth, shown) then show(truth, not truth and back or nil) end
+        end)
+        if not same(shown, p) then show(p, not p and expected and stood or nil) end
+        return true
+    end
+    s, c = world({ server = { R .. 'config.default.lua', R .. 'shared/matcher.lua', R .. 'shared/furniture.lua', R .. 'server/main.lua' },
+                   client = { R .. 'config.default.lua', R .. 'shared/matcher.lua', R .. 'shared/furniture.lua', R .. 'client/main.lua' } }, {
         GetCurrentResourceName = function() return 'd8-sit' end,
-        GetPlayer = function() return { position = { x = 0.5, y = 1, z = -0.6 } } end,
+        GetPlayer = function() return { position = known } end, Notify = function(_, text) notes[#notes + 1] = text end,
         GetBlock = function() return { name = 'couchUglyLargeBrown' } end,
-        SetPlayerPose = function(_, p, pos, yaw, o) pose = { p, pos.x, pos.y, pos.z, yaw, o.floor, o.lean }; return true end,
-        ClearPlayerPose = function() pose = nil; return true end,
+        SetPlayerPose = function(_, p, pos, yaw, o) pose = { p, pos.x, pos.y, pos.z, yaw, o.floor, o.lean }; local q = pose; down[#down + 1] = function() fromServer(q) end return true end,
+        ClearPlayerPose = function() pose = nil; down[#down + 1] = function() fromServer(nil) end return true end,
         GetPlayerPose = function() return nil end, SendChatMessage = function() end,
     }, {
         GetCurrentResourceName = function() return 'd8-sit' end,
-        PlayerPedId = function() return 171 end, GetEntityHeading = function() return 0 end,
-        GetEntityCoords = function() return { x = 0.5, y = 1, z = -0.6 } end,
+        PlayerPedId = function() return 171 end, GetEntityHeading = function() return 0 end, IsControlPressed = function() return false end,
+        GetEntityCoords = function() return me end,
         GetAimTarget = function() return { kind = 'block', block = 'couchUglyLargeBrown', blockPos = { x = 0, y = 1, z = 1 } } end,
-        GetBlockBounds = function() return bounds end,
-        PredictPlayerPose = function(p, pos, yaw, o) predictions = predictions + 1; shown = p ~= 'none' and { p, pos.x, pos.y, pos.z, yaw, o.floor, o.lean } or nil; return true end,
+        GetBlockBounds = function() return bounds end, PredictPlayerPose = predict,
     })
+    local function beside() return shown == nil and same({ 0, me.x, me.y, me.z, 0, 0, 0 }, { 0, stoodAt.x, stoodAt.y, stoodAt.z, 0, 0, 0 }) end
     c.commands['+d8_sit']()
     check(shown and shown[1] == 'sit', 'd8-sit: seated in the frame of the key')
+    local seat = shown
     trip()
-    local same = shown and pose ~= nil
-    for i = 1, 7 do same = same and (shown[i] == pose[i] or math.abs(shown[i] - pose[i]) < 0.001) end
-    check(same, 'd8-sit: exactly where and how the server seats them')
+    check(pose ~= nil and same(seat, pose) and same(shown, pose), 'd8-sit: exactly where and how the server seats them')
     trip()
     c.commands['+d8_sit']()
     check(shown == nil and pose ~= nil, 'd8-sit: up in the frame of the key')
+    check(beside(), 'd8-sit: beside the sofa, where they stood, not on it')
     trip(); check(pose == nil, 'd8-sit: and the server follows')
-    trip()
+    trip(); check(beside(), 'd8-sit: which leaves them there')
     -- down and up again before the server answered
+    local n = predictions
     c.commands['+d8_sit'](); c.commands['+d8_sit']()
-    check(shown == nil and predictions == 4, 'd8-sit: the key stands the player up before the server answered'); trip(); trip()
-    check(pose == nil, 'd8-sit: and both sides agree in the end')
+    check(beside() and predictions == n + 2, 'd8-sit: the key stands the player up before the server answered'); trip(); trip()
+    check(pose == nil and beside(), 'd8-sit: and both sides agree in the end')
     -- refused: the next press asks for a seat again
     s.GetBlock = function() return nil end
     c.commands['+d8_sit'](); trip(); trip()
-    check(pose == nil, 'd8-sit: refused'); local n = predictions
+    check(pose == nil and beside(), 'd8-sit: refused: they stand where they stood'); n = predictions
     s.GetBlock = function() return { name = 'couchUglyLargeBrown' } end
     c.commands['+d8_sit']()
     check(predictions == n + 1 and shown ~= nil, 'd8-sit: after a refusal the key sits down again, it does not stand up'); trip(); trip()
+    -- W, held since before the key, does not count until it was let go; also not on a second seat
+    local held = false
+    c.IsControlPressed = function(_, k) return held and k == 32 end
+    frames(c, 3); held = true; frames(c, 2); check(shown == nil, 'd8-sit: walking stands them up'); trip(); trip()
+    c.commands['+d8_sit'](); frames(c, 3); check(shown ~= nil, 'd8-sit: a W still held from walking to the sofa does not')
+    trip(); trip(); frames(c, 3); check(shown ~= nil, 'd8-sit: also not when the server has answered'); held = false
+    -- staff teleport somebody who sits: they stay where they were put, the seat does not pull them back
+    frames(c, 3); goTo({ x = 900, y = 40, z = 900 }); frames(c, 4); trip(); trip()
+    check(pose == nil and shown == nil and me.x == 900, 'd8-sit: teleported while seated: not back to the seat')
+    goTo(stoodAt); trip()
+    -- StandBack = false: up on the seat, on both sides
+    s.Config.StandBack = false
+    c.commands['+d8_sit'](); trip(); trip(); c.commands['+d8_sit'](); check(shown == nil and not beside(), 'd8-sit: StandBack = false: they stay at the seat'); trip(); trip()
+    check(pose == nil and not beside(), 'd8-sit: and the server leaves them there'); s.Config.StandBack = true; goTo(stoodAt); trip()
     -- an older core
-    c.commands['+d8_sit'](); trip(); trip(); c.PredictPlayerPose = nil; shown = nil
+    c.PredictPlayerPose = nil
     c.commands['+d8_sit'](); check(#up == 1 and shown == nil, 'd8-sit: an older core: only the request'); trip()
-    check(pose ~= nil, 'd8-sit: and the seat comes with the answer')
+    check(pose ~= nil and same(shown, pose), 'd8-sit: and the seat comes with the answer')
+    c.commands['+d8_sit'](); check(shown ~= nil, 'd8-sit: standing up waits for the server too'); trip()
+    check(pose == nil and beside(), 'd8-sit: and is beside the sofa as well'); trip()
+    c.commands['+d8_sit'](); trip(); trip(); frames(c, 3); goTo({ x = 900, y = 40, z = 900 }); frames(c, 4); trip(); trip()
+    check(pose == nil and shown == nil and me.x == 900, 'd8-sit: and a teleport does not end at the sofa')
 end
 
 -- ---- d8-emotes ----

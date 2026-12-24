@@ -44,16 +44,24 @@ local function straighten(source)
     pcall(play, p.entityId, 'd8-sit:anims/stand.json#stand', { loop = true, duration = 0.4 })
 end
 
--- Back to where the player stood before sitting: a spot they could stand on, beside the furniture instead of on it.
--- The pose's own anchor moves them: a teleport (SetPlayerPosition) would raise playerSpawned for every resource.
-local function putBack(source, seat)
-    if not seat.back or (Config and Config.StandBack == false) then return end
-    if dist3(seat.back, seat.pos) > ((Config and Config.StandBackDistance) or 4.5) then return end
-    pcall(rawget(_G, 'SetPlayerPose'), source, 'sit', { x = seat.back.x, y = seat.back.y, z = seat.back.z }, seat.yaw, { floor = seat.back.y })
+-- Where standing up puts the player: where they stood before sitting, a spot beside the furniture instead of on it. Or
+-- nil: they stay at the seat.
+local function backOf(seat)
+    if not seat.back or (Config and Config.StandBack == false) then return nil end
+    if dist3(seat.back, seat.pos) > ((Config and Config.StandBackDistance) or 4.5) then return nil end
+    return { x = seat.back.x, y = seat.back.y, z = seat.back.z }
 end
 
--- moved = the player was moved or died: do not put them back at the seat
-local function releaseSeat(source, silent, moved)
+-- The pose's own anchor moves them: a teleport (SetPlayerPosition) would raise playerSpawned for every resource. The
+-- player's own game does the same in the frame of the key (standUp in client/main.lua).
+local function putBack(source, seat)
+    local back = backOf(seat)
+    if back then pcall(rawget(_G, 'SetPlayerPose'), source, 'sit', back, seat.yaw, { floor = back.y }) end
+end
+
+-- how: nil = back beside the furniture; 'moved' = they are somewhere else already (a teleport) and stay there;
+-- 'gone' = they died or left the game
+local function releaseSeat(source, silent, how)
     local seat = activeSeats[source]
     if not seat then return false end
 
@@ -63,10 +71,8 @@ local function releaseSeat(source, silent, moved)
     activeSeats[source] = nil
 
     if hasPoseNatives() then
-        if not moved then
-            straighten(source)
-            putBack(source, seat)
-        end
+        if how ~= 'gone' then straighten(source) end
+        if not how then putBack(source, seat) end
         local clearPose = rawget(_G, 'ClearPlayerPose')
         pcall(clearPose, source)
     end
@@ -232,6 +238,7 @@ local function poseAt(source, blockName, bx, by, bz, heading, preferredMode, sha
         blockName = blockName,
         index = place.index,
         count = place.count,
+        back = backOf(activeSeats[source]),
     })
 
     if prev then return end
@@ -408,21 +415,21 @@ CreateThread(function()
     end
 end)
 
--- Client requests to stand up.
+-- Client requests to stand up. away = the player is not at the seat any more (staff teleported them): not back to it.
 RegisterNetEvent('d8-sit:requestStand', {
     rate = 5,
     burst = 8,
     maxBytes = 64,
-    args = {},
-}, function()
+    args = { 'boolean?' },
+}, function(away)
     local source = source
-    releaseSeat(source, false)
+    releaseSeat(source, false, away == true and 'moved' or nil)
 end)
 
 -- The player died on the seat (their own game says so: not every death raises playerDied)
 RegisterNetEvent('d8-sit:died', { rate = 1, burst = 2, maxBytes = 32, args = {} }, function()
     local source = source
-    releaseSeat(source, true, true)
+    releaseSeat(source, true, 'gone')
 end)
 
 -- Sync with core pose change event (e.g. if player jumped or another resource cleared pose).
@@ -442,14 +449,14 @@ AddEventHandler('playerDropped', function(player)
     local src = type(player) == 'table' and player.source or player
     if src then credit[src], injuryLeft[src] = nil, nil end
     if src and activeSeats[src] then
-        releaseSeat(src, true, true)
+        releaseSeat(src, true, 'gone')
     end
 end)
 
 AddEventHandler('playerDied', function(player)
     local src = type(player) == 'table' and player.source or player
     if src and activeSeats[src] then
-        releaseSeat(src, true, true)
+        releaseSeat(src, true, 'gone')
     end
 end)
 

@@ -1,7 +1,7 @@
 -- d8-sit client controller: raycast seat detection, keybind, commands,
 -- auto-stand on movement, and optional orp-target hook.
 
-local currentSeat = nil -- { pose, pos = {x,y,z}, yaw, blockName, index, count }
+local currentSeat = nil -- { pose, pos = {x,y,z}, yaw, blockName, index, count, back = {x,y,z} }
 local satAt = 0
 local keysReleased = false -- the movement keys were up since the player sat down
 local restOn = false
@@ -24,13 +24,20 @@ local function localNotify(text, kind)
     end
 end
 
-local function standUp()
+-- The player stands at once, beside the furniture as the server will have it (putBack in server/main.lua). From a seat the
+-- server has not given yet, Day8Core itself goes back to where they stood.
+-- away = the player is somewhere else already (staff teleported them): they stay there.
+local function standUp(away)
     if not currentSeat then return false end
+    local seat = currentSeat
     currentSeat = nil
     stopRest()
-    TriggerServerEvent('d8-sit:requestStand')
+    TriggerServerEvent('d8-sit:requestStand', away == true)
     local predict = rawget(_G, 'PredictPlayerPose')
-    if type(predict) == 'function' then predict('none') end
+    if type(predict) == 'function' then
+        if not away and seat.back then predict('sit', seat.back, seat.yaw, { floor = seat.back.y }) end
+        predict('none')
+    end
     return true
 end
 
@@ -51,8 +58,15 @@ local function showSeat(blockName, bp, preferredMode, heading, shape)
     -- the key stands the player up again right away; the server's poseState puts its own seat in the place of this one
     local expected = { pose = place.pose, pos = pos, yaw = place.yaw, blockName = blockName }
     currentSeat = expected
+    keysReleased, satAt, arrived = false, GetGameTimer(), false
     local after = rawget(_G, 'AfterServer')   -- as old as PredictPlayerPose
-    if type(after) == 'function' then after(function() if currentSeat == expected then currentSeat = nil end end) end
+    if type(after) == 'function' then
+        after(function()
+            if currentSeat ~= expected then return end
+            currentSeat = nil
+            stopRest()
+        end)
+    end
 end
 
 -- The block's real extent and rotation (multi-block sofas and beds), as plain numbers for the server.
@@ -142,6 +156,7 @@ RegisterNetEvent('d8-sit:poseState', function(state)
         blockName = state.blockName,
         index = state.index,
         count = state.count,
+        back = type(state.back) == 'table' and state.back or nil,
     }
 end)
 
@@ -265,7 +280,7 @@ CreateThread(function()
                 if dist <= threshold then
                     arrived = true
                 elseif arrived or GetGameTimer() - satAt > 3000 then
-                    standUp()
+                    standUp(true)
                 end
             end
         end
