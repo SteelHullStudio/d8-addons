@@ -30,6 +30,14 @@ Config = {
     UndoSeconds = 60,
     UndoRefund = true,                       -- give the materials back
 
+    -- Cell lists of other resources (exports PlanCells / BuildCells, used by d8-autoroof)
+    MaxCellsPerCall = 2048,                  -- blocks one list may place at most
+    CellsPerTick = 8,                        -- blocks placed per step
+    CellsTickMs = 100,                       -- milliseconds between two steps
+    SyncMaxCells = 128,                      -- PlanCells answers at once up to this many; longer lists: PlanCellsAsync
+    BudgetMs = 2,                            -- planning time per server tick, all players together
+    MaxJobs = 3,                             -- players planned in the same tick; the others wait their turn
+
     -- Which helpers players may use.
     Modes = { line = true, fill = true, upgrade = true, rotate = true },
 
