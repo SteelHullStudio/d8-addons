@@ -121,13 +121,18 @@ Config = {
         MaxKnown = 500,
         Command = 'speakers',
         StreamSeconds = 900,    -- how long an internet radio plays in a list with other entries
-        VideoSeconds = 240,     -- the same for a video link without seconds
         -- Named lists for PlayOnSpeakers({ list = 'name' }). 'carols' is always there: all our own carols.
         -- An entry: a file of d8-radio ('silent-night', 'audio/carol-silent-night.ogg'), an internet radio address,
-        -- or { url = ..., seconds = ..., title = ... }.
+        -- or { url = ..., seconds = ..., title = ... }. A video link cannot play (only as sound, which is not allowed):
+        -- it is left out with one line in the log.
         Playlists = {
-            christmas = { 'jingle-bells', 'silent-night', 'deck-the-halls', 'o-tannenbaum', 'we-wish-you', 'joy-to-the-world' },
+            christmas = { 'jingle-bells', 'silent-night', 'deck-the-halls', 'o-tannenbaum', 'we-wish-you', 'god-rest-ye', 'joy-to-the-world' },
+            newyear = { 'auld-lang-syne' },
         },
+        -- Christmas radio: internet stations for PlayOnSpeakers({ list = 'radio' }). The first one that answers
+        -- plays (for everybody the same station); one that does not answer is skipped, and when none does, our
+        -- own carols play, so it is never silent. Name and address, nothing more.
+        Radio = {},
         -- Shows that start with the resource, e.g. { list = 'christmas', shuffle = true, from = 17, to = 2 }.
         Autoplay = {},
     },

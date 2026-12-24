@@ -9,6 +9,7 @@ end
 dofile(dir .. '/config.default.lua')
 dofile(dir .. '/shared/util.lua')
 dofile(dir .. '/shared/music.lua')
+dofile(dir .. '/shared/songs.lua')
 dofile(dir .. '/shared/speakers.lua')
 D8Radio.Music = {
     carols = {
@@ -27,8 +28,8 @@ check(e and e.kind == 'file' and e.url == 'audio/carol-silent-night.ogg' and e.s
 e = D8Radio.SpeakerEntry('https://example.org/stream.mp3')
 check(e and e.kind == 'stream' and e.seconds == 900, 'an internet radio')
 e = D8Radio.SpeakerEntry('https://www.youtube.com/watch?v=abcdefghijk&t=3')
-check(e and e.kind == 'video' and e.video == 'abcdefghijk', 'a video link and its id')
-check(D8Radio.VideoId('https://youtu.be/abcdefghijk') == 'abcdefghijk' and D8Radio.SpeakerEntry('https://youtu.be/short') == nil, 'short video links; a broken one is left out')
+check(e == nil, 'a video link is refused')
+check(select(2, D8Radio.SpeakerEntry('https://youtu.be/abcdefghijk')) == D8Radio.VideoLinkNote, 'a short video link gets the one clear line')
 local list = D8Radio.SpeakerList('carols')
 check(#list == 2 and list[1].seconds == 90, '"carols" is all our carols')
 check(#D8Radio.SpeakerList('christmas') >= 2, 'the christmas playlist of the config finds the carols by name')
@@ -115,6 +116,21 @@ step(3000)
 local sid, st = next(streams)
 check(st and st.opts.url == 'audio/carol-jingle-bells.ogg' and math.abs(st.opts.startAt - 10) < 1.5, 'client: the speaker plays the same second as everybody')
 check(st and math.abs(st.vol - 0.5) < 0.01, 'client: faded in to the show volume')
+-- a radio show: a station that does not answer is skipped, then our carols
+for k in pairs(streams) do streams[k] = nil end
+local badUrl = 'https://example.org/dead'
+C.GetAudioStreamState = function(sid) local x = streams[sid]; if x and x.opts.url == badUrl then return { state = 'error', error = 'no answer' } end return { state = 'playing' } end
+for _, fn in ipairs(handlers['d8-radio:shows']) do fn({ { id = 's2', stations = D8Radio.SpeakerList({ badUrl, 'https://example.org/good' }), list = D8Radio.SpeakerList('carols'), volume = 0.5, elapsed = 0, live = true } }) end
+step(4000)
+local urls = {}
+for _, x in pairs(streams) do urls[#urls + 1] = x.opts.url end
+check(#urls == 1 and urls[1] == 'https://example.org/good', 'radio: the station that does not answer is skipped, the next plays (' .. table.concat(urls, ',') .. ')')
+C.GetAudioStreamState = function() return { state = 'error', error = 'no answer' } end
+step(4000)
+urls = {}
+for _, x in pairs(streams) do urls[#urls + 1] = x.opts.url end
+check(#urls == 1 and urls[1]:find('^audio/carol%-'), 'radio: no station answers, our own carols play (' .. table.concat(urls, ',') .. ')')
+C.GetAudioStreamState = function() return { state = 'playing' } end
 handlers['cmd:speakers'][1]()
 step(3000)
 check(next(streams) == nil, 'client: /speakers turns them off (with a fade)')

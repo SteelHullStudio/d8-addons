@@ -22,6 +22,7 @@ files {
 shared_scripts {
     'shared/util.lua',
     'shared/music.lua',
+    'shared/songs.lua',
     'shared/speakers.lua',
 }
 

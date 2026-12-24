@@ -24,7 +24,7 @@ function D8Radio.SpeakerRange(name)
     return tonumber(r) or tonumber(spk().Range) or 30
 end
 
--- A video link: played by its own embedded player, never as sound only.
+-- A video link: cannot play here (a video's sound may only be played with its own visible player).
 function D8Radio.IsVideoLink(url)
     if type(url) ~= 'string' then return false end
     local u = url:lower()
@@ -32,14 +32,7 @@ function D8Radio.IsVideoLink(url)
         or u:find('^https?://[%w%.]*youtube%-nocookie%.com/') ~= nil
 end
 
--- The video id of such a link (11 letters, digits, - and _), or nil.
-function D8Radio.VideoId(url)
-    if not D8Radio.IsVideoLink(url) then return nil end
-    local id = url:match('[?&]v=([%w_%-]+)') or url:match('youtu%.be/([%w_%-]+)') or url:match('/embed/([%w_%-]+)')
-        or url:match('/shorts/([%w_%-]+)') or url:match('/live/([%w_%-]+)')
-    if id and #id == 11 then return id end
-    return nil
-end
+D8Radio.VideoLinkNote = 'a video link cannot play on the speakers: use an internet radio address or a sound file of d8-radio'
 
 local function musicFile(file)
     local m = D8Radio.Music or {}
@@ -54,19 +47,17 @@ local function musicFile(file)
     return nil
 end
 
--- One playlist entry as a table: { url, kind = 'file' | 'stream' | 'video', seconds, title }.
--- A string is a file of this resource ('audio/carol-silent-night.ogg' or just 'silent-night'), an internet radio
--- address or a video link. seconds: files from the music list or the entry, streams and videos from the entry
--- (a stream alone in its list plays on and on).
+-- One playlist entry as a table: { url, kind = 'file' | 'stream', seconds, title }, or nil and why.
+-- A string is a file of this resource ('audio/carol-silent-night.ogg' or just 'silent-night') or an internet radio
+-- address. seconds: files from the music list or the entry, streams from the entry (a stream alone in its list plays
+-- on and on). A video link is refused with D8Radio.VideoLinkNote.
 function D8Radio.SpeakerEntry(e)
     if type(e) == 'string' then e = { url = e } end
     if type(e) ~= 'table' or type(e.url) ~= 'string' or e.url == '' then return nil end
-    local out = { url = e.url, title = type(e.title) == 'string' and e.title or nil, seconds = tonumber(e.seconds) }
+    local out = { url = e.url, title = type(e.title) == 'string' and e.title or (type(e.name) == 'string' and e.name or nil),
+        seconds = tonumber(e.seconds) }
     if D8Radio.IsVideoLink(e.url) then
-        out.kind = 'video'
-        out.video = D8Radio.VideoId(e.url)
-        if not out.video then return nil end
-        out.seconds = out.seconds or tonumber(spk().VideoSeconds) or 240
+        return nil, D8Radio.VideoLinkNote
     elseif e.url:find('^https?://') then
         out.kind = 'stream'
         out.seconds = out.seconds or tonumber(spk().StreamSeconds) or 900
@@ -85,7 +76,18 @@ function D8Radio.SpeakerEntry(e)
 end
 
 -- A list: a name from Config.Speakers.Playlists, 'carols' (all of our own carols), or a table of entries.
-function D8Radio.SpeakerList(list)
+-- The stations of Config.Speakers.Radio as entries ({ name, url } each).
+function D8Radio.RadioStations()
+    local out = {}
+    for _, st in ipairs(spk().Radio or {}) do
+        local e = D8Radio.SpeakerEntry(type(st) == 'table' and { url = st.url, name = st.name } or st)
+        if e and e.kind == 'stream' then out[#out + 1] = e end
+    end
+    return out
+end
+
+-- notes: a table that gets one line per entry that was left out (video links)
+function D8Radio.SpeakerList(list, notes)
     if type(list) == 'string' then
         local named = (spk().Playlists or {})[list]
         if named then
@@ -99,8 +101,8 @@ function D8Radio.SpeakerList(list)
     end
     local out = {}
     for _, e in ipairs(type(list) == 'table' and list or {}) do
-        local entry = D8Radio.SpeakerEntry(e)
-        if entry then out[#out + 1] = entry end
+        local entry, why = D8Radio.SpeakerEntry(e)
+        if entry then out[#out + 1] = entry elseif why and notes then notes[#notes + 1] = why end
     end
     return out
 end

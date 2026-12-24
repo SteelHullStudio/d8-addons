@@ -8,6 +8,7 @@ local known = {}         -- "x y z" -> { x, y, z, name } from the server
 local found = {}         -- "x y z" -> speaker this game found itself (GetBlocksNamed)
 local playing = {}       -- "x y z" -> { id, url, entry, show, target, vol }
 local muted = false
+local silent = {}         -- station address -> time until it is tried again (it did not answer)
 local nextStream = 0
 
 local function spk()
@@ -102,7 +103,7 @@ local function startOne(key, p, s, entry, offset)
     if entry.kind == 'file' then opts.startAt = math.max(0, offset) end
     local ok, made = pcall(CreateAudioStream, id, opts)
     if not ok or made == false then return end
-    local e = { id = id, url = entry.url, show = s.id, vol = 0 }
+    local e = { id = id, url = entry.url, show = s.id, vol = 0, started = GetGameTimer() }
     playing[key] = e
     -- a quiet fade in; a file that starts at its beginning fades in itself
     fadeTo(e, (s.volume or 0.6), offset > 1 and (tonumber(spk().FadeSeconds) or 2) or 0.3)
@@ -133,9 +134,13 @@ local function update()
         local n = near[i]
         local s = showFor(n.p)
         if s then
-            local entry, offset, left = D8Radio.SpeakerAt(s.list or {}, elapsedOf(s), s.shuffle, s.seed)
-            -- videos play in their own player near the speaker, never as sound alone
-            if entry and entry.kind ~= 'video' then
+            local entry, offset, left
+            -- a radio show: the first station that answers, else our own carols
+            for _, st in ipairs(s.stations or {}) do
+                if (silent[st.url] or 0) < GetGameTimer() then entry, offset, left = st, 0, math.huge break end
+            end
+            if not entry then entry, offset, left = D8Radio.SpeakerAt(s.list or {}, elapsedOf(s), s.shuffle, s.seed) end
+            if entry then
                 want[n.key] = true
                 local e = playing[n.key]
                 if not e or e.stopping or e.url ~= entry.url or e.show ~= s.id then
@@ -154,6 +159,21 @@ local function update()
     end
     for key, e in pairs(playing) do
         if not want[key] and not e.stopping then stopOne(key, false) end
+    end
+    -- a station that does not answer (an error, or still loading after 20 s) is left for 10 minutes
+    local state = rawget(_G, 'GetAudioStreamState')
+    if type(state) == 'function' then
+        for key, e in pairs(playing) do
+            if e.url:find('^https?://') and not e.stopping then
+                local ok, st = pcall(state, e.id)
+                local bad = ok and type(st) == 'table' and (st.state == 'error' or (st.state == 'loading' and GetGameTimer() - e.started > 20000))
+                if bad then
+                    silent[e.url] = GetGameTimer() + 600000
+                    print(('[d8-radio] %s does not answer (%s); the next one plays'):format(e.url, tostring(st.error or st.state)))
+                    stopOne(key, true)
+                end
+            end
+        end
     end
 end
 

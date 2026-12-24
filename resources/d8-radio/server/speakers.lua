@@ -27,6 +27,7 @@ local function showState(s)
     return {
         id = s.id,
         list = s.list,
+        stations = s.stations,
         volume = s.volume,
         shuffle = s.shuffle,
         seed = s.seed,
@@ -96,7 +97,9 @@ end
 
 -- PlayOnSpeakers({ list, volume, shuffle, from, to, near }): plays a list on the speakers and returns its id.
 --   list    a name from Config.Speakers.Playlists, 'carols', or entries: a file of d8-radio ('silent-night' or
---           'audio/carol-silent-night.ogg'), an internet radio address, or a video link (shown in its own player)
+--           'audio/carol-silent-night.ogg') or an internet radio address; 'radio' = the stations of
+--           Config.Speakers.Radio, the first one that answers, then our own carols (never silent). A video link is
+--           left out with one line in the log: it cannot play as sound only.
 --   volume  0..1 (default Config.Speakers.Volume)
 --   shuffle true for a mixed order (the same for everybody)
 --   from/to hours of the game's day it plays (from 18, to 2 = evening and night); leave out for always
@@ -104,8 +107,18 @@ end
 -- A newer show plays over an older one where both reach; stopping it lets the older one play on.
 local function playOnSpeakers(opts)
     if type(opts) ~= 'table' then opts = { list = opts } end
-    local list = D8Radio.SpeakerList(opts.list or 'carols')
-    if #list == 0 then return nil, 'the list has nothing that can play' end
+    local notes = {}
+    local stations
+    local list
+    if opts.list == 'radio' or type(opts.stations) == 'table' then
+        -- stations: the first that answers plays; when none does, the carols (or opts.list)
+        stations = opts.list == 'radio' and D8Radio.RadioStations() or D8Radio.SpeakerList(opts.stations, notes)
+        list = D8Radio.SpeakerList(opts.list ~= 'radio' and opts.list or 'carols', notes)
+    else
+        list = D8Radio.SpeakerList(opts.list or 'carols', notes)
+    end
+    for _, n in ipairs(notes) do print('[d8-radio] PlayOnSpeakers: ' .. n) end
+    if #list == 0 and not (stations and #stations > 0) then return nil, notes[1] or 'the list has nothing that can play' end
     local near
     if type(opts.near) == 'table' then
         local x, y, z = tonumber(opts.near.x or opts.near[1]), tonumber(opts.near.y or opts.near[2]), tonumber(opts.near.z or opts.near[3])
@@ -116,6 +129,7 @@ local function playOnSpeakers(opts)
     shows[id] = {
         id = id,
         list = list,
+        stations = stations,
         volume = D8Radio.Clamp(opts.volume or spk().Volume or 0.6, 0, 1),
         shuffle = opts.shuffle == true,
         seed = math.random(1, 2147483646),
