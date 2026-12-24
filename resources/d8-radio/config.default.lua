@@ -105,4 +105,45 @@ Config = {
         { id = 'example-paradise', name = 'Example: Radio Paradise',       url = 'https://stream.radioparadise.com/mp3-128',     live = true },
         -- { id = 'wasteland', name = 'Wasteland FM', url = 'audio/wasteland.ogg', live = false, loop = true },
     },
+
+    -- The game's own speaker blocks play shows: a playlist that other resources start with the export
+    -- PlayOnSpeakers({ list, volume, shuffle, from, to, near }) (and stop with StopOnSpeakers(id)), or that plays
+    -- from the start below. Everybody near a speaker hears the same at the same moment, louder close by; each player
+    -- can turn them off for themselves with /speakers, and that stays so. Speakers are known once they are placed,
+    -- used or looked at (and are kept); a Day8Core that can list blocks near a player finds them by itself.
+    Speakers = {
+        Enabled = true,
+        Blocks = { 'speaker', 'loudspeaker' },
+        Ranges = { speaker = 30, loudspeaker = 50 },   -- hearing distance in metres
+        Volume = 0.6,
+        FadeSeconds = 2,        -- quiet fade in and out
+        MaxPlaying = 4,         -- speakers that play at once in one game (the nearest)
+        MaxKnown = 500,
+        Command = 'speakers',
+        StreamSeconds = 900,    -- how long an internet radio plays in a list with other entries
+        -- Named lists for PlayOnSpeakers({ list = 'name' }). 'carols' is always there: all our own carols.
+        -- An entry: a file of d8-radio ('silent-night', 'audio/carol-silent-night.ogg'), an internet radio address,
+        -- or { url = ..., seconds = ..., title = ... }. A video link cannot play (only as sound, which is not allowed):
+        -- it is left out with one line in the log.
+        Playlists = {
+            christmas = { 'jingle-bells', 'silent-night', 'deck-the-halls', 'o-tannenbaum', 'we-wish-you', 'god-rest-ye', 'joy-to-the-world',
+                'good-king-wenceslas', 'o-come-all-ye-faithful', 'first-noel', 'angels-we-have-heard' },
+            newyear = { 'auld-lang-syne' },
+        },
+        -- Christmas radio: internet stations for PlayOnSpeakers({ list = 'radio' }). The first one that answers
+        -- plays (for everybody the same station); one that does not answer is skipped, and when none does, our
+        -- own carols play, so it is never silent. Name and address, nothing more.
+        -- Checked 2026-12-24 (stations.md says where each one's terms are; these two publish the address for any
+        -- player and state no limits): replace or add your own, name and address only. The station that plays is named
+        -- in one short line to the players near it.
+        Radio = {
+            { name = 'Folk Alley Holiday', url = 'https://freshgrass.streamguys1.com/folkalley-holiday-128mp3' },
+            { name = 'Maine Public Classical Holiday', url = 'https://playerservices.streamtheworld.com/api/livestream-redirect/MAINE_PUBLIC_CLASSICAL_HOLIDAY.mp3' },
+            -- Ideastream allows personal, non-commercial use only: take these in only on a server that earns nothing.
+            -- { name = 'Classical Christmas (Ideastream)', url = 'https://live.ideastream.org/wclvholiday-128' },
+            -- { name = "Swingin' Sounds of the Season (Ideastream)", url = 'https://live.ideastream.org/jazzholiday-128' },
+        },
+        -- Shows that start with the resource, e.g. { list = 'christmas', shuffle = true, from = 17, to = 2 }.
+        Autoplay = {},
+    },
 }

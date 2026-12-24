@@ -16,8 +16,9 @@ local function airAt(x, y, z)
     return b ~= nil and (b.name == 'air' or b.name == '')
 end
 
--- A free place on the ground under the open sky, or nil. The height given back is where the present stands.
+-- A free place on the ground under the open sky, in the middle of a block: x, y, z, or nil.
 local function placeAt(x, z)
+    x, z = math.floor(x) + 0.5, math.floor(z) + 0.5
     local y = GetTerrainHeight(x, z)
     if not y or y <= 1 then return nil end
     local below = GetBlock(math.floor(x), math.floor(y), math.floor(z))
@@ -25,7 +26,7 @@ local function placeAt(x, z)
     local top = math.floor(y) + 1
     if not airAt(x, top, z) or not airAt(x, top + 1, z) then return nil end
     if IsUnderRoof(x, top + 0.5, z) then return nil end
-    return y
+    return x, y, z
 end
 Xmas.placeAt = placeAt
 
@@ -87,9 +88,8 @@ local function tryNear(src, least, most, minutes)
     if not pl or not pl.position then return false end
     for _ = 1, 6 do
         local a, d = math.random() * math.pi * 2, least + math.random() * (most - least)
-        local x, z = pl.position.x + math.cos(a) * d, pl.position.z + math.sin(a) * d
-        local y = placeAt(x, z)
-        if y and math.abs(y - pl.position.y) < 30 then
+        local x, y, z = placeAt(pl.position.x + math.cos(a) * d, pl.position.z + math.sin(a) * d)
+        if x and math.abs(y - pl.position.y) < 30 then
             return Xmas.addPresent(x, y, z, { minutes = minutes }) ~= nil
         end
     end

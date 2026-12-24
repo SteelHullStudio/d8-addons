@@ -60,6 +60,11 @@
       why.className = 'why';
       why.textContent = `Off: ${p.missing}.`;
       words.append(why);
+    } else if (p.fixed) {
+      const how = document.createElement('small');
+      how.className = 'how';
+      how.textContent = 'Set in config.lua, counts from the next start of the server.';
+      words.append(how);
     }
     const tryIt = document.createElement('button');
     tryIt.type = 'button';
@@ -73,7 +78,7 @@
     sw.setAttribute('role', 'switch');
     sw.setAttribute('aria-label', p.title);
     sw.setAttribute('aria-checked', String(!!p.on && !p.missing));
-    sw.disabled = !!p.missing;
+    sw.disabled = !!p.missing || !!p.fixed;
     sw.onclick = () => {
       const on = sw.getAttribute('aria-checked') !== 'true';
       sw.setAttribute('aria-checked', String(on));

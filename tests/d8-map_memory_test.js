@@ -52,6 +52,19 @@ check(a.el('btn-hd').classList.contains('active'), 'the kept HD choice is used')
 check(/data-tier="4"/.test(a.el('tiers').innerHTML) && !/seg-btn active" data-tier="1"/.test(a.el('tiers').innerHTML), 'the kept tiers are used');
 check(a.prefsSent().length === 0, 'opening sends nothing');
 
+// The place: from Day8 itself (SetNuiLocation) or, with an older Day8, from the client script.
+{
+    const p = page();
+    p.send({ action: 'open', player: { x: 0, z: 0 }, settings });
+    const start = p.el('me').textContent;
+    p.send({ type: 'day8:location', location: { pos: { x: 120.5, y: 40, z: -340 }, heading: 90, day: 1, hour: 2, minute: 3 } });
+    const own = p.el('me').textContent;
+    p.send({ action: 'player', player: { x: 0, z: 0, heading: 0 } });
+    const back = p.el('me').textContent;
+    p.send({ action: 'player', player: { x: 120.5, z: -340, heading: 90 } });
+    check(own !== start && back === start && p.el('me').textContent === own, 'the place of Day8 itself shows as the one of the script does');
+}
+
 // A change is sent at once, and the zoom when the map closes.
 a.el('btn-blips').click();
 let sent = a.prefsSent();

@@ -1,5 +1,5 @@
 name 'd8-crops'
-version '0.1.7'
+version '0.1.8'
 author 'Steel Hull Studio'
 description 'Live crop growth stage, percentage, and time-remaining HUD tooltip for vanilla and modded crops.'
 min_core_version '0.7.156'

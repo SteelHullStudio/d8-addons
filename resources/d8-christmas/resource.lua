@@ -1,5 +1,5 @@
 name 'd8-christmas'
-version '0.1.0'
+version '0.1.1'
 author 'Steel Hull Studio'
 description 'Christmas for the whole server: presents to find and in containers, Santa\'s sleigh in place of the air drop plane, a welcome, friendly chat lines and jingles. Starts and ends by itself, every year.'
 min_core_version '0.7.214'

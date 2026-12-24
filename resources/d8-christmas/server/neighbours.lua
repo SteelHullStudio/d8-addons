@@ -28,17 +28,19 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Snow: d8-weather
 -- ---------------------------------------------------------------------------------------------------------------
+local function snow() return export('d8-weather', 'SetWhiteChristmas') or export('d8-weather', 'WhiteChristmas') end
+
 Xmas.part('snow', {
     missing = function()
         if not started('d8-weather') then return 'needs d8-weather' end
-        if not export('d8-weather', 'WhiteChristmas') then return 'needs a newer d8-weather' end
+        if not snow() then return 'needs a newer d8-weather' end
     end,
     start = function()
-        local f = export('d8-weather', 'WhiteChristmas')
-        if f then f(true) end
+        local f, c = snow(), Config.Snow or {}
+        if f then f(true, { amount = tonumber(c.Amount) or 1, melt = tonumber(c.Melt) or 120 }) end
     end,
     stop = function()
-        local f = export('d8-weather', 'WhiteChristmas')
+        local f = snow()
         if f then f(false) end
     end,
 })
@@ -48,19 +50,25 @@ Xmas.part('snow', {
 -- ---------------------------------------------------------------------------------------------------------------
 local playing = nil
 
+local function play()
+    local f = export('d8-radio', 'PlayOnSpeakers')
+    local m = Config.Music or {}
+    if not f then return end
+    local newYear = (Xmas.phase == 'newyear') and (m.NewYear or 'newyear')
+    local ok, id = f({
+        list = newYear or m.List or 'christmas', volume = tonumber(m.Volume) or 0.5, shuffle = m.Shuffle ~= false,
+        from = m.From, to = m.To, resource = GetCurrentResourceName(), id = 'd8-christmas',
+    })
+    if ok then playing = id end
+end
+
 Xmas.part('music', {
     missing = function()
         if not started('d8-radio') then return 'needs d8-radio' end
         if not export('d8-radio', 'PlayOnSpeakers') then return 'needs d8-radio 0.2.0' end
     end,
-    start = function()
-        local f = export('d8-radio', 'PlayOnSpeakers')
-        local m = Config.Music or {}
-        if f then
-            local ok, id = f({ list = m.List or 'carols', volume = tonumber(m.Volume) or 0.5, shuffle = m.Shuffle ~= false })
-            if ok then playing = id end
-        end
-    end,
+    start = play,
+    phase = play,          -- the song of New Year's Eve takes over at midnight
     stop = function()
         local f = export('d8-radio', 'StopOnSpeakers')
         if f and playing ~= nil then f(playing) end
