@@ -74,8 +74,8 @@ end
 
 local function headingOf(x, z) return floor(math.deg(math.atan2(x, z)) + 0.5) % 360 end
 
--- posts: { name, x, y, z, rotation, key }, nearest first. more: also the stretches in between (the last days before
--- Christmas). most: no more things than this. pause(): called now and then, so that the work is spread over frames.
+-- posts: { name, x, y, z, rotation, key }, nearest first. more: also strings in the stretches in between (the last days
+-- before Christmas). most: no more things than this. pause(): called now and then, so that the work is spread over frames.
 -- Gives a list of { id, string = {...} or figure = {...}, x, z, along }.
 function D8Xmas.StreetPlan(posts, more, most, pause)
     local work = 0
@@ -209,12 +209,13 @@ function D8Xmas.StreetPlan(posts, more, most, pause)
             elseif abs(q.x - p.x) > abs(q.z - p.z) then ax, az = 0, 1
             else ax, az = 1, 0 end
             local kind, takes, along, turn = (p.dirs[1] and stretch or neighbourhood)((p.x + q.x) / 2, (p.z + q.z) / 2, ax, az)
-            if takes then
-                -- made by whichever of the two comes first in the list; the other one finds it done
+            if takes or more then
+                -- in between, a string without a figure; made by whichever of the two comes first in the list; the other one finds it done
                 -- (two strings cross over a crossing: one of them carries the star)
-                if not q.done then garland(p, q, ax, az, kind, along, turn == -1) end
+                if not q.done then garland(p, q, ax, az, kind, along, turn == -1 or not takes) end
                 p.done = true
-            elseif more and first == (floor(along / STEP) % 4 == 1) then onPost(p, ax, az, kind, along) end
+            end
+            if not takes and first == (floor(along / STEP) % 4 == 1) then onPost(p, ax, az, kind, along) end
         elseif p.dirs[1] then
             local u = p.dirs[1]
             local ax, az = axisOf(-u.z, u.x)

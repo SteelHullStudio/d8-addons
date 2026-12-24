@@ -27,7 +27,7 @@ local function street(n)
 end
 local eight = plan(street(8))
 check(count(eight, 's') == 4 and count(eight, 'm') == 4, 'garlands over the street, at every second pair of posts')
-check(count(eight, 'p') == 0, 'the pairs in between stay bare on 1 December')
+check(count(eight, 'p') == 4, 'the pairs in between have a figure on one of the two posts')
 local kind = nil
 for _, t in ipairs(eight) do if t.figure then check(kind == nil or kind == t.figure.figure, 'one kind of figure in one street'); kind = t.figure.figure end end
 local str, mid = eight[1].string, eight[2].figure
@@ -36,7 +36,7 @@ check(mid.pos.x == 75 and (mid.heading == 0 or mid.heading == 180), 'the figure 
 local ground = 69 - 9
 check(mid.pos.y - 1.1 * 1.3 > ground + 4.5, 'high enough for a truck')
 local full = plan(street(8), true)
-check(#full > #eight and count(full, 'p') == 4, 'the last days before Christmas: also figures on posts in between, one per pair')
+check(count(full, 's') == 8 and count(full, 'm') == 4, 'the last days before Christmas: a garland over every pair, a figure in every second one')
 check(has(full, eight[1].id) ~= nil, 'and what hung already stays')
 
 -- the same for everybody, wherever they stand
