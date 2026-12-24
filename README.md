@@ -39,6 +39,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 | `d8-starterkit` | New characters pick one of 15 class packs of equal value on top of the game's start items, in 14 languages; packs, texts and own classes in config.lua. Day8Core 0.7.206+. | crafting menu |
 | `d8-sleep` | Sleep through the night: look at a bed or bedroll at night and press Z or type /sleep. Alone the night passes at once with a fade; on a server a share of the players must sleep and everyone sees the count. Blood moon and nearby zombies block it; your own bed; exports and events. Day8Core 0.7.206+. | `Z` on a bed, `/sleep`, `/skipnight` |
 | `d8-alwaysnight` | The sun is gone: zombies move, sense and spawn as at night all day, from dusk to pitch dark. Days, traders, quests and the blood moon go on; works with d8-weather and d8-sleep. Darkness on Day8Core 0.7.206+, the held night needs 0.7.241+. | `/alwaysnight` |
+| `d8-zipline` | Build two anchors, run a cable between them and slide down it hanging from a trolley; back up by hand or with a powered winch. Length, slope, costs, speed, keys and texts in config.lua. Day8Core 0.7.214+, a few parts need a newer one (see its README). | crafting menu |
 
 ## Installation
 

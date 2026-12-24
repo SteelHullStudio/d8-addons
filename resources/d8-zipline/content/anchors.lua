@@ -8,7 +8,7 @@ local function block(o, name, description, extra)
         Collide = 'movement,melee,bullet,arrow,rocket', StabilitySupport = false,
         MaxDamage = o.MaxDamage or 1500, Stacknumber = 50, EconomicValue = 120,
         SoundPickup = 'relay_grab', SoundPlace = 'relay_place',
-        Group = 'Building,TCBuilding', FilterTags = 'MC_playerBlocks,SC_misc', SortOrder1 = 'B156', SortOrder2 = '0001',
+        Group = 'Building,advBuilding', FilterTags = 'MC_playerBlocks,SC_playerHelpers', SortOrder1 = 'B156', SortOrder2 = '0001',
         RepairItems = { resourceForgedIron = 3 },
     }
     for k, v in pairs(extra or {}) do p[k] = v end

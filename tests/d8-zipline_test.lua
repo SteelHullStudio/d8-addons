@@ -343,5 +343,20 @@ do -- two riders behind each other, and what a frame costs
     print(('one rider more in the picture: %.0f bytes and %.1f microseconds a frame'):format(kb * 1024 / 1000, t / 20000 * 1e6)) check(kb * 1024 / 1000 < 200, 'hardly any garbage a frame')
 end
 
+do -- the blocks and what they cost, and without a winch
+    local function content(change)
+        local e, blocks, recipes = setmetatable({}, { __index = _G }), {}, {}
+        e.Block = function(n, d) blocks[n] = d end e.Recipe = function(n, d) recipes[n] = d end
+        load(e, { 'config.default.lua' }) if change then change(e.Config) end load(e, { 'content/anchors.lua' })
+        return blocks, recipes
+    end
+    local b, r = content()
+    check(b.d8ziplineAnchor and b.d8ziplineWinch.properties.Class == 'Powered' and not b.d8ziplineAnchor.properties.Class, 'two blocks, the winch on electricity')
+    check(r.d8ziplineAnchor.ingredients[1][1] == 'resourceForgedIron' and r.d8ziplineWinch.count == 1, 'and their recipes')
+    for _, n in ipairs({ 'd8ziplineAnchor', 'd8ziplineWinch' }) do local f = io.open(R .. b[n].icon, 'rb') check(f and b[n].name ~= '' and b[n].description ~= '', n .. ': an icon, a name and a text') if f then f:close() end end
+    b, r = content(function(c) c.Winch.Enabled = false c.Anchor.Craft = false end)
+    check(b.d8ziplineAnchor and not b.d8ziplineWinch and next(r) == nil, 'without a winch and without recipes')
+end
+
 print(('d8-zipline_test: %d passed, %d failed'):format(passed, failed))
 if failed > 0 then os.exit(1) end
