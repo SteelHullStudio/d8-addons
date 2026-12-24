@@ -145,16 +145,19 @@
       setTimeout(() => $('wStart').focus(), 50);
     },
 
-    // the screen goes black and names the next stop
+    // the screen goes black and names the next stop (or, at the first stop of a chapter, the chapter)
     leave(d) {
+      handlers.spot({ on: false });
+      $('fade').style.transitionDuration = (Number(d.fade) > 0 ? Number(d.fade) : 0.6) + 's';
+      stage.classList.toggle('chapter', !!d.chapter);
       showPanel(null);
       stopProgress();
       $('card').classList.remove('show');
       $('btnNext').classList.remove('nudge');
       stage.classList.add('cine');
-      setText('fadeKicker', `Stop ${pad(d.i)} / ${pad(d.total)}`);
-      setText('fadeTitle', d.title || '');
-      setText('fadeTag', d.tag || '');
+      setText('fadeKicker', d.chapter ? `${pad(d.i)} / ${pad(d.total)}` : `Stop ${pad(d.i)} / ${pad(d.total)}`);
+      setText('fadeTitle', d.chapter || d.title || '');
+      setText('fadeTag', d.chapter ? (d.chapterText || '') : (d.tag || ''));
       $('fadeCard').classList.add('on');
       $('fade').classList.add('black');
       $('controls').classList.add('show');
@@ -167,6 +170,7 @@
       setText('stopTag', d.tag || '');
       setText('stopTitle', d.title || '');
       setText('stopText', d.text || '');
+      stage.classList.toggle('nobars', d.bars === false);
       $('progressFill').style.width = '0%';
       renderViews(0, 0);
     },
@@ -180,6 +184,29 @@
     view(d) {
       renderViews(Number(d.n) || 1, Number(d.total) || 1);
       startProgress(d.seconds);
+    },
+
+    // the subject is another resource's screen: dim the rest around it, put the story where the subject is not.
+    // place: center (a hole in the middle), lift (a hole low in the middle), frame (a full-screen page: no dim, the
+    // story becomes a caption in the bottom bar)
+    spot(d) {
+      const on = !!d.on;
+      const place = d.place || 'center';
+      stage.classList.toggle('spot', on);
+      stage.classList.toggle('spotFrame', on && place === 'frame');
+      if (!on) return;
+      const safe = d.safe || {};
+      const bottom = (Number(safe.bottom) >= 0 ? Number(safe.bottom) : 0.12) * 100;
+      const top = (Number(safe.top) >= 0 ? Number(safe.top) : 0.12) * 100;
+      const st = $('spot').style;
+      st.setProperty('--dim', String(Math.max(0, Math.min(1, Number(d.dim) >= 0 ? Number(d.dim) : 0.55))));
+      st.setProperty('--hy', (place === 'lift' ? 100 - bottom - 7 : (top + 100 - bottom) / 2) + '%');
+      // the ellipse around the subject's box (hole: its width and height in parts of the screen), its corners at 80%
+      const hole = d.hole || {};
+      const hw = Number(hole.w) > 0 ? Number(hole.w) : (place === 'lift' ? 0.5 : 0.42);
+      const hh = Number(hole.h) > 0 ? Number(hole.h) : (place === 'lift' ? 0.16 : 0.7);
+      st.setProperty('--hw', (hw * 50 * Math.SQRT2 / 0.8).toFixed(2) + 'vw');
+      st.setProperty('--hh', (hh * 50 * Math.SQRT2 / 0.8).toFixed(2) + 'vh');
     },
 
     stopDone() { $('btnNext').classList.add('nudge'); },
@@ -213,7 +240,7 @@
       stopProgress();
       showPanel(null);
       stage.classList.add('off');
-      stage.classList.remove('cine', 'paused', 'dim');
+      stage.classList.remove('cine', 'paused', 'dim', 'spot', 'spotFrame', 'nobars', 'chapter');
       $('card').classList.remove('show');
       $('controls').classList.remove('show');
       $('fade').classList.remove('black');

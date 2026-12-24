@@ -178,7 +178,7 @@ do
     check(W.held[1] == true, 'join: the visitor is held')
     check(#W.events('d8-tour:welcome', 1) == 1, 'join: one welcome, a teleport does not welcome again')
     local w = W.last('d8-tour:welcome', 1)
-    check(w and #w.args[1].stops > 10 and w.args[1].options.shotSeconds == 6, 'join: the welcome has the stops and the options')
+    check(w and #w.args[1].stops > 10 and w.args[1].options.shotSeconds == 3.5, 'join: the welcome has the stops and the options')
 end
 
 -- 3. a stop the visitor cannot have
@@ -329,7 +329,8 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 local function newClient()
     local G = { now = 0, threads = {}, pages = {}, focus = {}, cams = {}, toServer = {}, events = {}, net = {}, nui = {},
-        handlers = {}, given = {}, taken = {}, hud = nil, look = nil, cleared = 0 }
+        handlers = {}, given = {}, taken = {}, hud = nil, look = nil, cleared = 0,
+        exportCalls = {} }
     local C = setmetatable({}, { __index = _G })
     local function spawn(fn) G.threads[#G.threads + 1] = { co = coroutine.create(fn), wake = G.now } end
     C.print = function() end
@@ -358,7 +359,9 @@ local function newClient()
     C.GetEntityCoords = function() return { x = 1050, y = 240, z = 692 } end
     C.exports = setmetatable({}, { __index = function(_, res)
         if res == 'd8-showcase' then return { GetSceneJson = function(_, id) return SCENES[id] and ('scene:' .. id) or nil end } end
-        return setmetatable({}, { __index = function() return function() end end })
+        return setmetatable({}, { __index = function(_, fn) return function(_, ...)
+            G.exportCalls[#G.exportCalls + 1] = { res = res, fn = fn, args = { ... } }
+        end end })
     end })
     C.json = { decode = function(text) return SCENES[text:sub(7)] end }
     C.unpack = unpack
@@ -503,6 +506,107 @@ do
     local cam = G.C.D8TourClient.cameraOpts({ rail = geo }, SCENES['d8-rails-close'].camera)
     check(cam and cam.lookAt and cam.lookAt.x == 0 and cam.lookAt.z == 0 and cam.from and cam.from.lookAt.z == -7, 'client: the loop stop\'s camera looks at the gap, flying in from above the loop')
     check(G.C.D8TourClient.cameraOpts({}, SCENES['d8-rails-close'].camera) == nil, 'client: no loop, no rail camera (the eye view instead)')
+end
+
+-- 20. the film: chapters, spotlights and bars travel with the stops; the pace and the safe frame with the options
+do
+    local W = newWorld()
+    W.join(1)
+    local w = W.last('d8-tour:welcome', 1).args[1]
+    local byScene = {}
+    for _, st in ipairs(w.stops) do byScene[st.scene] = st end
+    check(byScene['d8-minimap'] and byScene['d8-minimap'].chapter == 'On your screen'
+        and byScene['d8-minimap'].spotlight and byScene['d8-minimap'].spotlight.resource == 'd8-minimap',
+        'film: a chapter and a spotlight on the minimap stop')
+    check(byScene['d8-map'] and byScene['d8-map'].spotlight.place == 'frame', 'film: the map is framed, not scaled')
+    check(byScene['d8-radar'] and byScene['d8-radar'].chapter == nil and byScene['d8-radar'].bars == true,
+        'film: a stop inside a chapter has no card of its own and keeps the bars')
+    check(byScene['d8-admin'] == nil or byScene['d8-admin'].bars == false, 'film: the admin menu without bars')
+    local o = w.options
+    check(o.fadeSeconds == 0.35 and o.chapterSeconds == 2 and o.safe and o.safe.top == 0.12 and o.spotlightScale == 2
+        and o.dim == 0.55, 'film: the pace, the safe frame and the dim in the options')
+    -- every stop's subject inside the safe frame: no spotlight lands on a resource without the export
+    local ok = true
+    for _, st in ipairs(w.stops) do
+        if st.spotlight then
+            local f = io.open(dir .. '/../' .. st.spotlight.resource .. '/client/main.lua')
+            local text = f and f:read('*a') or ''
+            if f then f:close() end
+            if not text:find("exports('SetSpotlight'", 1, true) then ok = false print('  no SetSpotlight in ' .. st.spotlight.resource) end
+        end
+    end
+    check(ok, 'film: every spotlight names a resource that has SetSpotlight')
+end
+
+local function filmWelcome(stops)
+    local d = welcomeData({})
+    d.stops = stops
+    d.options.fadeSeconds, d.options.chapterSeconds = 0.35, 2
+    d.options.safe = { top = 0.12, bottom = 0.12, side = 0.04 }
+    return d
+end
+
+-- 21. the client: the subject's resource shows its screen in the spotlight after the setup, and takes it back
+do
+    local G = newClient()
+    G.net['d8-tour:welcome'](filmWelcome({
+        { scene = 'd8-minimap', title = 'A minimap', chapter = 'On your screen', chapterText = 'pages',
+          spotlight = { resource = 'd8-minimap', scale = 2 } },
+        { scene = 'd8-tv', title = 'TV' },
+    }))
+    G.click('start')
+    local leave = G.page('leave')[1]
+    check(leave and leave.chapter == 'On your screen' and leave.chapterText == 'pages' and leave.fade == 0.35,
+        'film client: the first stop of a chapter shows the chapter card')
+    G.step(1000)
+    check(#G.plays() == 0, 'film client: a chapter card holds the black screen longer')
+    G.step(1500)
+    check(G.plays()[1] == 1, 'film client: then the stop is asked for')
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    G.step(8000)
+    local on = nil
+    for _, c in ipairs(G.exportCalls) do if c.res == 'd8-minimap' and c.fn == 'SetSpotlight' and type(c.args[1]) == 'table' then on = c.args[1] end end
+    check(on and on.scale == 2 and on.by == 'd8-tour' and on.safe and on.safe.bottom == 0.12,
+        'film client: SetSpotlight on the minimap, with the safe frame and the tour as its owner')
+    local spot = G.page('spot')
+    check(#spot >= 1 and spot[#spot].on == true and spot[#spot].place == 'center', 'film client: the page dims around the subject')
+    G.step(60000)
+    local off = false
+    for _, c in ipairs(G.exportCalls) do if c.res == 'd8-minimap' and c.fn == 'SetSpotlight' and c.args[1] == nil then off = true end end
+    check(off, 'film client: the next stop takes the spotlight back')
+    local leave2 = G.page('leave')[2]
+    check(leave2 and leave2.chapter == nil, 'film client: a stop inside a chapter has no chapter card')
+end
+
+-- 22. the end of the tour takes the spotlight back too
+do
+    local G = newClient()
+    G.net['d8-tour:welcome'](filmWelcome({ { scene = 'd8-minimap', title = 'A minimap', spotlight = { resource = 'd8-minimap' } } }))
+    G.click('start')
+    G.step(1000)
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    for _ = 1, 40 do if #G.page('spot') > 0 then break end G.step(500) end
+    check(#G.page('spot') == 1, 'film client: the spotlight is on before the end')
+    local n = #G.exportCalls
+    G.net['d8-tour:end']()
+    local off = false
+    for i = n + 1, #G.exportCalls do local c = G.exportCalls[i] if c.fn == 'SetSpotlight' and c.args[1] == nil then off = true end end
+    check(off, 'film client: the end of the tour takes the spotlight back')
+end
+
+-- 23. the screens the film shows: the same SetSpotlight export in Lua and the same handler in the page
+do
+    local ok = true
+    for _, r in ipairs({ 'd8-minimap', 'd8-radar', 'd8-weight', 'd8-crops', 'd8-map', 'd8-buildassist', 'd8-autosort', 'd8-doors' }) do
+        local function read(path) local f = io.open(path) if not f then return '' end local t = f:read('*a') f:close() return t end
+        local lua, js = read(dir .. '/../' .. r .. '/client/main.lua'), read(dir .. '/../' .. r .. '/html/app.js')
+        if not (lua:find("exports('SetSpotlight'", 1, true) and lua:find("name == spotlightBy", 1, true)
+            and js:find("type === 'spotlight'", 1, true) and js:find('function spotlight(el, opts, place)', 1, true)) then
+            ok = false
+            print('  ' .. r .. ': SetSpotlight missing in Lua or in the page')
+        end
+    end
+    check(ok, 'film: eight screens take SetSpotlight, and give it up when its owner stops')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

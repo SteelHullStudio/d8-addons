@@ -1,5 +1,5 @@
 name 'd8-tour'
-version '0.1.1'
+version '0.2.0'
 author 'Steel Hull Studio'
 description 'A guided tour for a showcase server: every visitor is held from the moment they join and sees the server\'s scenes through a cinematic camera with a short story, one after the other or picked from a menu. Nobody plays freely; admins can step out with /tour leave.'
 min_core_version '0.7.205'

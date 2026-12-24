@@ -209,11 +209,33 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 local play, outro
 
+-- The stop's subject when it is a screen: that resource shows it in the middle of the picture (its SetSpotlight
+-- export), the page dims the rest. Undone when the stop ends; the resource also undoes it when this one stops.
+local function spotlightOn(stop)
+    local s = stop and stop.spotlight
+    if type(s) ~= 'table' or type(s.resource) ~= 'string' then return nil end
+    local ok, err = pcall(function()
+        local e = exports[s.resource]
+        e.SetSpotlight(e, { place = s.place, scale = s.scale or tour.opts.spotlightScale, safe = tour.opts.safe,
+            by = GetCurrentResourceName() })
+    end)
+    if not ok then log(('[%s] spotlight: %s'):format(s.resource, tostring(err))) return nil end
+    page('spot', { on = true, dim = tour.opts.dim, safe = tour.opts.safe, place = s.place or 'center', hole = s.hole })
+    return s.resource
+end
+
+local function spotlightOff(res)
+    if not res then return end
+    pcall(function() local e = exports[res]; e.SetSpotlight(e, nil) end)
+    page('spot', { on = false })
+end
+
 -- The stop that ends: its scene's cleanup, the items it gave back, the cursor back on the tour page.
 local function finishCurrent()
     if not tour or not tour.sc then return end
     local sc, def = tour.sc, tour.def
     tour.sc, tour.def = nil, nil
+    spotlightOff(sc.spot)
     CreateThread(function()
         doActions(nil, sc, def and def.cleanup)
         for _, g in ipairs(sc.given or {}) do call('TakeLocalItem', g[1], g[2]) end
@@ -233,7 +255,7 @@ local function runStop(tk, i, info)
     local sc = { id = stop.scene, ox = tonumber(info.ox), oy = tonumber(info.oy), oz = tonumber(info.oz), given = {},
         rail = type(info.rail) == 'table' and info.rail or nil }
     tour.sc, tour.def = sc, def
-    page('stop', { i = i, total = #tour.stops, title = stop.title, text = stop.text, tag = stop.tag })
+    page('stop', { i = i, total = #tour.stops, title = stop.title, text = stop.text, tag = stop.tag, bars = stop.bars ~= false })
     -- the first view: the scene's own camera, or the visitor's eye
     local cam = cameraOpts(sc, def.camera) or eyeCamera(sc, def)
     if cam then
@@ -244,6 +266,7 @@ local function runStop(tk, i, info)
     page('reveal')
     if not sleep(tk, (cam and cam.duration or 0) + 0.3) then return end
     if not doActions(tk, sc, def.setup) then return end
+    sc.spot = spotlightOn(stop)
     focus()
     -- the views: every shot of the scene, except the 'full' ones (the same view with the HUD, for pictures)
     local views, shots = 0, def.shots or {}
@@ -288,9 +311,12 @@ play = function(i)
     finishCurrent()
     tour.i = i
     local stop = tour.stops[i]
-    page('leave', { i = i, total = #tour.stops, title = stop.title, tag = stop.tag })
+    -- the first stop of a chapter: the chapter's card stays on the black screen a little longer
+    local chapter = type(stop.chapter) == 'string' and stop.chapter ~= '' and stop.chapter or nil
+    page('leave', { i = i, total = #tour.stops, title = stop.title, tag = stop.tag, chapter = chapter,
+        chapterText = chapter and stop.chapterText or nil, fade = tour.opts.fadeSeconds })
     CreateThread(function()
-        if not sleep(tk, 0.7) then return end   -- the fade to black
+        if not sleep(tk, tour.opts.fadeSeconds + (chapter and tour.opts.chapterSeconds or 0)) then return end   -- the dip to black
         tour.waiting = { tk = tk, i = i }
         TriggerServerEvent('d8-tour:play', i)
         local untilT = nowS() + 60
@@ -333,7 +359,10 @@ RegisterNetEvent('d8-tour:welcome', function(data)
     local token = tour and (tour.token + 1) or 1
     tour = { stops = data.stops or {}, i = 0, token = token, paused = false, auto = opts.autoAdvance ~= false,
         opts = { shotSeconds = tonumber(opts.shotSeconds) or 6, flightSeconds = tonumber(opts.flightSeconds) or 4,
-            eyeHeight = tonumber(opts.eyeHeight) or 1.62 } }
+            eyeHeight = tonumber(opts.eyeHeight) or 1.62, fadeSeconds = tonumber(opts.fadeSeconds) or 0.35,
+            chapterSeconds = tonumber(opts.chapterSeconds) or 2, spotlightScale = tonumber(opts.spotlightScale) or 2,
+            safe = type(opts.safe) == 'table' and opts.safe or { top = 0.12, bottom = 0.12, side = 0.04 },
+            dim = tonumber(opts.dim) or 0.55 } }
     call('SetHudHidden', true)
     if opts.hideChat then call('SetHudComponentVisible', 'chat', false) end
     if type(opts.look) == 'table' then call('SetPostProcess', opts.look) end
@@ -376,6 +405,7 @@ local function endTour()
     local sc, def = tour.sc, tour.def
     tour = nil
     if sc then
+        spotlightOff(sc.spot)
         doActions(nil, sc, def and def.cleanup)
         for _, g in ipairs(sc.given or {}) do call('TakeLocalItem', g[1], g[2]) end
     end

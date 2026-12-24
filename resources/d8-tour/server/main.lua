@@ -44,6 +44,13 @@ local function buildStops()
     local list = {}
     local sc = showcase()
     if not sc then return list end
+    -- a stop's spotlight: the screen of that resource in the middle of the picture (see README, SetSpotlight)
+    local function spotlightOf(v)
+        if type(v) == 'string' then v = { resource = v } end
+        if type(v) ~= 'table' or type(v.resource or v[1]) ~= 'string' then return nil end
+        local hole = type(v.hole) == 'table' and { w = tonumber(v.hole.w or v.hole[1]), h = tonumber(v.hole.h or v.hole[2]) } or nil
+        return { resource = v.resource or v[1], place = v.place, scale = tonumber(v.scale), hole = hole }
+    end
     for _, entry in ipairs(cfg('Stops', {})) do
         local stop = type(entry) == 'table' and entry or { scene = entry }
         local ok, def = pcall(function() return sc:GetScene(stop.scene) end)
@@ -58,6 +65,8 @@ local function buildStops()
                     title = stop.title or def.title or stop.scene,
                     text = stop.text or def.caption or '',
                     tag = def.resource or stop.scene,
+                    chapter = stop.chapter, chapterText = stop.chapterText,
+                    spotlight = spotlightOf(stop.spotlight), bars = stop.bars ~= false,
                 }
             end
         end
@@ -359,7 +368,10 @@ local function welcome(src)
     -- the visitor's own list: a resource that starts later never renumbers the stops of someone watching
     t.stops = buildStops()
     local list = {}
-    for i, s in ipairs(t.stops) do list[i] = { title = s.title, text = s.text, tag = s.tag, scene = s.scene } end
+    for i, s in ipairs(t.stops) do
+        list[i] = { title = s.title, text = s.text, tag = s.tag, scene = s.scene, chapter = s.chapter, chapterText = s.chapterText,
+            spotlight = s.spotlight, bars = s.bars }
+    end
     TriggerClientEvent('d8-tour:welcome', src, {
         stops = list,
         intro = cfg('Intro', {}),
@@ -371,6 +383,11 @@ local function welcome(src)
             autoAdvance = cfg('AutoAdvance', true) ~= false,
             hideChat = cfg('HideChat', true) ~= false,
             look = cfg('Look', nil),
+            fadeSeconds = tonumber(cfg('FadeSeconds', 0.35)) or 0.35,
+            chapterSeconds = tonumber(cfg('ChapterSeconds', 2)) or 2,
+            safe = cfg('SafeFrame', nil),
+            spotlightScale = tonumber(cfg('SpotlightScale', 2)) or 2,
+            dim = tonumber(cfg('SpotlightDim', 0.55)) or 0.55,
         },
     })
     log(('%s starts the tour (%d stops)'):format(nameOf(src), #list))
