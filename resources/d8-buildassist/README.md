@@ -24,3 +24,19 @@ e.SetSpotlight(e, nil)   -- back to the player's own place and size
 - Nothing is saved: the player's own position and size stay as they set them. When the resource named in `by` stops
   or restarts, the screen goes back by itself.
 - d8-tour uses it for every stop whose subject is a screen (`spotlight = { resource = 'd8-buildassist' }`); see its README.
+
+## For other resources: placing a list of blocks
+
+Server exports, used by d8-autoroof. A list of cells `{ x, y, z, name, rotation }` is checked like an own action
+(nothing standing is overwritten, land claims and protected areas, unknown blocks and blocks with storage left out),
+paid all or nothing, built a few per tick and undone with the material back.
+
+```lua
+local ba = exports['d8-buildassist']
+local cells = { { x = 10, y = 64, z = 20, name = 'woodShapes:cube' }, { x = 11, y = 64, z = 20, name = 'woodShapes:ramp', rotation = 1 } }
+local plan = ba:PlanCells(source, cells, { reach = false })      -- { ok, count, skipped, costs, placeable }
+local ok, why = ba:BuildCells(source, cells, { reach = false, tag = 'my-resource', verb = 'Built', undoSeconds = 300, perTick = 8, tickMs = 100 })
+-- later: ba:Undo(source); events d8-buildassist:cellsBuilt / cellsUndone (source, tag, info)
+```
+
+`MaxCellsPerCall`, `CellsPerTick` and `CellsTickMs` in the config set the limits and the speed.

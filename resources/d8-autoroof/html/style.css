@@ -14,3 +14,7 @@ button.x { background: none; border: none; font-size: 20px; padding: 0 4px; }
 .sum { margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); min-height: 40px; }
 .sum .lack { color: #f08a7a; } .sum .warn { color: #f5b14a; } .sum .bad { color: #f08a7a; } .sum small { color: #99a; }
 .buttons { justify-content: flex-end; }
+/* Steam Deck and controller cursor: everything clickable at least 32 px */
+button, select, input[type="number"] { min-height: 32px !important; }
+button { min-width: 32px !important; }
+input[type=checkbox] { width: 22px; height: 22px; }
