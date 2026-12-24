@@ -53,6 +53,7 @@ local function variant(d)
             ModelOffset = d.wall and '0,0.5,-0.5' or '0,0,0', HandleFace = d.wall and 'South' or 'Bottom',
             OnlySimpleRotations = not d.wall,
         }
+        if d.far then block.properties.LODCullScale = d.far end
         if d.size then block.properties.MultiBlockDim = table.concat(d.size, ',') end
     end
     return block

@@ -11,7 +11,7 @@ D8Xmas.DecorationItem = 'd8xmasDecoration'
 -- above its own zero (metres, before the scale), so that it stands on a floor and hangs under a ceiling.
 --
 -- model: a real model from our own bundle, with the room it takes in blocks (wide, high, deep): the game shows it red
--- where that does not fit. wall: its back goes against what you point at. lamps: a figure that is lit from dusk to dawn.
+-- where that does not fit. far: smaller keeps it in sight from further away (1 is the game's own). wall: its back goes against what you point at. lamps: a figure that is lit from dusk to dawn.
 local function round_(height, radius, from, turns, width, spacing, colors)     -- a string of lamps round a fir
     local points, a = {}, 0
     local n = turns * 10
@@ -41,9 +41,9 @@ D8Xmas.Decorations = {
     { block = 'd8xmasDecoPresent', figure = 'present', scale = 0.85, low = 0, high = 1.2 },
     { block = 'd8xmasDecoIcicles', figure = 'icicles', scale = 0.97, low = -0.9, high = 0, edge = true },
     { block = 'd8xmasDecoHook', hook = true },
-    { block = 'd8xmasModelTreeSmall', model = 'Deco_TreeSmall', size = { 1, 2, 1 }, lamps = round_(1.77, 0.62, 0.40, 8, 0.028, 0.16, MIXED) },
-    { block = 'd8xmasModelTreeLarge', model = 'Deco_TreeLarge', size = { 3, 5, 3 }, lamps = round_(4.24, 1.42, 0.78, 11, 0.05, 0.30, { '#ffd99a' }) },
-    { block = 'd8xmasModelSnowman', model = 'Deco_Snowman', size = { 1, 2, 1 } },
+    { block = 'd8xmasModelTreeSmall', model = 'Deco_TreeSmall', size = { 1, 2, 1 }, far = 0.6, lamps = round_(1.77, 0.62, 0.40, 8, 0.028, 0.16, MIXED) },
+    { block = 'd8xmasModelTreeLarge', model = 'Deco_TreeLarge', size = { 3, 5, 3 }, far = 0.35, lamps = round_(4.24, 1.42, 0.78, 11, 0.05, 0.30, { '#ffd99a' }) },
+    { block = 'd8xmasModelSnowman', model = 'Deco_Snowman', size = { 1, 2, 1 }, far = 0.6 },
     { block = 'd8xmasModelCandyCane', model = 'Deco_CandyCane', size = { 1, 2, 1 } },
     { block = 'd8xmasModelWreath', model = 'Deco_Wreath', wall = true },
     { block = 'd8xmasModelStocking', model = 'Deco_Stocking', wall = true },
