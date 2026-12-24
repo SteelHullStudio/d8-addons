@@ -1,0 +1,10 @@
+# Original knight pauldron materials (MIT, Steel Hull Studio)
+newmtl PlateSteel
+Kd 0.65 0.69 0.74
+Pm 0.85
+Ns 420
+
+newmtl TrimBrass
+Kd 0.82 0.66 0.28
+Pm 0.90
+Ns 620
