@@ -59,6 +59,13 @@ function Ride.Step(c, r, dt, o, lo, hi)
     r.s, r.v = s, v
 end
 
+-- Puts a ride at a place. What is shown is always between two steps, so it needs the step before it as well: without it the
+-- next frame would go only half as far.
+function Ride.Put(r, s, v)
+    r.s, r.v, r.rest = s, v, 0
+    r.ps, r.pv = s - v * STEP, v
+end
+
 -- Goes on by dt seconds (a frame). Gives the place to show now: s and v between the last two steps.
 function Ride.Go(c, r, dt, o, lo, hi)
     r.rest = (r.rest or 0) + max(0, min(0.5, dt)) -- (after a hitch of more than half a second the ride waited)

@@ -2,7 +2,7 @@
 Look = {}
 
 local C = Config
-local wires = AddLightFigure ~= nil -- draws a cable of any shape in one go; a Day8Core without it shows small beads
+-- (AddLightFigure draws a cable of any shape in one go; a Day8Core without it shows small beads)
 
 -- ---- the cable ---------------------------------------------------------------------------------------------------------
 
@@ -12,14 +12,14 @@ function Look.HideCable(id)
     local had = shown[id]
     if not had then return end
     shown[id] = nil
-    if had == true then RemoveLights('cable' .. id) return end
+    if had == true then if RemoveLights then RemoveLights('cable' .. id) end return end
     for _, o in ipairs(had) do DeleteObject(o) end
 end
 
 function Look.ShowCable(id, c)
     if shown[id] then return end
     local points, middle = Cable.Points(c, C.Cable.Step)
-    if wires then
+    if AddLightFigure then
         -- in a figure that looks north, x runs to the west
         for _, p in ipairs(points) do p.x = -p.x end
         AddLightFigure('cable' .. id, {
@@ -57,8 +57,8 @@ local function trolleyFigure()
             wheel(0.13), wheel(-0.13),
             rod(1, 0.05, { x = 0, y = 0.03, z = -0.16 }, { x = 0, y = 0.03, z = 0.16 }),
             rod(1, 0.035, { x = 0, y = 0.02, z = -0.13 }, { x = 0, y = -0.14, z = 0 }, { x = 0, y = 0.02, z = 0.13 }),
-            rod(1, 0.035, { x = 0, y = -0.14, z = 0 }, { x = 0, y = -0.27, z = 0 }),
-            rod(2, 0.034, { x = -0.27, y = -0.27, z = 0 }, { x = 0.27, y = -0.27, z = 0 }),
+            rod(1, 0.035, { x = 0, y = -0.14, z = 0 }, { x = 0, y = -0.29, z = 0.03 }),
+            rod(2, 0.034, { x = -0.3, y = -0.29, z = 0.03 }, { x = 0.3, y = -0.29, z = 0.03 }),
         },
     }
 end
@@ -70,8 +70,8 @@ function Look.NewTrolley(x, y, z, top, heading)
     n = n + 1
     local t = { name = 'trolley' .. n }
     t.feet = CreateObject('primitive:sphere', vector3(x, y, z), heading, { scale = 0.02 })
-    t.block = CreateObject('primitive:cube', vector3(x, top, z), heading, { scale = wires and TINY or 0.12 })
-    if wires then
+    t.block = CreateObject('primitive:cube', vector3(x, top, z), heading, { scale = AddLightFigure and TINY or 0.12 })
+    if AddLightFigure then
         AddLightFigure(t.name, { attach = { object = t.block }, pos = { x = 0, y = 0, z = 0 }, scale = 1 / TINY, light = false, figure = trolleyFigure() })
     end
     return t
@@ -79,17 +79,21 @@ end
 
 local rot = { x = 0, y = 0, z = 0 } -- used again every frame
 local trolleyRot = { x = 0, y = 0, z = 0 }
+local at, trolleyAt = { x = 0, y = 0, z = 0 }, { x = 0, y = 0, z = 0 }
 
--- pitch: how steep the cable is there, degrees (above 0: the nose up). lean: the body swings forward.
-function Look.MoveTrolley(t, x, feet, z, top, heading, pitch, lean)
+-- pitch: how steep the cable is there, degrees (above 0: the nose up). lean: the body swings forward. tx, tz: where the
+-- trolley is when that is not above the feet.
+function Look.MoveTrolley(t, x, feet, z, top, heading, pitch, lean, tx, tz)
     rot.x, rot.y = lean, heading
     trolleyRot.x, trolleyRot.y = -pitch, heading
-    SetObjectPosition(t.feet, vector3(x, feet, z), rot)
-    SetObjectPosition(t.block, vector3(x, top, z), trolleyRot)
+    at.x, at.y, at.z = x, feet, z
+    trolleyAt.x, trolleyAt.y, trolleyAt.z = tx or x, top, tz or z
+    SetObjectPosition(t.feet, at, rot)
+    SetObjectPosition(t.block, trolleyAt, trolleyRot)
 end
 
 function Look.DropTrolley(t)
-    if wires then RemoveLights(t.name) end
+    if RemoveLights then RemoveLights(t.name) end
     DeleteObject(t.block)
     DeleteObject(t.feet)
 end

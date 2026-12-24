@@ -5,7 +5,9 @@ Others = { list = {} } -- [source] = rider
 
 local list = Others.list
 local C = Config
-local EASE = 5 -- how quickly a difference is made up for (1/s)
+local EASE = 4  -- how quickly a difference is made up for (1/s)
+local MOST = 12 -- and at most this much faster or slower (m/s2)
+local min, max = math.min, math.max
 
 -- A message about a rider. d = { source, ent, id, s, v, mode, mass, t }.
 function Others.Say(d, now)
@@ -34,7 +36,8 @@ function Others.Say(d, now)
         late = math.max(0, math.min(500, wait - o.wait)) / 1000
     end
     local r = o.ride
-    r.s, r.v, r.mode, r.mass, r.rest, r.ps, r.pv = d.s, d.v, d.mode, d.mass, 0, nil, nil
+    r.mode, r.mass = d.mode, d.mass
+    Ride.Put(r, d.s, d.v)
     local lo, hi = Ride.Limits(c, r.s, C)
     local s, v = Ride.Go(c, r, late, C, lo, hi)
     o.off, o.offV = o.show - s, o.showV - v
@@ -68,10 +71,15 @@ function Others.Frame(dt, now)
         else
             local lo, hi = Ride.Limits(c, o.ride.s, C)
             local s, v = Ride.Go(c, o.ride, dt, C, lo, hi)
-            -- the difference fades away with a speed that has no steps in it
-            local a = o.offV + EASE * o.off
-            local e = math.exp(-EASE * dt)
-            o.off, o.offV = (o.off + a * dt) * e, (o.offV - EASE * a * dt) * e
+            -- the difference fades away, never quicker than a body can speed up or brake
+            local left = dt
+            while left > 0 do
+                local h = min(left, 1 / 60)
+                left = left - h
+                local push = max(-MOST, min(MOST, -EASE * EASE * o.off - 2 * EASE * o.offV))
+                o.offV = o.offV + push * h
+                o.off = o.off + o.offV * h
+            end
             local was = o.showV
             o.show, o.showV = math.max(0, math.min(c.len, s + o.off)), v + o.offV
             local mode = o.ride.mode

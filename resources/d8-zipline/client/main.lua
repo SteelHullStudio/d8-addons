@@ -140,15 +140,14 @@ local function frameOwn(dt, now)
     r.lean = r.lean + (lean - r.lean) * (1 - exp(-4 * dt))
 
     local x, feet, z, top, slope = Cable.Feet(c, s, C.Way.Hang)
+    local tx, tz = x, z
     -- from where you stood to under the cable in a quarter of a second, without a jump
     if r.join > 0 then
         r.join = max(0, r.join - dt / 0.25)
         local k = r.join * r.join * (3 - 2 * r.join)
         x, feet, z = x + r.fromX * k, feet + r.fromY * k, z + r.fromZ * k
     end
-    local tx, ty, tz = Cable.At(c, s)
-    Look.MoveTrolley(r.trolley, x, feet, z, top, c.heading + r.turn, math.deg(math.asin(slope)) * r.dir, r.lean)
-    if r.join > 0 then SetObjectPosition(r.trolley.block, vector3(tx, ty, tz)) end
+    Look.MoveTrolley(r.trolley, x, feet, z, top, c.heading + r.turn, math.deg(math.asin(slope)) * r.dir, r.lean, tx, tz)
 
     if now >= r.soundAt then r.soundAt = now + 100 Look.Sound(r.sound, v, mode) end
     if now - r.sentAt >= C.Net.Report or (mode ~= r.sentMode and now - r.sentAt >= 50) then
