@@ -54,6 +54,9 @@ class Geo:
         return ob
 
 
+HALO = 7.5               # a lamp's glow is this many times as big as the lamp
+
+
 BULB = {'Bulbs': None}
 PALETTE = {'warm': 0, 'red': 1, 'green': 2, 'blue': 3}
 
@@ -65,6 +68,9 @@ def show_mat(name):
         m = bpy.data.materials.new('show_' + name); m.use_nodes = True; t = m.node_tree; p = t.nodes['Principled BSDF']; r = t.nodes.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
         e = r.color_ramp.elements; e[0].color = (1, 0.55, 0.18, 1); e[0].position = 0; e[1].position = 0.25; e[1].color = (1, 0.04, 0.02, 1); x = e.new(0.5); x.color = (0.05, 0.8, 0.12, 1); x = e.new(0.75); x.color = (0.06, 0.28, 1, 1)
         uv = t.nodes.new('ShaderNodeUVMap'); s = t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(uv.outputs[0], s.inputs[0]); t.links.new(s.outputs[0], r.inputs[0]); t.links.new(r.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 5
+        return m
+    if name == 'Halo':                                                          # only in the game
+        m = bpy.data.materials.new('show_' + name); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 0
         return m
     if name == 'Glass':
         m = bpy.data.materials.new('show_' + name); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; p.inputs['Alpha'].default_value = 0.16; p.inputs['Roughness'].default_value = 0.05
@@ -129,10 +135,14 @@ def wire(geo, kit, pts, r, seg=3, part='cable'):
 _ico = {}
 
 
-def bulb(geo, at, r, color, detail=1, stretch=1.25, axis=None):
+def bulb(geo, at, r, color, detail=1, stretch=1.25, axis=None, halo=HALO):
     if detail not in _ico:
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=max(1, detail), radius=1); bm.verts.ensure_lookup_table(); _ico[detail] = (np.array([v.co[:] for v in bm.verts]), np.array([[v.index for v in f.verts] for f in bm.faces])); bm.free()
     v, t = _ico[detail]; geo.add('Bulbs', v * (r, r, r * stretch) + np.array(at), v, np.tile(((PALETTE[color] + 0.5) / 4, 0.5), (len(v), 1)), t)
+    if not halo: return
+    h, u0 = r * halo, PALETTE[color] / 4                                        # two sheets that cross: a glow from every side
+    for ax in ((1, 0, 0), (0, 1, 0)):
+        a, b = np.array(ax) * h, np.array((0, 0, h)); geo.add('Halo', np.array((-a - b, a - b, a + b, b - a)) + np.array(at), np.tile((0, 0, 1.0), (4, 1)), ((u0, 0), (u0 + 0.25, 0), (u0 + 0.25, 1), (u0, 1)), ((0, 1, 2), (0, 2, 3)))
 
 
 # ------------------------------------------------------------------ fir from cards
@@ -199,6 +209,21 @@ def pick(tips, n, rnd, lo=0.0, hi=0.9, apart=0.16):           # n places, not to
 def turned(at, az=0.0, s=1.0, tilt=0.0): return Matrix.Translation(Vector(at)) @ Matrix.Rotation(az, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Scale(s, 4)
 
 
+# The middles of all triangles of the tree where there really are needles in the picture round it, not the empty edge of a sprig.
+def needles(f):
+    if not hasattr(needles, 'full'):
+        img = bpy.data.images.load(os.path.join(lib.TEX, 'Fir_a.png'), check_existing=False); w, h = img.size; a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(h, w, 4)[:, :, 3] > 0.4; bpy.data.images.remove(img); k = w // 64; needles.full = a[:h // k * k, :w // k * k].reshape(h // k, k, w // k, k).mean((1, 3))
+    q = needles.full; P = np.concatenate([x[0][x[3]].mean(1) for x in f.m['Fir']]); U = np.concatenate([x[2][x[3]].mean(1) for x in f.m['Fir']]); m = q.shape[0]
+    ok = q[np.clip((U[:, 1] * m).astype(int), 0, m - 1), np.clip((U[:, 0] * m).astype(int), 0, m - 1)] > 0.72; print('needles', int(ok.sum()), 'of', len(ok), flush=True)
+    return P[ok]
+
+
+# Where something hangs: on the branch itself, a little inside its tip, never beside it.
+def on_twig(points, tip):
+    tip = np.array(tip, float); d = np.linalg.norm((points - tip * (0.80, 0.80, 1)) * (1, 1, 0.45), axis=1); out = np.hypot(points[:, 0], points[:, 1]) > 0.87 * math.hypot(tip[0], tip[1]); d[out] += 1
+    return points[np.argmin(d)]
+
+
 def tree(kit, name, H, R, seed, stand, balls, ball_r, turns, step, bulb_r, colors, star):
     base = stand[1]; h = H - star * 0.9; lods = []
     for lod in range(3):
@@ -209,15 +234,15 @@ def tree(kit, name, H, R, seed, stand, balls, ball_r, turns, step, bulb_r, color
             for i in range(62): t = ((i + 0.5) / 62) ** 1.25; z = z0 + (h - z0) * t * 0.95; card(f, 'fan' if i % 3 else 'branch', (0, 0, z), i * 2.4, 0.02 + 0.95 * t * t + r2.uniform(-0.16, 0.22), prof(z) * r2.uniform(0.92, 1.08), 2.3, -0.2, 0.2, r2.uniform(-0.5, 0.5), 1, 0.0, soft=0.66)
             for i in range(2): card(f, 'spray', (0, 0, h * 0.90), i * 1.57, 1.45, h * 0.115, 1.2, 0, 0, 0, 1, 0, out=(1, 0.3, 0.4))
         g.eat(f)
-        if lod == 0: tips0 = tips
+        if lod == 0: tips0 = tips; hang = needles(f)
         g.stamp(kit.part[stand[0] + ('' if lod == 0 else '_low')], turned((0, 0, 0), 0.3)); g.stamp(kit.part['trunk'], Matrix.Diagonal((h / 2, h / 2, h * 0.93, 1)))
         if lod < 2:
             kinds = ['ball_red', 'ball_gold', 'ball_red', 'ball_snow']; low = '' if lod == 0 else '_low'
             for i, (p, az, L, ft) in enumerate(pick(tips0, balls, random.Random(seed + 1), 0.0, 0.86, 0.15 * (h / 2) ** 0.5)):
-                s = ball_r / 0.04 * rnd.uniform(0.82, 1.12); q = np.array(p) * ((0.85, 0.85, 1) if lod == 0 else (0.80, 0.80, 1)); g.stamp(kit.part[kinds[i % 4] + low], turned((q[0], q[1], q[2] - 0.055 * s), rnd.uniform(0, 6), s))
+                s = ball_r / 0.04 * rnd.uniform(0.82, 1.12); q = on_twig(hang, p); g.stamp(kit.part[kinds[i % 4] + low], turned((q[0], q[1], q[2] - 0.050 * s), rnd.uniform(0, 6), s))
             if lod == 0:
                 for i, (p, az, L, ft) in enumerate(pick(tips0, max(4, balls // 4), random.Random(seed + 9), 0.02, 0.75, 0.3)):
-                    q = np.array(p) * (0.84, 0.84, 1); what = ('canelet', 'cone_low', 'cookie', 'bell')[i % 4]; g.stamp(kit.part[what], turned((q[0], q[1], q[2] - 0.075 * ball_r / 0.04), az + math.pi / 2, ball_r / 0.034))
+                    q = on_twig(hang, p); what = ('canelet', 'cone_low', 'cookie', 'bell')[i % 4]; g.stamp(kit.part[what], turned((q[0], q[1], q[2] - 0.075 * ball_r / 0.04), az + math.pi / 2, ball_r / 0.034))
         n = string_round(g, kit, prof, z0, h, turns, step * (1 if lod == 0 else 2 if lod == 1 else 4), bulb_r * (1 if lod == 0 else 1.35 if lod == 1 else 2.0), colors, rnd, 0.0022 * (h / 2) ** 0.5 if lod == 0 else 0, 1)
         g.stamp(kit.part['star' if lod == 0 else 'star_low'], turned((0, 0, h * 0.975 + star * 0.42), 0, star / 0.22)); bulb(g, (0, 0, h * 0.975 + star * 0.42), star * 0.16, 'warm', 1, 1.0)
         lods.append(g)

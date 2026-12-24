@@ -28,7 +28,22 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Snow: d8-weather
 -- ---------------------------------------------------------------------------------------------------------------
-local function snow() return export('d8-weather', 'SetWhiteChristmas') or export('d8-weather', 'WhiteChristmas') end
+-- WhiteChristmas lets it snow and lays the snow; SetWhiteChristmas only lays it.
+local function snow()
+    local falls, lies = export('d8-weather', 'WhiteChristmas'), export('d8-weather', 'SetWhiteChristmas')
+    if Config.Snow and Config.Snow.Falling == false then return lies end
+    return falls or lies
+end
+
+local function lights(on)
+    local f = export('d8-weather', 'Aurora')
+    if f then f(on, { owner = GetCurrentResourceName() }) end
+end
+
+-- northern lights on Christmas Eve and New Year's Eve
+local function sky()
+    lights((Config.Snow or {}).NorthernLights ~= false and (Xmas.phase == 'eve' or Xmas.phase == 'lastday'))
+end
 
 Xmas.part('snow', {
     missing = function()
@@ -37,11 +52,16 @@ Xmas.part('snow', {
     end,
     start = function()
         local f, c = snow(), Config.Snow or {}
-        if f then f(true, { amount = tonumber(c.Amount) or 1, melt = tonumber(c.Melt) or 120 }) end
+        if f then
+            f(true, { amount = tonumber(c.Amount) or 1, melt = tonumber(c.Melt) or 120, heavy = tonumber(c.Heavy) or 0.6, owner = GetCurrentResourceName() })
+        end
+        sky()
     end,
+    phase = sky,
     stop = function()
         local f = snow()
-        if f then f(false) end
+        if f then f(false, { owner = GetCurrentResourceName() }) end
+        lights(false)
     end,
 })
 

@@ -264,7 +264,7 @@ def white_strip(n):
 # ---------------------------------------------------------------------------------------------------------------
 # Wrapping paper: tiles of 512 x 512
 # ---------------------------------------------------------------------------------------------------------------
-S = 512
+S = 1024
 Y, X = np.mgrid[0:S, 0:S] / S
 
 
@@ -276,7 +276,7 @@ def tile(name, base, marks):
     return p
 
 
-def soft(d, w=0.004): return np.clip(0.5 - d / w, 0, 1).astype(np.float32)
+def soft(d, w=0.0022): return np.clip(0.5 - d / w, 0, 1).astype(np.float32)
 
 
 def at(cx, cy):
@@ -336,10 +336,10 @@ PAPER = {}
 def paper(kind, scale):
     def make(n):
         img = n.image(PAPER[kind], scale)
-        worn = n.math('MULTIPLY', n.edges(0.52, 0.60), n.ramp(n.noise(18, 6), 0.42, 0.62))
+        worn = n.math('MULTIPLY', n.math('MULTIPLY', n.edges(0.53, 0.62), n.ramp(n.noise(70, 5), 0.48, 0.62)), 0.7)
         crease = n.noise(5, 4)
-        c = n.mix(n.math('MULTIPLY', n.ramp(crease, 0.55, 0.30), 0.35), img, n.mix(1.0, img, (0.55, 0.52, 0.50), 'MULTIPLY'))
-        return n.done(n.mix(worn, c, (0.62, 0.55, 0.45)), 0.42, 0.0, crease, 0.35, 0.02)
+        c = n.mix(n.math('MULTIPLY', n.ramp(crease, 0.60, 0.25), 0.10), img, n.mix(1.0, img, (0.55, 0.52, 0.50), 'MULTIPLY'))
+        return n.done(n.mix(worn, c, (0.62, 0.55, 0.45)), n.math('ADD', 0.34, n.math('MULTIPLY', n.noise(260, 3), 0.14)), 0.0, n.math('ADD', crease, n.math('MULTIPLY', n.noise(420, 2), 0.03)), 0.30, 0.02)
     return make
 
 

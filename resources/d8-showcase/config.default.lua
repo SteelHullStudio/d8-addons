@@ -3729,10 +3729,43 @@ end)()
 
 
 -- =====================================================================================================================
+-- Christmas (d8-christmas): its own models, set up only in the game of who takes the pictures.
+-- =====================================================================================================================
+local XMAS_SCENES = (function()
+    local function scene(set, title, caption, time, weather, camera, shots)
+        return {
+            family = 'd8', resource = 'd8-christmas', requires = { 'd8-christmas' }, title = title, caption = caption,
+            place = 'stage', time = time, weather = weather, player = { at = { 0, 0, -30 }, heading = 0 }, camera = camera,
+            setup = { { event = 'd8-christmas:photo', args = { set, { at = { 0, 0, 0 } } } }, { wait = 3 } },
+            shots = shots, cleanup = { { event = 'd8-christmas:photoGone' } },
+        }
+    end
+    local clean = function(name, main, cam) return { name = name, mode = 'clean', main = main, camera = cam } end
+    return {
+        Order = { 'd8-christmas-square', 'd8-christmas-santa', 'd8-christmas-flight', 'd8-christmas-presents' },
+        Scenes = {
+            ['d8-christmas-square'] = scene('square', 'Christmas in town', 'A tall lit tree with a snowman and presents beside every trader and in the parks.',
+                { 21, 30 }, 'night', { pos = { 4.5, 1.7, -9.5 }, lookAt = { 0, 1.9, 0 }, fov = 46 }, {
+                    clean('square', true), clean('snowman', nil, { pos = { -1.2, 1.5, -5.4 }, lookAt = { -2.6, 1.0, -1.5 }, fov = 42 }),
+                }),
+            ['d8-christmas-santa'] = scene('santa', 'Santa and his sleigh', 'He brings the air drop, and on Christmas Eve he flies over every group of players.',
+                { 17, 0 }, 'clear', { pos = { -4.6, 2.2, -5.2 }, lookAt = { -0.1, 1.1, 0 }, fov = 44 }, {
+                    clean('santa', true), clean('santa-close', nil, { pos = { -1.9, 1.95, -2.4 }, lookAt = { 0, 1.55, 0 }, fov = 38 }),
+                }),
+            ['d8-christmas-flight'] = scene('flight', 'Bells in the sky', 'Low and slow, with eight reindeer, and presents for everybody below.',
+                { 22, 30 }, 'night', { pos = { 9, 1.8, -20 }, lookAt = { 0, 16, 0 }, fov = 50 }, { clean('flight', true) }),
+            ['d8-christmas-presents'] = scene('presents', 'Presents to find', 'They lie in the open, near where you are. Listen for the bells.',
+                { 16, 30 }, 'clear', { pos = { 0.9, 1.0, -3.3 }, lookAt = { 0.2, 0.35, 0.3 }, fov = 44 }, { clean('presents', true) }),
+        },
+    }
+end)()
+
+
+-- =====================================================================================================================
 -- The scenes and the order of a full run: the 'here' scenes, then the packs: Day8 (addons, then weather, rails and
 -- base screens), Outpost Roleplay, Feel.
 -- =====================================================================================================================
-for _, set in ipairs({ HERE_SCENES, DAY8_SCENES, EXTRA_SCENES, ORP_SCENES, FEEL_SCENES }) do
+for _, set in ipairs({ HERE_SCENES, DAY8_SCENES, EXTRA_SCENES, XMAS_SCENES, ORP_SCENES, FEEL_SCENES }) do
     for id, sc in pairs(set.Scenes) do Config.Scenes[id] = sc end
     for _, id in ipairs(set.Order) do Config.Order[#Config.Order + 1] = id end
     for name, size in pairs(set.Sizes or {}) do Config.BlockSizes[name] = size end

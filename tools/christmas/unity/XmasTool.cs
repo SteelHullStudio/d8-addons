@@ -67,7 +67,7 @@ public static partial class XmasTool
         if (cut) { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = .40f; ti.alphaIsTransparency = false; }
         if (most > 0) ti.maxTextureSize = most;
         // Small to download: the picture files are packed once more and unpacked by the game while it loads them.
-        ti.textureCompression = TextureImporterCompression.Compressed; ti.crunchedCompression = true; ti.compressionQuality = normal ? 96 : 92;
+        ti.textureCompression = TextureImporterCompression.Compressed; ti.crunchedCompression = true; ti.compressionQuality = normal ? 88 : 86;
         ti.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(dst);
     }
@@ -100,6 +100,18 @@ public static partial class XmasTool
              m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             return Save(m);
         }
+        if (name == "Halo")                                                     // the glow round a lamp, in the four colors
+        {
+            const int n = 64; var t = new Texture2D(n * 4, n, TextureFormat.RGBA32, true) { name = "halo" }; var c = new[] { new Color(1, .56f, .20f), new Color(1, .10f, .05f), new Color(.10f, .85f, .22f), new Color(.14f, .38f, 1) };
+            for (int y = 0; y < n; y++) for (int x = 0; x < n * 4; x++)
+            {
+                float u = (x % n + .5f) / n * 2 - 1, v = (y + .5f) / n * 2 - 1, r = Mathf.Sqrt(u * u + v * v), g = (.55f * Mathf.Exp(-r * r * 9) + .30f * Mathf.Exp(-r * 4.5f)) * Mathf.Clamp01((1 - r) * 2.2f); var k = c[x / n] * g; k.a = 1; t.SetPixel(x, y, k);
+            }
+            t.Apply(); Directory.CreateDirectory(Root + "/tex"); File.WriteAllBytes(Root + "/tex/halo.png", t.EncodeToPNG()); AssetDatabase.ImportAsset(Root + "/tex/halo.png");
+            var hi = (TextureImporter)AssetImporter.GetAtPath(Root + "/tex/halo.png"); hi.wrapMode = TextureWrapMode.Clamp; hi.alphaSource = TextureImporterAlphaSource.None; hi.textureCompression = TextureImporterCompression.Uncompressed; hi.SaveAndReimport();
+            mats.Remove(name); UnityEngine.Object.DestroyImmediate(m); m = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { name = name, mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/tex/halo.png") }; m.SetColor("_TintColor", new Color(.5f, .5f, .5f, .5f));
+            return Save(m);
+        }
         if (name == "Glass")
         {
             m.SetFloat("_Mode", 3); m.SetOverrideTag("RenderType", "Transparent"); m.SetInt("_SrcBlend", (int)BlendMode.One); m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0); m.EnableKeyword("_ALPHAPREMULTIPLY_ON"); m.renderQueue = 3000;
@@ -110,11 +122,20 @@ public static partial class XmasTool
         {
             m.SetFloat("_Mode", 1); m.SetOverrideTag("RenderType", "TransparentCutout"); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = 2450; m.SetFloat("_Cutoff", .40f); m.SetFloat("_Glossiness", .22f); m.SetFloat("_Metallic", 0);
             m.mainTexture = Tex("Fir_a.png", false, false, true, true, true); m.SetTexture("_BumpMap", Tex("Fir_n.png", true, true, false, true, false, 1024)); m.EnableKeyword("_NORMALMAP");
+            // the needles catch the light of the lamps between them
+            m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; m.SetTexture("_EmissionMap", m.mainTexture); m.SetColor("_EmissionColor", new Color(.95f, .85f, .55f) * .50f);
             return Save(m);
         }
-        m.mainTexture = Tex(name + "_a.png", false, false);
-        m.SetTexture("_BumpMap", Tex(name + "_n.png", true, true)); m.EnableKeyword("_NORMALMAP");
-        m.SetTexture("_MetallicGlossMap", Tex(name + "_ms.png", false, true, true, false, false, 1024)); m.EnableKeyword("_METALLICGLOSSMAP"); m.SetFloat("_GlossMapScale", 1);
+        // the picture as sharp as somebody sees it, relief and gloss one step below
+        int size = name == "Sleigh" || name == "PresentCrate" || name == "Santa" || name == "XmasKit" ? 2048 : name == "Traces" || name.StartsWith("Present_") || name == "SantaHat" || name == "BigCane" ? 512 : 1024;
+        m.mainTexture = Tex(name + "_a.png", false, false, false, false, false, size);
+        m.SetTexture("_BumpMap", Tex(name + "_n.png", true, true, false, false, false, name == "Reindeer" ? 1024 : size / 2)); m.EnableKeyword("_NORMALMAP");
+        if (name == "Reindeer" || name == "Santa" || name == "Sleigh" || name == "XmasKit")   // they catch a little of their own lamps, so the night does not swallow them
+        {
+            m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; m.SetTexture("_EmissionMap", m.mainTexture);
+            m.SetColor("_EmissionColor", new Color(1, .78f, .52f) * (name == "Reindeer" ? .55f : name == "XmasKit" ? .45f : .30f));
+        }
+        m.SetTexture("_MetallicGlossMap", Tex(name + "_ms.png", false, true, true, false, false, size / 2)); m.EnableKeyword("_METALLICGLOSSMAP"); m.SetFloat("_GlossMapScale", 1);
         return Save(m);
     }
 
@@ -152,7 +173,7 @@ public static partial class XmasTool
 
     static Mesh Keep(Mesh m)
     {
-        Directory.CreateDirectory(Root + "/mesh"); MeshUtility.Optimize(m); AssetDatabase.CreateAsset(m, Root + "/mesh/" + m.name + ".asset");
+        Directory.CreateDirectory(Root + "/mesh"); MeshUtility.Optimize(m); MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Medium); AssetDatabase.CreateAsset(m, Root + "/mesh/" + m.name + ".asset");
         return m;
     }
 
@@ -205,6 +226,11 @@ public static partial class XmasTool
             // The game takes the first shape as the size of the block, so the one round the whole thing comes first.
             for (int i = 0; i + 4 < d.capsules.Length; i += 5) { var c = g.AddComponent<CapsuleCollider>(); c.center = new Vector3(d.capsules[i], d.capsules[i + 1], d.capsules[i + 2]); c.radius = d.capsules[i + 3]; c.height = d.capsules[i + 4]; }
             for (int i = 0; i + 5 < d.boxes.Length; i += 6) { var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(d.boxes[i], d.boxes[i + 1], d.boxes[i + 2]); c.size = new Vector3(d.boxes[i + 3], d.boxes[i + 4], d.boxes[i + 5]); }
+            if (d.name == "Deco_TreeLarge")                                     // the same with two lights in it, for the trees in town
+            {
+                var lit = UnityEngine.Object.Instantiate(g); lit.name = "Deco_TreeLargeLit";
+                Lamp("Low", lit.transform, new Vector3(0, 1.3f, 0), new Color(1, .62f, .30f), 4.5f, 1.5f); Lamp("High", lit.transform, new Vector3(0, 3.0f, 0), new Color(1, .62f, .30f), 3.6f, 1.3f); Prefab(lit);
+            }
             Prefab(g);
         }
     }
@@ -342,6 +368,8 @@ public static partial class XmasTool
         Shot("PresentCrate", "day", 35, 18, 4.4f, new Vector3(0, .65f, 0), false, 0, 0);
         Shot("PresentCrate", "night", 35, 10, 5.5f, new Vector3(0, .9f, 0), true, 0, 0);
         Shot("Present_A", "day", 30, 24, 1.7f, new Vector3(0, .2f, 0), false, 0, 0);
+        Shot("Deco_TreeLargeLit", "night", 22, 9, 10.2f, new Vector3(0, 2.35f, 0), true, 0, 0);
+        Shot("SleighTeam", "below", 40, -40, 24, new Vector3(0, .2f, 0), true, -99, .45f);
         // The decorations, near by day and by night, and at the distance where the lighter steps come in.
         foreach (var d in new[] { ("Deco_TreeSmall", 1f, 4.4f, 0f), ("Deco_TreeLarge", 2.35f, 10.2f, 0f), ("Deco_Snowman", .92f, 4.0f, 0f), ("Deco_CandyCane", .8f, 3.5f, 0f), ("Deco_Wreath", 0f, 1.6f, -99f), ("Deco_Stocking", -.12f, 1.35f, -99f), ("Deco_Presents", .22f, 2.1f, 0f), ("Deco_Lantern", .26f, 1.25f, 0f) })
         {
