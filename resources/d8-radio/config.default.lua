@@ -105,4 +105,30 @@ Config = {
         { id = 'example-paradise', name = 'Example: Radio Paradise',       url = 'https://stream.radioparadise.com/mp3-128',     live = true },
         -- { id = 'wasteland', name = 'Wasteland FM', url = 'audio/wasteland.ogg', live = false, loop = true },
     },
+
+    -- The game's own speaker blocks play shows: a playlist that other resources start with the export
+    -- PlayOnSpeakers({ list, volume, shuffle, from, to, near }) (and stop with StopOnSpeakers(id)), or that plays
+    -- from the start below. Everybody near a speaker hears the same at the same moment, louder close by; each player
+    -- can turn them off for themselves with /speakers, and that stays so. Speakers are known once they are placed,
+    -- used or looked at (and are kept); a Day8Core that can list blocks near a player finds them by itself.
+    Speakers = {
+        Enabled = true,
+        Blocks = { 'speaker', 'loudspeaker' },
+        Ranges = { speaker = 30, loudspeaker = 50 },   -- hearing distance in metres
+        Volume = 0.6,
+        FadeSeconds = 2,        -- quiet fade in and out
+        MaxPlaying = 4,         -- speakers that play at once in one game (the nearest)
+        MaxKnown = 500,
+        Command = 'speakers',
+        StreamSeconds = 900,    -- how long an internet radio plays in a list with other entries
+        VideoSeconds = 240,     -- the same for a video link without seconds
+        -- Named lists for PlayOnSpeakers({ list = 'name' }). 'carols' is always there: all our own carols.
+        -- An entry: a file of d8-radio ('silent-night', 'audio/carol-silent-night.ogg'), an internet radio address,
+        -- or { url = ..., seconds = ..., title = ... }.
+        Playlists = {
+            christmas = { 'jingle-bells', 'silent-night', 'deck-the-halls', 'o-tannenbaum', 'we-wish-you', 'joy-to-the-world' },
+        },
+        -- Shows that start with the resource, e.g. { list = 'christmas', shuffle = true, from = 17, to = 2 }.
+        Autoplay = {},
+    },
 }
