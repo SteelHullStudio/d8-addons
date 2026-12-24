@@ -551,7 +551,7 @@ local function payload(source, key, p, env)
     local names, stage, n = T.Stages or {}, G.Stage(p, c), #c.stages
     local stageName = p.dead and say('Dead') or (stage >= n and names[#names]) or names[math.min(stage, math.max(1, #names - 1))] or ''
     local out = { key = key, crop = c.label, stage = stageName, growth = math.floor(p.g * 100 + 0.5), ripe = p.g >= 1 and not p.dead,
-        dead = p.dead == true, sick = p.sick == true, weak = p.h < 1, needs = {} }
+        dead = p.dead == true, sick = p.sick == true, weak = p.h < 1, needs = {}, words = T.Page or {} }
     local causes, head = T.Causes or {}, T.Head or {}
     if p.dead then out.note = say('DeadTip', causes[p.cause or 'neglect'] or '')
     elseif p.g >= 1 then out.note = say('RipeNow')

@@ -176,6 +176,10 @@ Config = {
         Yield = 'About %d %s when ripe.',
         YieldBonus = 'About %d %s when ripe: %d more for good care.',
         TankName = 'dew collector',
+        -- the words on the tray page itself
+        Page = { water = 'Water', food = 'Food', light = 'Light', warmth = 'Warmth', health = 'Health', quality = 'Harvest',
+                 pump = 'Pump', growth = 'Grown', doWater = 'Water', doFeed = 'Feed', doCure = 'Treat', doPull = 'Pull up',
+                 close = 'Close', notYours = 'Only the builder of this spot can tend it.', pullSure = 'Pull it up? The plant is lost.' },
         Pump = { on = 'Pump on', off = 'No power', empty = 'Tank empty', none = 'No pump' },
         PumpInfo = '%s %d m away: %d water left.',
         PumpPower = 'Power from a %s %d m away.',
