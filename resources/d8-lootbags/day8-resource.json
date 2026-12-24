@@ -1,0 +1,23 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 30,
+  "name": "d8-lootbags",
+  "summary": "Zombies drop a loot bag 25 % of the time instead of the game's 4 to 10 %, or any percentage you set.",
+  "category": "gameplay",
+  "kind": "resource",
+  "tags": [
+    "loot",
+    "loot bags",
+    "zombies",
+    "drops"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-lootbags"
+  }
+}

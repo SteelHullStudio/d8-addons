@@ -1,0 +1,24 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 9,
+  "name": "d8-sit",
+  "summary": "Sit or lie down on any vanilla or modded chair, bench, stool, sofa or bed.",
+  "category": "gameplay",
+  "kind": "resource",
+  "tags": [
+    "sit",
+    "lie",
+    "chairs",
+    "beds",
+    "poses"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-sit"
+  }
+}

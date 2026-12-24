@@ -1,0 +1,23 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 36,
+  "name": "d8-sleep",
+  "summary": "Look at a bed at night and press Z: alone the night passes at once, on a server half the players must sleep. Not during a blood moon or with zombies near.",
+  "category": "qol",
+  "kind": "resource",
+  "tags": [
+    "sleep",
+    "night",
+    "beds",
+    "time"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-sleep"
+  }
+}

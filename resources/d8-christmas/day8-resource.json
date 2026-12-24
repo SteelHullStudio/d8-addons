@@ -1,0 +1,26 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 27,
+  "name": "d8-christmas",
+  "summary": "Christmas for the whole server: presents to find, Santa's sleigh brings the air drop, lights in the streets, trees at the traders and zombies in Santa hats. Starts and ends by itself.",
+  "category": "gameplay",
+  "kind": "resource",
+  "tags": [
+    "christmas",
+    "presents",
+    "santa",
+    "airdrop",
+    "lights",
+    "holiday",
+    "event"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-christmas",
+    "github": "https://github.com/SteelHullStudio/d8-christmas"
+  }
+}

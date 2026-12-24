@@ -1,0 +1,24 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 32,
+  "name": "d8-rooftop",
+  "summary": "Craft the game's three chimneys and three satellite dishes at the workbench, to finish a roof. Cost and crafting place in config.lua.",
+  "category": "building",
+  "kind": "resource",
+  "tags": [
+    "building",
+    "roof",
+    "chimney",
+    "satellite",
+    "crafting"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-rooftop"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 34,
+  "name": "d8-pallets",
+  "summary": "Open 212 of the game's pallets, bags, brick stacks, lumber, pipes and tyre stacks for what they show, then break them for the normal harvest.",
+  "category": "gameplay",
+  "kind": "resource",
+  "tags": [
+    "loot",
+    "pallets",
+    "looting",
+    "towns",
+    "resources"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-pallets"
+  }
+}

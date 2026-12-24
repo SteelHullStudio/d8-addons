@@ -1,0 +1,23 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 28,
+  "name": "d8-stacks",
+  "summary": "Bigger stacks for every item and block: the game's own size times your number, up to 65535, with exact sizes per item and items that keep their own.",
+  "category": "qol",
+  "kind": "resource",
+  "tags": [
+    "stacks",
+    "stack size",
+    "inventory",
+    "storage"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-stacks"
+  }
+}

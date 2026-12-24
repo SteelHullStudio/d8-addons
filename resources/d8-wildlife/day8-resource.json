@@ -1,0 +1,25 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 29,
+  "name": "d8-wildlife",
+  "summary": "A switch per animal: bears, boars, zombie dogs, snakes, vultures, wolves and coyotes, insect and bee swarms. POI sleepers and challenges keep working.",
+  "category": "creatures",
+  "kind": "resource",
+  "tags": [
+    "animals",
+    "wildlife",
+    "vultures",
+    "dogs",
+    "bears",
+    "spawns"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-wildlife"
+  }
+}

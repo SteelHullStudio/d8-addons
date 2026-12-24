@@ -1,0 +1,27 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 8,
+  "name": "Day8 Addons",
+  "summary": "Twenty-six standalone resources for any Day8 server: Christmas, world map, minimap, radar, sitting, emotes, doors, radios, TVs, weight, build helpers, sleeping, bigger stacks and more.",
+  "category": "qol",
+  "kind": "resource",
+  "tags": [
+    "addons",
+    "sit",
+    "doors",
+    "lockpicking",
+    "crops",
+    "autosort",
+    "minimap",
+    "radar"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-addons"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 23,
+  "name": "d8-weight",
+  "summary": "Encumbrance: what you carry has weight; heavy and overloaded slow you down and cost stamina.",
+  "category": "gameplay",
+  "kind": "resource",
+  "tags": [
+    "weight",
+    "encumbrance",
+    "inventory",
+    "survival",
+    "realism"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-weight"
+  }
+}

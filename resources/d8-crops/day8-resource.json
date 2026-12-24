@@ -1,0 +1,23 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 11,
+  "name": "d8-crops",
+  "summary": "Live crop growth stage, percentage and time remaining for vanilla and modded crops.",
+  "category": "qol",
+  "kind": "resource",
+  "tags": [
+    "crops",
+    "farming",
+    "growth",
+    "hud"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-crops"
+  }
+}

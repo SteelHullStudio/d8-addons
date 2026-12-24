@@ -1,0 +1,23 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 35,
+  "name": "d8-starterkit",
+  "summary": "New characters pick one of 15 starter classes of equal value, from Hunter to Medic, in the game's 14 languages. Change any pack or add your own.",
+  "category": "gameplay",
+  "kind": "resource",
+  "tags": [
+    "starter kit",
+    "classes",
+    "new players",
+    "spawn"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/14618",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-starterkit"
+  }
+}
