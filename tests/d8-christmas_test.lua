@@ -79,6 +79,7 @@ local function natives()
         if y <= top then return { name = world.water and 'water' or 'terrForestGround' } end
         return { name = 'air' }
     end
+    _G.GetWorldPOIs = function() return world.pois or {} end
     _G.IsUnderRoof = function() return world.roof end
     _G.IsBloodMoon = function() return world.blood end
     local n = 0
@@ -106,7 +107,7 @@ local function start()
     commands, D8Xmas, Xmas, Config = {}, nil, nil, nil
     natives()
     assert(loadfile(R .. 'config.default.lua'))()
-    for _, f in ipairs({ 'shared/season.lua', 'shared/parts.lua', 'server/main.lua', 'server/welcome.lua', 'server/chat.lua', 'server/presents.lua', 'server/loot.lua', 'server/santa.lua', 'server/neighbours.lua' }) do assert(loadfile(R .. f))() end
+    for _, f in ipairs({ 'shared/season.lua', 'shared/parts.lua', 'server/main.lua', 'server/welcome.lua', 'server/chat.lua', 'server/presents.lua', 'server/loot.lua', 'server/santa.lua', 'server/neighbours.lua', 'server/squares.lua' }) do assert(loadfile(R .. f))() end
 end
 local function go() raise('onResourceStart', 'd8-christmas') end
 local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
@@ -329,6 +330,31 @@ resources = {}
 -- ---------------------------------------------------------------------------------------------------------------
 -- What the game gets at the start of the server
 -- ---------------------------------------------------------------------------------------------------------------
+local LOTS = { { name = 'house_old_01', x = 0, z = 0, sizeX = 20, sizeZ = 20 }, { name = 'park_01', x = 10, y = 60, z = 0, sizeX = 40, sizeZ = 40 }, { name = 'parking_lot_01', x = 0, z = 0, sizeX = 9, sizeZ = 9 },
+    { name = 'trader_bob', x = 2000, y = 60, z = 0, sizeX = 60, sizeZ = 60 }, { name = 'trader_jen', x = 300, y = 60, z = 0, sizeX = 60, sizeZ = 40 }, { name = 'downtown_filler_plaza_02', x = 900, y = 60, z = 0, sizeX = 42, sizeZ = 42 } }
+set(12, 24, 12); players = {}; world.pois = LOTS
+start(); player(1, 300, 0); go()
+local P = D8Xmas.SquarePlaces(LOTS, {})
+check(#P == 4 and P[1].name == 'trader_jen' and P[2].name == 'trader_bob' and P[3].name == 'park_01', 'trees at the traders first, then parks and plazas, never on a parking lot')
+check(#D8Xmas.SquarePlaces(LOTS, { Traders = false }) == 2 and #D8Xmas.SquarePlaces(LOTS, { Parks = false }) == 2 and #D8Xmas.SquarePlaces(LOTS, { Most = 1 }) == 1, 'and the settings for it')
+local function decos(name) local l = {} for _, o in pairs(objects) do if o.model:find(name, 1, true) then l[#l + 1] = o end end return l end
+run(30000)
+check(#decos('Deco_') == 0 and Xmas.squares() == 0, 'no tree where the ground is not level')
+local rough = _G.GetTerrainHeight; _G.GetTerrainHeight = function() return world.ground end
+local rock = _G.GetBlock; _G.GetBlock = function(_, y) return { name = y <= world.ground and 'terrAsphalt' or 'air' } end
+run(130000); check(#decos('Deco_') == 0, 'nor on a road')
+_G.GetBlock = function(_, y) return { name = y <= world.ground and 'terrForestGround' or 'air' } end
+run(130000)
+local tree = decos('Deco_TreeLarge')
+check(#tree == 1 and Xmas.squares() == 1, 'one tree beside the trader where the player is, not yet at the others')
+local tx, tz = tree[1] and tree[1].pos.x or 300, tree[1] and tree[1].pos.z or 0
+check(math.abs(tx - 300) > 30 or math.abs(tz) > 20, 'outside the walls of the trader')
+check(#decos('Deco_Snowman') == 1 and #decos('Deco_Presents') == 2 and #decos('Deco_CandyCane') == 2, 'with a snowman, presents and candy canes')
+run(300000); check(#decos('Deco_TreeLarge') == 1, 'and it stays at one')
+players[1].position.x = 2000; run(10000); check(#decos('Deco_TreeLarge') == 2, 'the next one when a player comes there')
+raise('onResourceStop', 'd8-christmas'); check(#decos('Deco_') == 0, 'and all of it is gone when the resource stops')
+_G.GetTerrainHeight, _G.GetBlock, world.pois = rough, rock, nil
+
 local made = {}
 local function content(m, d, change)
     made = { items = {}, recipes = {}, containers = {}, patches = {}, texts = {}, assets = {} }

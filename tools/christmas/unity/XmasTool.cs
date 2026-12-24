@@ -253,7 +253,7 @@ public static partial class XmasTool
         Mesh deerMesh = Keep(MakeMesh(de.meshes[0], out var deerMats));
         var sleigh = sl.meshes[0]; var bulbs = sl.meshes[1];
         var root = new GameObject("SleighTeam"); var t = new GameObject("Team").transform; t.SetParent(root.transform, false); t.localPosition = new Vector3(0, -1.0f, -4.6f);
-        Part("Sleigh", t, sleigh); Part("SleighBulbs", t, bulbs, false); Part("Traces", t, tr.meshes[0]); Part("TracesBulbs", t, tr.meshes[1], false);
+        Part("Sleigh", t, sleigh); Part("SleighBulbs", t, bulbs, false); Part("Santa", t, Load("santa").meshes[0]); Part("Traces", t, tr.meshes[0]); Part("TracesBulbs", t, tr.meshes[1], false);
         var clip = new AnimationClip { name = "Fly", legacy = true, wrapMode = WrapMode.Loop, frameRate = 30 };
         for (int i = 0; i < 8; i++)
         {
@@ -294,7 +294,7 @@ public static partial class XmasTool
         var big = new GameObject("SleighTeamDrop"); var copy = UnityEngine.Object.Instantiate(root, big.transform); copy.name = "Big"; copy.transform.localScale = Vector3.one * 3.2f;
         foreach (var l in copy.GetComponentsInChildren<Light>()) { l.range *= 3.2f; l.intensity *= 1.4f; }
         // only the sleigh, to stand somewhere or to go in front of the game's own deer
-        var alone = new GameObject("Sleigh"); Copy(t.Find("Sleigh"), alone.transform); Copy(t.Find("SleighBulbs"), alone.transform); Lamp("Lantern", alone.transform, new Vector3(0, 1.75f, 1.55f), new Color(1, .66f, .32f), 7, 1.8f);
+        var alone = new GameObject("Sleigh"); Copy(t.Find("Sleigh"), alone.transform); Copy(t.Find("SleighBulbs"), alone.transform); Copy(t.Find("Santa"), alone.transform); Lamp("Lantern", alone.transform, new Vector3(0, 1.75f, 1.55f), new Color(1, .66f, .32f), 7, 1.8f);
         Prefab(root); Prefab(big); Prefab(alone);
     }
 
@@ -335,6 +335,7 @@ public static partial class XmasTool
         }
         Shot("SleighTeam", "day", 62, 8, 19, new Vector3(0, .3f, 0), false, -99, .2f);
         Shot("SleighTeam", "night", 62, -14, 17, new Vector3(0, .2f, 0), true, -99, .45f);
+        Shot("Sleigh", "santa", 28, 8, 2.6f, new Vector3(0, 1.5f, 0), false, 0, 0);
         Shot("Sleigh", "close", 48, 14, 6.5f, new Vector3(0, 1.05f, 0), false, 0, 0);
         Shot("PresentCrate", "day", 35, 18, 4.4f, new Vector3(0, .65f, 0), false, 0, 0);
         Shot("PresentCrate", "night", 35, 10, 5.5f, new Vector3(0, .9f, 0), true, 0, 0);

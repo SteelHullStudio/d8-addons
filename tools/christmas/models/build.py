@@ -8,7 +8,7 @@ from lib import *
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 quick = '--quick' in args
-names = [a for a in args if not a.startswith('--')] or ['presents', 'crate', 'sleigh', 'traces', 'deer']
+names = [a for a in args if not a.startswith('--')] or ['presents', 'crate', 'sleigh', 'santa', 'traces', 'deer']
 PIC = os.path.join(OUT, 'pictures'); os.makedirs(PIC, exist_ok=True)
 Q = 0.5 if quick else 1
 
@@ -45,7 +45,7 @@ if 'crate' in names:
 if 'sleigh' in names:
     fresh(); import sleigh
     parts, bulbs = sleigh.sleigh()
-    parts += sleigh.santa()
+    parts += sleigh.reins()
     o = join(parts, 'Sleigh'); print('sleigh triangles', tris(o), flush=True)
     groups = {}
     for n, b in bulbs: groups.setdefault(n, []).append(b)
@@ -59,7 +59,11 @@ if 'sleigh' in names:
     b = join(lights, 'Bulbs')
     write('sleigh', dict(meshes=[mesh(o, 'Sleigh'), mesh(b, 'SleighBulbs')]))
     picture(os.path.join(PIC, 'sleigh_side.png'), (6.2, 2.2, 1.9), (0, 0.1, 1.05), (1100, 640), 50)
-    picture(os.path.join(PIC, 'santa.png'), (1.6, 2.6, 2.1), (0, 0.0, 1.5), (720, 720), 60)
+
+if 'santa' in names:
+    fresh(); import santa
+    o = santa.santa(int(2048 * Q)); print('santa triangles', tris(o), flush=True); write('santa', dict(meshes=[mesh(o, 'Santa')]))
+    picture(os.path.join(PIC, 'santa.png'), (0.42, 1.35, 1.80), (0, 0.06, 1.735), (760, 760), 70, 16, 3.0, (0.42, 0.50, 0.62), 0.8)
 
 if 'traces' in names:
     fresh(); import sleigh

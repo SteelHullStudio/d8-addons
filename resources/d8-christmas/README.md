@@ -17,6 +17,8 @@ Day8: no mod to install, no texture pack.
 - **Presents between the loot.** Now and then a mailbox, a coffin or a safe holds a present. An air drop always holds three.
 - **A present is a surprise:** gingerbread, hot chocolate, candy canes, casino coins, ammo, bandages, a Santa hat... or coal.
 - **Santa flies over on Christmas Eve**, low over every group of players, and drops presents with their name on it.
+- **A tall lit tree beside every trader and in the parks**, with a snowman, presents and candy canes. They are not part of the
+  world: take the resource out and they are gone.
 - **A welcome** on the screen, **friendly lines** in the chat now and then (never during a fight or a blood moon) and **short
   tunes** of our own. A player who wants none of it types `/christmas quiet`.
 - **Hot chocolate, gingerbread and candy canes** to cook at a campfire. They keep the cold out for a while.

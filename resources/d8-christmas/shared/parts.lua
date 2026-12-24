@@ -11,6 +11,7 @@ D8Xmas.Parts = {
     { id = 'loot', title = 'Presents in containers', text = 'Now and then there is a present between the loot.' },
     { id = 'airdrop', title = 'Air drop by sleigh', text = 'Santa\'s sleigh brings the air drop instead of the plane, and the crate is a big present. See it now with spawnairdrop in the console (F1).', fixed = true },
     { id = 'santa', title = 'Santa flies over', text = 'On Christmas Eve Santa comes low over every group of players and drops presents.', try = 'Call Santa' },
+    { id = 'squares', title = 'Trees in town', text = 'A tall lit tree with a snowman and presents beside every trader and in the parks.' },
     { id = 'snow', title = 'Snow', text = 'Snowfall and snow on the ground everywhere, by d8-weather.' },
     { id = 'music', title = 'Carols', text = 'Our own carols from the speakers in the world, by d8-radio.' },
 }
