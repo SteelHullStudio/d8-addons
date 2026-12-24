@@ -13,6 +13,7 @@ D8Xmas.Parts = {
     { id = 'santa', title = 'Santa flies over', text = 'On Christmas Eve Santa comes low over every group of players and drops presents.', try = 'Call Santa' },
     { id = 'decorations', title = 'Decorations', text = 'A block to decorate with: hold it, hold R, and choose a star, a snowman, a string of lights and more. /christmas give all, or the button.', try = 'Give to all' },
     { id = 'snow', title = 'Snow', text = 'Snowfall and snow on the ground everywhere, by d8-weather.' },
+    { id = 'cars', title = 'Christmas cars', text = 'Players dress their vehicle with /christmas car: a pattern over the body, lights along the sills and the roof, a wreath on the front and a small tree on the roof. Admins dress them all with /christmas cars.', try = 'Dress my vehicle' },
     { id = 'music', title = 'Carols', text = 'Our own carols from the speakers in the world, by d8-radio.' },
 }
 
