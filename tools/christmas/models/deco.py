@@ -214,10 +214,10 @@ def tree(kit, name, H, R, seed, stand, balls, ball_r, turns, step, bulb_r, color
         if lod < 2:
             kinds = ['ball_red', 'ball_gold', 'ball_red', 'ball_snow']; low = '' if lod == 0 else '_low'
             for i, (p, az, L, ft) in enumerate(pick(tips0, balls, random.Random(seed + 1), 0.0, 0.86, 0.15 * (h / 2) ** 0.5)):
-                s = ball_r / 0.04 * rnd.uniform(0.82, 1.12); q = np.array(p) * ((0.93, 0.93, 1) if lod == 0 else (0.84, 0.84, 1)); g.stamp(kit.part[kinds[i % 4] + low], turned((q[0], q[1], q[2] - 0.055 * s), rnd.uniform(0, 6), s))
+                s = ball_r / 0.04 * rnd.uniform(0.82, 1.12); q = np.array(p) * ((0.85, 0.85, 1) if lod == 0 else (0.80, 0.80, 1)); g.stamp(kit.part[kinds[i % 4] + low], turned((q[0], q[1], q[2] - 0.055 * s), rnd.uniform(0, 6), s))
             if lod == 0:
                 for i, (p, az, L, ft) in enumerate(pick(tips0, max(4, balls // 4), random.Random(seed + 9), 0.02, 0.75, 0.3)):
-                    q = np.array(p) * (0.90, 0.90, 1); what = ('canelet', 'cone_low', 'cookie', 'bell')[i % 4]; g.stamp(kit.part[what], turned((q[0], q[1], q[2] - 0.075 * ball_r / 0.04), az + math.pi / 2, ball_r / 0.034))
+                    q = np.array(p) * (0.84, 0.84, 1); what = ('canelet', 'cone_low', 'cookie', 'bell')[i % 4]; g.stamp(kit.part[what], turned((q[0], q[1], q[2] - 0.075 * ball_r / 0.04), az + math.pi / 2, ball_r / 0.034))
         n = string_round(g, kit, prof, z0, h, turns, step * (1 if lod == 0 else 2 if lod == 1 else 4), bulb_r * (1 if lod == 0 else 1.35 if lod == 1 else 2.0), colors, rnd, 0.0022 * (h / 2) ** 0.5 if lod == 0 else 0, 1)
         g.stamp(kit.part['star' if lod == 0 else 'star_low'], turned((0, 0, h * 0.975 + star * 0.42), 0, star / 0.22)); bulb(g, (0, 0, h * 0.975 + star * 0.42), star * 0.16, 'warm', 1, 1.0)
         lods.append(g)
@@ -232,7 +232,7 @@ def wreath(kit, name='Deco_Wreath', R=0.235, seed=3):
         for ringno, (rr, y, el) in enumerate(((R, 0.055, 0.15), (R * 1.10, 0.040, -0.05), (R * 0.90, 0.045, 0.05))):       # hangs on the wall: y is away from it
             for i in range(n):
                 a = 2 * math.pi * (i + ringno * 0.33 + rnd.uniform(-0.3, 0.3)) / n; c = np.array((math.cos(a) * rr, y, math.sin(a) * rr)); d = np.array((-math.sin(a), 0, math.cos(a))); o = np.array((math.cos(a), 0, math.sin(a)))
-                turn = (0.62, 0.95, -0.42)[ringno] + rnd.uniform(-0.25, 0.25); dirv = unit(d * math.cos(turn) + o * math.sin(turn) + np.array((0, 1, 0)) * (el + rnd.uniform(-0.05, 0.28))); flat_card(g, rnd.choice(('spray', 'tuft', 'fan')), c, dirv, np.array((0, 1.0, 0)), 0.122 * rnd.uniform(0.85, 1.2) * (1 if lod == 0 else 1.4), 1.25 if lod == 0 else 2.0, 1 if lod else 2, o)
+                turn = (0.62, 0.95, -0.42)[ringno] + rnd.uniform(-0.25, 0.25); dirv = unit(d * math.cos(turn) + o * math.sin(turn) + np.array((0, 1, 0)) * (el + rnd.uniform(-0.05, 0.28))); flat_card(g, rnd.choice(('spray', 'tuft', 'fan')), c, dirv, np.array((0, 1.0, 0)), 0.122 * rnd.uniform(0.85, 1.2) * (1 if lod == 0 else 1.12), 1.25 if lod == 0 else 2.2, 1 if lod else 2, o)
         g.stamp(kit.part['hoop'], Matrix.Translation((0, 0.035, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Scale(R / 0.27, 4))
         for i in range(9 if lod == 0 else 5): a = 2 * math.pi * (i + 0.35) / 9 + 0.25; g.stamp(kit.part['berries'], Matrix.Translation((math.cos(a) * R * 1.02, 0.105, math.sin(a) * R * 1.02)) @ Matrix.Rotation(a + i, 4, 'Y') @ Matrix.Rotation(-math.pi / 2, 4, 'X'))
         for i in range(4 if lod == 0 else 2): a = 2 * math.pi * (i + 0.12) / 4 + 0.9; g.stamp(kit.part['cone' if lod == 0 else 'cone_low'], Matrix.Translation((math.cos(a) * R, 0.115, math.sin(a) * R)) @ Matrix.Rotation(a * 2, 4, 'Y') @ Matrix.Rotation(-0.9, 4, 'X') @ Matrix.Scale(1.15, 4))
@@ -240,7 +240,7 @@ def wreath(kit, name='Deco_Wreath', R=0.235, seed=3):
         g.stamp(kit.part['bow'], Matrix.Translation((0, 0.115, -R * 1.02)) @ Matrix.Scale(1.05, 4)); pts = []; m = 26 if lod == 0 else 14
         for i in range(m * 4 + 1): a = 2 * math.pi * i / (m * 4); q = np.array((math.cos(a) * R * (1.02 + 0.16 * math.sin(a * 9)), 0.118 + 0.012 * math.cos(a * 13), math.sin(a) * R * (1.02 + 0.16 * math.sin(a * 9)))); pts.append(q)
         if lod == 0: wire(g, kit, pts, 0.0016)
-        for i in range(m): bulb(g, pts[i * 4] + (0, 0.010, 0), 0.0088 * (1 if lod == 0 else 1.4), 'warm', 1)
+        for i in range(m): bulb(g, pts[i * 4] + (0, 0.010, 0), 0.0068 * (1 if lod == 0 else 1.5), 'warm', 1)
         lods.append(g)
     return dict(name=name, lods=lods, screens=[0.12, 0.008], capsules=[], boxes=[[0, 0, 0.07, 0.72, 0.72, 0.14]])
 
@@ -452,9 +452,9 @@ def lantern(kit):
     one = join(o, 'Lantern'); lib.bake(one, 'Lantern', 1024, ao=0.75, ao_dist=0.08); g = baked_geo(one, 'Lantern'); lods = [g, lighter(one, 620, 'Lantern')]
     for lod, q in enumerate(lods):
         for a in range(4): R = np.array(Matrix.Rotation(a * math.pi / 2, 3, 'Z')); p = np.array([(-0.092, w * 0.90, 0.055), (0.092, w * 0.90, 0.055), (0.092, w * 0.90, h + 0.03), (-0.092, w * 0.90, h + 0.03)]) @ R.T; n = np.tile(R @ np.array((0, 1.0, 0)), (4, 1)); q.add('Glass', p, n, [(0, 0), (1, 0), (1, 1), (0, 1)], [(0, 2, 1), (0, 3, 2)])
-        v, t = flame(); q.add('Bulbs', v * 0.9 + (0.001, 0, 0.163), unit(v - v.mean(0)), np.tile((0.125, 0.5), (len(v), 1)), t); rnd = random.Random(8)
+        v, t = flame(); q.add('Bulbs', v * 1.45 + (0.001, 0, 0.163), unit(v - v.mean(0)), np.tile((0.125, 0.5), (len(v), 1)), t); rnd = random.Random(8)
         for i in range(7 if lod == 0 else 4): a = (i - 3) * 0.42 + math.pi / 2; flat_card(q, ('spray', 'tuft')[i % 2], np.array((0, 0.128, h + 0.055)), unit(np.array((math.cos(a) * 1.1, 0.25, math.sin(a) * 0.35 - 0.28))), unit(np.array((0, 1.0, 0.8))), 0.135, 1.15, 2, np.array((0, 1.0, 0.5)))
-        q.stamp(kit.part['bow' if lod == 0 else 'bow_low'], Matrix.Translation((0, 0.155, h + 0.052)) @ Matrix.Rotation(-0.25, 4, 'X') @ Matrix.Scale(0.72, 4)); q.stamp(kit.part['berries'], Matrix.Translation((0.036, 0.165, h + 0.075)) @ Matrix.Rotation(-1.2, 4, 'X') @ Matrix.Scale(0.8, 4))
+        q.stamp(kit.part['bow' if lod == 0 else 'bow_low'], Matrix.Translation((0, 0.155, h + 0.064)) @ Matrix.Rotation(-0.25, 4, 'X') @ Matrix.Scale(0.54, 4)); q.stamp(kit.part['berries'], Matrix.Translation((0.036, 0.165, h + 0.075)) @ Matrix.Rotation(-1.2, 4, 'X') @ Matrix.Scale(0.8, 4))
     return dict(name='Deco_Lantern', lods=lods, screens=[0.09, 0.007], capsules=[], boxes=[[0, 0.24, 0, 0.27, 0.48, 0.27]])
 
 
