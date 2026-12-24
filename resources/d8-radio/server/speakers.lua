@@ -142,8 +142,7 @@ local function playOnSpeakers(opts)
         near = near,
         n = nextShow,
         -- the resource that started it: its shows stop with it (pass resource = GetCurrentResourceName())
-        by = (type(opts.resource) == 'string' and opts.resource)
-            or (type(rawget(_G, 'GetInvokingResource')) == 'function' and GetInvokingResource()) or nil,
+        by = type(opts.resource) == 'string' and opts.resource or nil,
     }
     sendShows()
     return id
