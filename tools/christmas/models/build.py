@@ -87,7 +87,9 @@ if 'deco' in names or some:
     import foliage, deco
     if not (os.path.exists(os.path.join(TEX, 'Fir_a.png')) and '--keepfir' in args): fresh(); foliage.picture_of_fir('Fir', int(2048 * Q), 8 if quick else 48)
     fresh(); kit = deco.make_kit(int(2048 * Q))
+    from collections import Counter
     for p in deco.everything(kit, some or None):
+        print('parts', p['name'], [{m: dict(Counter(len(x[3]) for x in l).most_common(7)) for m, l in g.m.items()} for g in p['lods']], flush=True)
         flat = lambda l: [float(c) for x in l for c in x]
         write('deco_' + p['name'], dict(name=p['name'], lods=[g.json(p['name'] + str(i)) for i, g in enumerate(p['lods'])], screens=p['screens'], boxes=flat(p['boxes']), capsules=flat(p['capsules'])))
 

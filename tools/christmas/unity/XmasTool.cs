@@ -199,8 +199,9 @@ public static partial class XmasTool
             var d = JsonUtility.FromJson<DecoD>(File.ReadAllText(f)); var g = new GameObject(d.name) { tag = "T_Block", layer = 16 }; var lods = new LOD[d.lods.Length];
             for (int i = 0; i < lods.Length; i++) { var p = Part("LOD" + i, g.transform, d.lods[i]); lods[i] = new LOD(d.screens[i], new Renderer[] { p.GetComponent<Renderer>() }); }
             var lg = g.AddComponent<LODGroup>(); lg.SetLODs(lods); lg.RecalculateBounds();
-            for (int i = 0; i + 5 < d.boxes.Length; i += 6) { var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(d.boxes[i], d.boxes[i + 1], d.boxes[i + 2]); c.size = new Vector3(d.boxes[i + 3], d.boxes[i + 4], d.boxes[i + 5]); }
+            // The game takes the first shape as the size of the block, so the one round the whole thing comes first.
             for (int i = 0; i + 4 < d.capsules.Length; i += 5) { var c = g.AddComponent<CapsuleCollider>(); c.center = new Vector3(d.capsules[i], d.capsules[i + 1], d.capsules[i + 2]); c.radius = d.capsules[i + 3]; c.height = d.capsules[i + 4]; }
+            for (int i = 0; i + 5 < d.boxes.Length; i += 6) { var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(d.boxes[i], d.boxes[i + 1], d.boxes[i + 2]); c.size = new Vector3(d.boxes[i + 3], d.boxes[i + 4], d.boxes[i + 5]); }
             Prefab(g);
         }
     }
@@ -335,6 +336,15 @@ public static partial class XmasTool
         Shot("PresentCrate", "day", 35, 18, 4.4f, new Vector3(0, .65f, 0), false, 0, 0);
         Shot("PresentCrate", "night", 35, 10, 5.5f, new Vector3(0, .9f, 0), true, 0, 0);
         Shot("Present_A", "day", 30, 24, 1.7f, new Vector3(0, .2f, 0), false, 0, 0);
+        // The decorations, near by day and by night, and at the distance where the lighter steps come in.
+        foreach (var d in new[] { ("Deco_TreeSmall", 1f, 4.4f, 0f), ("Deco_TreeLarge", 2.35f, 10.2f, 0f), ("Deco_Snowman", .92f, 4.0f, 0f), ("Deco_CandyCane", .8f, 3.5f, 0f), ("Deco_Wreath", 0f, 1.6f, -99f), ("Deco_Stocking", -.12f, 1.35f, -99f), ("Deco_Presents", .22f, 2.1f, 0f), ("Deco_Lantern", .26f, 1.25f, 0f) })
+        {
+            if (ab.LoadAsset<GameObject>(d.Item1) == null) continue;
+            var look = new Vector3(0, d.Item2, 0);
+            Shot(d.Item1, "day", 22, 9, d.Item3, look, false, d.Item4, 0); Shot(d.Item1, "night", 22, 9, d.Item3, look, true, d.Item4, 0);
+            var lg = ab.LoadAsset<GameObject>(d.Item1).GetComponent<LODGroup>(); var ls = lg.GetLODs();
+            for (int i = 0; i + 1 < ls.Length; i++) { float far = lg.size / (2 * Mathf.Tan(17 * Mathf.Deg2Rad) * ls[i].screenRelativeTransitionHeight) * QualitySettings.lodBias * 1.04f; cam.fieldOfView = 34 * d.Item3 / far; Shot(d.Item1, "far" + (i + 1), 22, 9, far, look, false, d.Item4, 0); cam.fieldOfView = 34; Debug.Log("[xmas] " + d.Item1 + " step " + (i + 1) + " from " + far.ToString("0") + " m at 34 degrees"); }
+        }
         ab.Unload(true); Debug.Log("[xmas] pictures in " + dir);
     }
 }

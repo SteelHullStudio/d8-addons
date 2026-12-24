@@ -111,6 +111,10 @@ class Kit:
         bpy.data.objects.remove(one); print('kit', {n: len(list(p.values())[0][3]) for n, p in self.part.items()}, flush=True)
         return self
 
+    def light(self, part, n):                  # the same part with at most n triangles, for far away
+        g = Geo(); g.stamp(self.part[part], Matrix.Identity(4)); o = g.object('x'); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(o.data); bm.free()
+        self.part[part + '_low'] = lighter(o, n, self.name).merged(); bpy.data.objects.remove(o)
+
     def middle(self, part):                    # one spot of the texture, for wires and the like
         p = list(self.part[part].values())[0]; t = p[3][len(p[3]) // 2]
         return p[2][t].mean(0)
@@ -175,7 +179,7 @@ def fir(geo, H, R, seed, bare=0.16, lod=0, fat=1.0):
 def string_round(geo, kit, prof, z0, H, turns, step, r, colors, rnd, wire_r=0.0022, detail=1, keep=0.93):
     pts, a, z, since, n = [], 0.0, z0 + 0.02 * H, 0.0, 0; top = H * 0.94
     while z < top:
-        rr = prof(z) * keep + 0.012 * math.sin(a * 7) + 0.004; p = np.array((math.cos(a) * rr, math.sin(a) * rr, z - 0.012 * math.sin(a * 7 + 1))); da = 0.055 / max(rr, 0.05)
+        rr = prof(z) * keep + 0.012 * math.sin(a * 7) + 0.004; p = np.array((math.cos(a) * rr, math.sin(a) * rr, z - 0.012 * math.sin(a * 7 + 1))); da = (0.085 if rr > 0.25 else 0.055) / max(rr, 0.05)
         if pts: since += np.linalg.norm(p - pts[-1])
         pts.append(p)
         if since >= step: since = 0; o = np.array((math.cos(a), math.sin(a), 0.25)); bulb(geo, p + o * r * 1.3, r, colors[n % len(colors)], detail); n += 1
@@ -202,11 +206,11 @@ def tree(kit, name, H, R, seed, stand, balls, ball_r, turns, step, bulb_r, color
         if lod < 2: tips, prof, z0 = fir(f, h, R, seed, base / h + 0.075, lod)
         else:                                                                    # far away: a few big sprigs
             _, prof, z0 = fir(Geo(), h, R, seed, base / h + 0.075, 1); r2 = random.Random(3)
-            for i in range(26): t = (i + 0.5) / 26; z = z0 + (h - z0) * t * 0.97; card(f, 'fan' if t > 0.45 else 'branch', (0, 0, z), i * 2.4, 0.05 + 0.9 * t * t, prof(z) * 1.05, 1.9, -0.2, 0.2, 0.0, 1, 0.0, soft=0.5)
+            for i in range(62): t = ((i + 0.5) / 62) ** 1.25; z = z0 + (h - z0) * t * 0.95; card(f, 'fan' if i % 3 else 'branch', (0, 0, z), i * 2.4, 0.02 + 0.95 * t * t + r2.uniform(-0.16, 0.22), prof(z) * r2.uniform(0.92, 1.08), 2.3, -0.2, 0.2, r2.uniform(-0.5, 0.5), 1, 0.0, soft=0.66)
             for i in range(2): card(f, 'spray', (0, 0, h * 0.90), i * 1.57, 1.45, h * 0.115, 1.2, 0, 0, 0, 1, 0, out=(1, 0.3, 0.4))
         g.eat(f)
         if lod == 0: tips0 = tips
-        g.stamp(kit.part[stand[0]], turned((0, 0, 0), 0.3)); g.stamp(kit.part['trunk'], Matrix.Diagonal((h / 2, h / 2, h * 0.93, 1)))
+        g.stamp(kit.part[stand[0] + ('' if lod == 0 else '_low')], turned((0, 0, 0), 0.3)); g.stamp(kit.part['trunk'], Matrix.Diagonal((h / 2, h / 2, h * 0.93, 1)))
         if lod < 2:
             kinds = ['ball_red', 'ball_gold', 'ball_red', 'ball_snow']; low = '' if lod == 0 else '_low'
             for i, (p, az, L, ft) in enumerate(pick(tips0, balls, random.Random(seed + 1), 0.0, 0.86, 0.15 * (h / 2) ** 0.5)):
@@ -215,7 +219,7 @@ def tree(kit, name, H, R, seed, stand, balls, ball_r, turns, step, bulb_r, color
                 for i, (p, az, L, ft) in enumerate(pick(tips0, max(4, balls // 4), random.Random(seed + 9), 0.02, 0.75, 0.3)):
                     q = np.array(p) * (0.90, 0.90, 1); what = ('canelet', 'cone_low', 'cookie', 'bell')[i % 4]; g.stamp(kit.part[what], turned((q[0], q[1], q[2] - 0.075 * ball_r / 0.04), az + math.pi / 2, ball_r / 0.034))
         n = string_round(g, kit, prof, z0, h, turns, step * (1 if lod == 0 else 2 if lod == 1 else 4), bulb_r * (1 if lod == 0 else 1.35 if lod == 1 else 2.0), colors, rnd, 0.0022 * (h / 2) ** 0.5 if lod == 0 else 0, 1)
-        g.stamp(kit.part['star' if lod < 2 else 'star'], turned((0, 0, h * 0.975 + star * 0.42), 0, star / 0.22)); bulb(g, (0, 0, h * 0.975 + star * 0.42), star * 0.16, 'warm', 1, 1.0)
+        g.stamp(kit.part['star' if lod == 0 else 'star_low'], turned((0, 0, h * 0.975 + star * 0.42), 0, star / 0.22)); bulb(g, (0, 0, h * 0.975 + star * 0.42), star * 0.16, 'warm', 1, 1.0)
         lods.append(g)
         if lod == 0: print(name, 'lights', n, flush=True)
     return dict(name=name, lods=lods, screens=[0.26, 0.085, 0.012], capsules=[[0, h * 0.45, 0, max(0.16, R * 0.42), h * 0.9]], boxes=[[0, base / 2, 0, 0.5 * stand[2], base, 0.5 * stand[2]]])
@@ -321,7 +325,9 @@ def make_kit(size=2048):
     b = [treats.lathe([(0.0, 0.040), (0.010, 0.039), (0.016, 0.030), (0.019, 0.012), (0.027, 0.0), (0.0255, 0.0), (0.016, 0.012), (0.0, 0.022)], 'gold', 14), ball((0, 0, -0.001), 0.0062, 'iron', 8), ring((0, 0, 0.045), 0.0055, 0.0055, 0.0013, 'gold', 8, 4, axis='y')]; k.add('bell', b, 1.8)
     k.add('crate', crate_stand(), 0.8); k.add('barrel', barrel_stand(), 0.62); k.add('trunk', [tube([(0, 0, 0.03), (0, 0, 0.3), (0, 0, 0.7), (0, 0, 1.0)], [0.036, 0.030, 0.017, 0.006], 'bark', 9)], 0.5)
     k.add('hoop', [ring((0, 0, 0), 0.27, 0.27, 0.022, 'bark', 28, 6)], 0.5); k.add('cable', [box((0, 0, 0), (0.05, 0.05, 0.01), 'cable')], 1.0)
-    return k.bake(size, ao=0.75, ao_dist=0.10)
+    k.bake(size, ao=0.75, ao_dist=0.10)
+    for n, t in (('crate', 150), ('barrel', 220), ('star', 70), ('bow', 380)): k.light(n, t)
+    return k
 
 
 # ------------------------------------------------------------------ bigger things, each with its own texture
@@ -390,13 +396,13 @@ def big_cane(kit, H=1.55, r=0.048):
     from patterns import along
     from treats import lathe
     k = H * 0.155; z0 = 0.05; pts = [(0, 0, z) for z in np.linspace(z0, H - k, 13)] + [(k - math.cos(a) * k, 0, H - k + math.sin(a) * k) for a in np.linspace(0.18, math.pi * 1.10, 15)]; o = along(tube(pts, [r] * (len(pts) - 1) + [r * 0.93], 'candy', 18, up=(0, 1, 0)), 18, 0.30, 1)
-    e = pts[-1]; cap = ball((e[0] + 0.004, 0, e[2]), r * 0.93, 'candy', 14); cap.data.uv_layers.new(name='Own'); base = [lathe([(0, 0), (0.175, 0.0), (0.182, 0.010), (0.178, 0.030), (0.160, 0.040), (0.070, 0.044), (0.066, 0.062), (0.0, 0.062)], 'lantern_iron', 28)]
+    e = pts[-1]; cap = ball((e[0] + 0.004, 0, e[2]), r * 0.93, 'candy', 14); l = cap.data.uv_layers.new(name='Own'); l.data.foreach_set('uv', np.tile(np.float32((0.0, 0.56)), len(l.data))); base = [lathe([(0, 0), (0.175, 0.0), (0.182, 0.010), (0.178, 0.030), (0.160, 0.040), (0.070, 0.044), (0.066, 0.062), (0.0, 0.062)], 'lantern_iron', 28)]
     for i in range(6): a = i * math.pi / 3; base.append(tube([(math.cos(a) * 0.125, math.sin(a) * 0.125, 0.036), (math.cos(a) * 0.125, math.sin(a) * 0.125, 0.048)], 0.011, 'lantern_iron', 6))
     o = join([o, cap] + base, 'BigCane'); lib.bake(o, 'BigCane', 1024, ao=0.7, ao_dist=0.12); g = baked_geo(o, 'BigCane'); lods = [g, lighter(o, 420, 'BigCane')]
     for lod, q in enumerate(lods):
         rnd = random.Random(4)
         for i in range(12 if lod == 0 else 5): a = 2 * math.pi * i / (12 if lod == 0 else 5) + 0.2; d = unit(np.array((math.cos(a), 0.35, math.sin(a) * 0.9 - 0.25))); flat_card(q, ('spray', 'tuft', 'fan')[i % 3], np.array((0, r * 0.95, H * 0.60)), d, np.array((0, 1.0, 0)), rnd.uniform(0.20, 0.27), 1.2, 2, np.array((math.cos(a), 0.6, math.sin(a))))
-        q.stamp(kit.part['bow'], Matrix.Translation((0, r + 0.045, H * 0.60)) @ Matrix.Scale(1.35, 4)); q.stamp(kit.part['bell'], Matrix.Translation((-0.028, r + 0.085, H * 0.60 - 0.085)) @ Matrix.Rotation(0.3, 4, 'Y') @ Matrix.Scale(1.25, 4)); q.stamp(kit.part['bell'], Matrix.Translation((0.032, r + 0.082, H * 0.60 - 0.098)) @ Matrix.Rotation(-0.25, 4, 'Y') @ Matrix.Scale(1.25, 4)); q.stamp(kit.part['berries'], Matrix.Translation((0.05, r + 0.065, H * 0.60 + 0.035)) @ Matrix.Rotation(-1.4, 4, 'X'))
+        q.stamp(kit.part['bow' if lod == 0 else 'bow_low'], Matrix.Translation((0, r + 0.045, H * 0.60)) @ Matrix.Scale(1.35, 4)); q.stamp(kit.part['bell'], Matrix.Translation((-0.028, r + 0.085, H * 0.60 - 0.085)) @ Matrix.Rotation(0.3, 4, 'Y') @ Matrix.Scale(1.25, 4)); q.stamp(kit.part['bell'], Matrix.Translation((0.032, r + 0.082, H * 0.60 - 0.098)) @ Matrix.Rotation(-0.25, 4, 'Y') @ Matrix.Scale(1.25, 4)); q.stamp(kit.part['berries'], Matrix.Translation((0.05, r + 0.065, H * 0.60 + 0.035)) @ Matrix.Rotation(-1.4, 4, 'X'))
     return dict(name='Deco_CandyCane', lods=lods, screens=[0.13, 0.010], capsules=[[0.0, H / 2, 0, 0.09, H]], boxes=[[k, H - k * 0.6, 0, k * 1.6, k * 1.6, 0.12]])
 
 
@@ -406,11 +412,11 @@ def stocking(kit):
     path = curve([(0.0, 0.052, 0.050), (0.0, 0.055, -0.060), (0.0, 0.058, -0.180), (0.004, 0.058, -0.262), (0.040, 0.056, -0.340), (0.105, 0.052, -0.372), (0.170, 0.047, -0.368), (0.215, 0.042, -0.355)], 7); w = np.interp(np.linspace(0, 1, len(path)), [0, 0.2, 0.42, 0.56, 0.68, 0.80, 0.92, 1.0], [0.086, 0.083, 0.078, 0.084, 0.082, 0.070, 0.060, 0.020]); th = np.interp(np.linspace(0, 1, len(path)), [0, 0.3, 0.55, 0.8, 0.95, 1], [0.046, 0.044, 0.046, 0.042, 0.034, 0.012])
     hi = along(tube(path, list(zip(map(float, w), map(float, th))), 'nordic', 56, up=(0, 1, 0)), 56, 0.62, 1); apply(hi, 'SUBSURF', levels=2, render_levels=2); displaced(hi, (0.085, 0.020), (0.032, 0.0055)); extra = []
     cuff = tube([(0, 0.052, 0.074), (0, 0.052, 0.068), (0, 0.054, 0.030), (0, 0.055, -0.012), (0, 0.055, -0.018)], [(0.078, 0.040), (0.097, 0.056), (0.105, 0.063), (0.100, 0.058), (0.080, 0.042)], 'fleece', 40, 4, up=(0, 1, 0)); apply(cuff, 'SUBSURF', levels=2, render_levels=2); displaced(cuff, (0.022, 0.016), (0.009, 0.0075)); extra.append(cuff)
-    patch = sheet(lambda u, v: (-0.052 + 0.062 * u + 0.006 * v, 0.106 - 0.018 * (u - 0.5) ** 2 * 4, -0.215 + 0.066 * v), 10, 10, 'burlap', 0.004); displaced(patch, (0.05, 0.010)); extra.append(patch)
-    for i in range(20): s, t = divmod(i, 5); a = (t + 0.5) / 5; x, z = ((a, 0), (1, a), (a, 1), (0, a))[s]; dx, dz = ((0, 1), (1, 0), (0, 1), (1, 0))[s]; c = Vector((-0.052 + 0.062 * x + 0.006 * z, 0.1085 - 0.018 * (x - 0.5) ** 2 * 4, -0.215 + 0.066 * z)); d = Vector((dx, 0, dz)) * 0.0065; extra.append(tube([c - d - Vector((0, 0.004, 0)), c + Vector((0, 0.0012, 0)), c + d - Vector((0, 0.004, 0))], 0.0012, 'thread', 5, 2))
+    patch = sheet(lambda u, v: (-0.040 + 0.066 * u + 0.006 * v, 0.16, -0.225 + 0.070 * v), 16, 16, 'burlap'); on_it = lambda o, off: apply(o, 'SHRINKWRAP', target=hi, wrap_method='PROJECT', use_project_y=True, use_negative_direction=True, use_positive_direction=False, offset=off); on_it(patch, 0.0022); apply(patch, 'SOLIDIFY', thickness=0.0022, offset=0); extra.append(patch)
+    for i in range(20): s, t = divmod(i, 5); a = (t + 0.5) / 5; x, z = ((a, 0), (1, a), (a, 1), (0, a))[s]; dx, dz = ((0, 1), (1, 0), (0, 1), (1, 0))[s]; c = Vector((-0.040 + 0.066 * x + 0.006 * z, 0.16, -0.225 + 0.070 * z)); d = Vector((dx, 0, dz)) * 0.0065; hit = hi.ray_cast(c, Vector((0, -1, 0))); c = hit[1] + Vector((0, 0.0036, 0)); extra.append(tube([c - d - Vector((0, 0.003, 0)), c + Vector((0, 0.0012, 0)), c + d - Vector((0, 0.003, 0))], 0.0013, 'thread', 5, 2))
     loop = [tube([(-0.070, 0.050, 0.045), (-0.074, 0.040, 0.110), (-0.066, 0.030, 0.160), (-0.058, 0.040, 0.110), (-0.060, 0.050, 0.045)], (0.0085, 0.0022), 'velvet_red', 6, 4, up=(1, 0, 0)), tube([(-0.066, 0.0, 0.152), (-0.066, 0.044, 0.157)], 0.0032, 'lantern_iron', 7), ball((-0.066, 0.046, 0.157), (0.0085, 0.0030, 0.0085), 'lantern_iron', 10)]
     def copy(o, n): c = o.copy(); c.data = o.data.copy(); bpy.context.collection.objects.link(c); apply(c, 'DECIMATE', ratio=min(1, n / tris(c))); return c
-    lows = join([copy(hi, 900), copy(cuff, 420), copy(patch, 60)] + [copy(l, 90) for l in loop], 'low'); high = join([hi] + extra + loop, 'high'); bake_down([high], lows, 'Stocking', 1024, 0.010, 0.85, 24, 0.06); bpy.data.objects.remove(high)
+    lows = join([copy(hi, 1300), copy(cuff, 420)] + [copy(l, 90) for l in loop], 'low'); high = join([hi] + extra + loop, 'high'); bake_down([high], lows, 'Stocking', 1024, 0.010, 0.85, 24, 0.06); bpy.data.objects.remove(high)
     g = baked_geo(lows, 'Stocking'); lods = [g, lighter(lows, 420, 'Stocking')]
     for q in lods:
         q.stamp(kit.part['canelet'], Matrix.Translation((0.040, 0.050, 0.125)) @ Matrix.Rotation(0.25, 4, 'Y') @ Matrix.Rotation(1.4, 4, 'Z') @ Matrix.Scale(1.35, 4)); q.stamp(kit.part['canelet'], Matrix.Translation((0.066, 0.064, 0.105)) @ Matrix.Rotation(0.48, 4, 'Y') @ Matrix.Rotation(2.0, 4, 'Z') @ Matrix.Scale(1.15, 4)); q.stamp(kit.part['cookie'], Matrix.Translation((-0.026, 0.066, 0.092)) @ Matrix.Rotation(-0.22, 4, 'Y') @ Matrix.Scale(0.92, 4))
@@ -420,10 +426,10 @@ def stocking(kit):
 
 def pile(kit):
     from presents import gift
-    R = lambda a: Matrix.Rotation(a, 4, 'Z'); o = gift((0.46, 0.38, 0.26), 'paper_stars', 'satin_gold', 0.045, (-0.14, -0.06, 0), R(0.18), 4, 1, 2); o += gift((0.30, 0.30, 0.34), 'paper_flakes', 'satin_cream', 0.040, (0.24, -0.08, 0), R(-0.30), 4, 1, 5, lid=True); o += gift((0.30, 0.24, 0.17), 'paper_plaid', 'satin_red', 0.034, (0.02, 0.25, 0), R(0.45), 4, 1, 8); o += gift((0.27, 0.22, 0.15), 'kraft', 'thread', 0.012, (-0.17, -0.08, 0.262), R(-0.35), 2, 1, 3)
+    R = lambda a: Matrix.Rotation(a, 4, 'Z'); o = gift((0.46, 0.38, 0.26), 'paper_stars', 'satin_gold', 0.045, (-0.14, -0.06, 0), R(0.18), 4, 1, 2, knot=False); o += gift((0.30, 0.30, 0.34), 'paper_flakes', 'satin_cream', 0.040, (0.24, -0.08, 0), R(-0.30), 4, 1, 5, lid=True); o += gift((0.30, 0.24, 0.17), 'paper_plaid', 'satin_red', 0.034, (0.02, 0.25, 0), R(0.45), 4, 1, 8); o += gift((0.27, 0.22, 0.15), 'kraft', 'thread', 0.012, (-0.17, -0.08, 0.262), R(-0.35), 2, 1, 3)
     o += gift((0.17, 0.17, 0.13), 'paper_trees', 'satin_gold', 0.024, (-0.30, 0.24, 0), R(0.9), 4, 1, 6); one = join(o, 'Pile'); lib.bake(one, 'Presents', 2048, ao=0.85, ao_dist=0.14); g = baked_geo(one, 'Presents'); lods = [g, lighter(one, 2200, 'Presents'), lighter(one, 520, 'Presents')]
     for q in lods[:2]:
-        for i in range(3): flat_card(q, 'spray', np.array((-0.17, -0.08, 0.420)), unit(np.array((math.cos(i * 2.1), math.sin(i * 2.1), 0.15))), UP, 0.12, 1.1, 2, UP)
+        for i in range(3): flat_card(q, 'spray', np.array((-0.17, -0.08, 0.420)), unit(np.array((math.cos(i * 2.1), math.sin(i * 2.1), 0.15))), UP, 0.12, 1.1, 2, np.array((0, 0.5, 1.0)))
         q.stamp(kit.part['berries'], Matrix.Translation((-0.17, -0.08, 0.428))); q.stamp(kit.part['cone' if q is g else 'cone_low'], Matrix.Translation((0.27, 0.23, 0.026)) @ Matrix.Rotation(1.35, 4, 'X'))
     return dict(name='Deco_Presents', lods=lods, screens=[0.12, 0.045, 0.008], capsules=[], boxes=[[0.0, 0.17, 0.02, 0.86, 0.34, 0.72]])
 
@@ -448,7 +454,7 @@ def lantern(kit):
         for a in range(4): R = np.array(Matrix.Rotation(a * math.pi / 2, 3, 'Z')); p = np.array([(-0.092, w * 0.90, 0.055), (0.092, w * 0.90, 0.055), (0.092, w * 0.90, h + 0.03), (-0.092, w * 0.90, h + 0.03)]) @ R.T; n = np.tile(R @ np.array((0, 1.0, 0)), (4, 1)); q.add('Glass', p, n, [(0, 0), (1, 0), (1, 1), (0, 1)], [(0, 2, 1), (0, 3, 2)])
         v, t = flame(); q.add('Bulbs', v * 0.9 + (0.001, 0, 0.163), unit(v - v.mean(0)), np.tile((0.125, 0.5), (len(v), 1)), t); rnd = random.Random(8)
         for i in range(7 if lod == 0 else 4): a = (i - 3) * 0.42 + math.pi / 2; flat_card(q, ('spray', 'tuft')[i % 2], np.array((0, 0.128, h + 0.055)), unit(np.array((math.cos(a) * 1.1, 0.25, math.sin(a) * 0.35 - 0.28))), unit(np.array((0, 1.0, 0.8))), 0.135, 1.15, 2, np.array((0, 1.0, 0.5)))
-        q.stamp(kit.part['bow'], Matrix.Translation((0, 0.155, h + 0.052)) @ Matrix.Rotation(-0.25, 4, 'X') @ Matrix.Scale(0.72, 4)); q.stamp(kit.part['berries'], Matrix.Translation((0.036, 0.165, h + 0.075)) @ Matrix.Rotation(-1.2, 4, 'X') @ Matrix.Scale(0.8, 4))
+        q.stamp(kit.part['bow' if lod == 0 else 'bow_low'], Matrix.Translation((0, 0.155, h + 0.052)) @ Matrix.Rotation(-0.25, 4, 'X') @ Matrix.Scale(0.72, 4)); q.stamp(kit.part['berries'], Matrix.Translation((0.036, 0.165, h + 0.075)) @ Matrix.Rotation(-1.2, 4, 'X') @ Matrix.Scale(0.8, 4))
     return dict(name='Deco_Lantern', lods=lods, screens=[0.09, 0.007], capsules=[], boxes=[[0, 0.24, 0, 0.27, 0.48, 0.27]])
 
 
