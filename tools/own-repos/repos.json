@@ -190,7 +190,8 @@
    "topics": [
     "screenshots",
     "camera"
-   ]
+   ],
+   "hold": true
   },
   "d8-sit": {
    "about": "Sit or lie down on any vanilla or modded chair, bench, stool, sofa or bed.",
@@ -248,7 +249,8 @@
     "tour",
     "camera",
     "showcase"
-   ]
+   ],
+   "hold": true
   },
   "d8-tv": {
    "about": "TV blocks show live in-world screens: a clock and news ticker, a slideshow and server info, synced for everyone.",
