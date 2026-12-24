@@ -27,6 +27,7 @@ Config = {
     -- {name} the player, {days} days until Christmas. One text for each kind of day.
     Welcome = {
         Seconds = 9,
+        Top = 22,          -- how far from the top of the screen, in percent; never higher than just under the weather badge
         Title = {
             advent = 'Welcome, {name}!',
             eve = 'Merry Christmas Eve, {name}!',

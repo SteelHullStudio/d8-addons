@@ -13,6 +13,7 @@ local function greet(src)
         title = D8Xmas.Fill(w.Title and w.Title[Xmas.phase] or 'Merry Christmas, {name}!', words),
         text = D8Xmas.Fill(w.Text and w.Text[Xmas.phase] or '', words),
         seconds = tonumber(w.Seconds) or 9,
+        top = tonumber(w.Top) or 22,
     })
 end
 
