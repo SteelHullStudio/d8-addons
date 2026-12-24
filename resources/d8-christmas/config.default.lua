@@ -18,6 +18,7 @@ Config = {
         loot = true,       -- presents in the game's containers
         airdrop = true,    -- Santa's sleigh instead of the plane, a big present instead of the crate (after a restart)
         santa = true,      -- Santa flies over on Christmas Eve
+        lights = true,     -- garlands and figures on the lamp posts of the towns (needs Day8Core 0.7.235)
         decorations = true, -- the block to decorate with (needs Day8Core 0.7.235)
         snow = true,       -- needs d8-weather
         music = true,      -- needs d8-radio 0.2.0
@@ -152,6 +153,17 @@ Config = {
         Height = 38,            -- metres above the ground
         Speed = 24,             -- metres a second
         Presents = 2,           -- presents he drops for each player there
+    },
+
+    -- Lights in the streets: garlands between the lamp posts of the towns, and a figure on a post here and there. One kind per
+    -- street; from 18 to 26 December there are more of them. Every game draws them itself, nothing is sent and no block changes.
+    Lights = {
+        From = 20,              -- they go on at this hour of the game's clock, one after the other along the street
+        To = 6,                 -- and off at this hour
+        Always = false,         -- true = on all day
+        Distance = 100,         -- how far away a player sees them, in metres (30 to 200)
+        Most = 90,              -- never more than so many strings and figures around one player
+        RealLight = true,       -- the nearest ones light up the street (false = they only glow)
     },
 
     -- Christmas Decorations: one block that players put down as a star, a tree, a snowman, icicles or a string of lights.
