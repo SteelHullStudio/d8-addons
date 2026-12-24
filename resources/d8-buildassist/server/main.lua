@@ -179,6 +179,115 @@ end)
 -- =============================================================================
 
 --- Takes every cost item in turn; on a failure gives back what was taken.
+-- =============================================================================
+-- Material owed to a player who left before it could be given back: kept per account, given at the next join
+-- =============================================================================
+local function accountOf(source)
+    local pl = GetPlayer(source)
+    return pl and (pl.steamId or pl.name) or nil
+end
+
+local function owe(account, item, count)
+    if not account or count <= 0 then return end
+    local key = 'owed:' .. account
+    local list = {}
+    for it, n in tostring(GetResourceKvp(key) or ''):gmatch('([^\t\n]+)\t(%d+)') do list[it] = tonumber(n) end
+    list[item] = (list[item] or 0) + count
+    local parts = {}
+    for it, n in pairs(list) do parts[#parts + 1] = it .. '\t' .. n end
+    SetResourceKvp(key, table.concat(parts, '\n'))
+end
+
+--- Gives items back, or keeps them for the player's next join when they are not here any more.
+local function giveItem(source, item, count, account)
+    if count <= 0 then return end
+    if GetPlayer(source) then
+        local ok = pcall(GiveItem, source, item, count)
+        if ok then return end
+    end
+    owe(account or (players[source] and players[source].account), item, count)
+end
+
+local function payOwed(source)
+    local account = accountOf(source)
+    if not account then return end
+    local key = 'owed:' .. account
+    local raw = GetResourceKvp(key)
+    if not raw or raw == '' then return end
+    DeleteResourceKvp(key)
+    local n = 0
+    for it, c in tostring(raw):gmatch('([^\t\n]+)\t(%d+)') do
+        pcall(GiveItem, source, it, tonumber(c))
+        n = n + tonumber(c)
+    end
+    if n > 0 then notify(source, ('Material from a build you left: %d item%s back.'):format(n, n == 1 and '' or 's'), 'success') end
+end
+
+-- =============================================================================
+-- Work spread over ticks: a coroutine per job, all jobs together at most BudgetMs per tick
+-- =============================================================================
+local clock = (type(os) == 'table' and type(os.clock) == 'function') and function() return os.clock() * 1000 end or function() return GetGameTimer() end
+local jobs, jobOrder, pumping, sliceEnd, inJob = {}, {}, false, 0, false
+local jobStats = { ticks = 0, maxMs = 0 }
+
+--- Called inside long loops: yields when this tick's budget is spent.
+local function pause()
+    if inJob and clock() >= sliceEnd then coroutine.yield() end
+end
+
+local pump
+pump = function()
+    pumping = false
+    local budget = tonumber(cfg('BudgetMs', 2)) or 2
+    local maxJobs = math.max(1, math.floor(tonumber(cfg('MaxJobs', 3)) or 3))
+    local start = clock()
+    sliceEnd = start + budget
+    local active = 0
+    local i = 1
+    while jobOrder[i] and active < maxJobs and clock() < sliceEnd do
+        local id = jobOrder[i]
+        local job = jobs[id]
+        if not job then
+            table.remove(jobOrder, i)
+        else
+            active = active + 1
+            inJob = true
+            local ok, err = coroutine.resume(job.co)
+            inJob = false
+            if coroutine.status(job.co) == 'dead' then
+                jobs[id] = nil
+                table.remove(jobOrder, i)
+                if not ok then
+                    print('[d8-buildassist] ' .. tostring(err))
+                    if job.fail then job.fail(tostring(err)) end
+                end
+            else
+                i = i + 1
+            end
+        end
+    end
+    local used = clock() - start
+    jobStats.ticks = jobStats.ticks + 1
+    if used > jobStats.maxMs then jobStats.maxMs = used end
+    if #jobOrder > 0 then
+        pumping = true
+        SetTimeout(0, pump)
+    end
+end
+
+--- Starts (or replaces: the same id) a job; fn runs in a coroutine and may call pause().
+local function startJob(id, fn, fail)
+    if jobs[id] then
+        for i, v in ipairs(jobOrder) do if v == id then table.remove(jobOrder, i) break end end
+    end
+    jobs[id] = { co = coroutine.create(fn), fail = fail }
+    jobOrder[#jobOrder + 1] = id
+    if not pumping then
+        pumping = true
+        SetTimeout(0, pump)
+    end
+end
+
 local function pay(source, list, i, taken, done)
     local c = list[i]
     if not c then
@@ -190,20 +299,18 @@ local function pay(source, list, i, taken, done)
             taken[#taken + 1] = c
             pay(source, list, i + 1, taken, done)
         else
-            for _, t in ipairs(taken) do pcall(GiveItem, source, t.item, t.count) end
+            for _, t in ipairs(taken) do giveItem(source, t.item, t.count) end
             done(false, ('not enough %s (%s)'):format(D8BA.PrettyName(c.item), tostring(why or 'missing')))
         end
     end)
     if not ok then
-        for _, t in ipairs(taken) do pcall(GiveItem, source, t.item, t.count) end
+        for _, t in ipairs(taken) do giveItem(source, t.item, t.count) end
         done(false, 'unknown item ' .. tostring(c.item))
     end
 end
 
 local function giveBack(source, refunds)
-    for item, count in pairs(refunds) do
-        if count > 0 then pcall(GiveItem, source, item, count) end
-    end
+    for item, count in pairs(refunds) do giveItem(source, item, count) end
 end
 
 --- Is the block still what the plan saw?
@@ -216,7 +323,9 @@ end
 local function applyOp(source, op)
     local okState, st = pcall(GetBlockState, op.x, op.y, op.z)
     if not (okState and stillAsPlanned(op, st)) then return false end
-    local allowed = op.kind == 'rotate' or select(2, pcall(CanPlayerBuildAt, source, op.x, op.y, op.z)) == true
+    -- a player who left in the middle: the claims were checked when it was planned, the building goes on
+    local allowed = op.kind == 'rotate' or (op.planned and not GetPlayer(source))
+        or select(2, pcall(CanPlayerBuildAt, source, op.x, op.y, op.z)) == true
     if not allowed then return false end
     local ok, res, extra = nil
     if op.kind == 'rotate' then
@@ -393,7 +502,7 @@ end)
 
 --- cells = { { x, y, z, name, rotation? } }; opts = { reach = false (no reach check), maxBlocks, mode, verb, tag,
 --- undoSeconds, perTick, tickMs }. Returns plan or nil, why.
-local function planCells(source, cells, opts)
+local function planCells(source, cells, opts, pausing)
     if not available then return nil, 'build assist is not available on this server' end
     if type(cells) ~= 'table' then return nil, 'no cells' end
     opts = type(opts) == 'table' and opts or {}
@@ -405,6 +514,7 @@ local function planCells(source, cells, opts)
         undoSeconds = tonumber(opts.undoSeconds) }
     local types, seen = {}, {}
     for i, c in ipairs(cells) do
+        if pausing then pausing() end
         local name = type(c) == 'table' and tostring(c.name or '') or ''
         local x, y, z = tonumber(c.x), tonumber(c.y), tonumber(c.z)
         local t = types[name]
@@ -437,7 +547,7 @@ local function planCells(source, cells, opts)
                     D8BAPlan.Skip(plan, D8BAPlan.DenyReason(why))
                 else
                     seen[k] = true
-                    plan.ops[#plan.ops + 1] = { kind = 'place', index = i, x = x, y = y, z = z, name = t.name or name,
+                    plan.ops[#plan.ops + 1] = { kind = 'place', index = i, planned = true, x = x, y = y, z = z, name = t.name or name,
                         rotation = math.floor(tonumber(c.rotation) or 0) % 28, before = { name = 'air' },
                         item = t.item, count = t.item and 1 or 0 }
                     D8BAPlan.AddCost(plan, t.item, 1)
@@ -464,15 +574,10 @@ local function executeSlow(source, p, plan, paid, perTick, tickMs)
             end
             i, n = i + 1, n + 1
         end
-        if i <= #plan.ops and GetPlayer(source) then
+        if i <= #plan.ops then
             p.building = { plan = plan, at = i }
             SetTimeout(tickMs, step)
             return
-        end
-        -- the player left in the middle: what was not built is not paid
-        for j = i, #plan.ops do
-            local op = plan.ops[j]
-            if paid and op.item and (op.count or 0) > 0 then refunds[op.item] = (refunds[op.item] or 0) + op.count end
         end
         p.building = nil
         giveBack(source, refunds)
@@ -481,52 +586,70 @@ local function executeSlow(source, p, plan, paid, perTick, tickMs)
     step()
 end
 
---- Pays the plan's costs (all or nothing) and builds it slowly. Returns true, or nil and why (at once).
+--- Plans over ticks, then pays the costs (all or nothing) and builds a few per tick. Returns true when started, or
+--- nil and why at once; later failures are told to the player and raised as d8-buildassist:cellsFailed.
 local function buildCells(source, cells, opts)
     local p = pdata(source)
     if p.busy then return nil, 'still working on the last action' end
-    local plan, why = planCells(source, cells, opts)
-    if not plan then return nil, why end
-    if #plan.ops == 0 then return nil, 'nothing to place' .. skippedText(plan) end
+    if not available then return nil, 'build assist is not available on this server' end
     opts = type(opts) == 'table' and opts or {}
     local perTick = math.max(1, math.floor(tonumber(opts.perTick) or tonumber(cfg('CellsPerTick', 8)) or 8))
     local tickMs = math.max(0, math.floor(tonumber(opts.tickMs) or tonumber(cfg('CellsTickMs', 100)) or 100))
+    local tag = opts.tag and tostring(opts.tag) or nil
     p.busy = true
     p.lastAction = GetGameTimer()
-    if plan.creative or next(plan.costs) == nil then
-        executeSlow(source, p, plan, false, perTick, tickMs)
-        return true
+    p.account = accountOf(source)
+    local function fail(why)
+        p.busy = false
+        notify(source, 'Cannot build: ' .. tostring(why), 'error')
+        if tag then TriggerEvent('d8-buildassist:cellsFailed', source, tag, tostring(why)) end
     end
-    local list = D8BAPlan.CostList(plan.costs)
-    local okInv = pcall(GetInventory, source, function(items)
-        if not items then
-            p.busy = false
-            notify(source, 'Your inventory could not be read; try again.', 'error')
+    startJob('build:' .. source, function()
+        local plan, why = planCells(source, cells, opts, pause)
+        if not plan then return fail(why) end
+        if #plan.ops == 0 then return fail('nothing to place' .. skippedText(plan)) end
+        if plan.creative or next(plan.costs) == nil then
+            executeSlow(source, p, plan, false, perTick, tickMs)
             return
         end
-        local missing = D8BAPlan.Missing(plan.costs, countItems(items))
-        if #missing > 0 then
-            p.busy = false
-            local parts = {}
-            for _, m in ipairs(missing) do parts[#parts + 1] = ('%d/%d %s'):format(m.have, m.need, D8BA.PrettyName(m.item)) end
-            notify(source, 'Not enough materials: ' .. table.concat(parts, ', '), 'error')
-            return
-        end
-        p.paying = {}
-        pay(source, list, 1, p.paying, function(ok, err)
-            p.paying = nil
-            if not ok then
+        local list = D8BAPlan.CostList(plan.costs)
+        local okInv = pcall(GetInventory, source, function(items)
+            if not items then return fail('your inventory could not be read; try again') end
+            local missing = D8BAPlan.Missing(plan.costs, countItems(items))
+            if #missing > 0 then
+                local parts = {}
+                for _, m in ipairs(missing) do parts[#parts + 1] = ('%d/%d %s'):format(m.have, m.need, D8BA.PrettyName(m.item)) end
                 p.busy = false
-                notify(source, 'Cannot build: ' .. tostring(err), 'error')
+                notify(source, 'Not enough materials: ' .. table.concat(parts, ', '), 'error')
+                if tag then TriggerEvent('d8-buildassist:cellsFailed', source, tag, 'not enough materials') end
                 return
             end
-            executeSlow(source, p, plan, true, perTick, tickMs)
+            p.paying = {}
+            pay(source, list, 1, p.paying, function(ok, err)
+                p.paying = nil
+                if not ok then return fail(err) end
+                executeSlow(source, p, plan, true, perTick, tickMs)
+            end)
         end)
-    end)
-    if not okInv then
-        p.busy = false
-        return nil, 'your inventory could not be read'
-    end
+        if not okInv then fail('your inventory could not be read') end
+    end, fail)
+    return true
+end
+
+--- Plans a cell list over ticks; when done raises d8-buildassist:cellsPlanned (source, id, summary). A newer call
+--- with the same owner and source replaces the one still running.
+local function planCellsAsync(source, cells, opts, id, owner)
+    opts = type(opts) == 'table' and opts or {}
+    local function done(s) TriggerEvent('d8-buildassist:cellsPlanned', source, id, s) end
+    startJob('plan:' .. tostring(owner or opts.tag or '?') .. ':' .. source, function()
+        local plan, why = planCells(source, cells, opts, pause)
+        if not plan then return done({ ok = false, reason = why }) end
+        local s = summary(plan, nil)
+        local placeable = {}
+        for _, op in ipairs(plan.ops) do placeable[#placeable + 1] = op.index end
+        s.placeable = placeable
+        done(s)
+    end, function(err) done({ ok = false, reason = err }) end)
     return true
 end
 
@@ -541,6 +664,11 @@ RegisterNetEvent('d8-buildassist:hello', {
 }, function()
     local source = source
     TriggerClientEvent('d8-buildassist:hello', source, { available = available, creative = isCreative(source) })
+end)
+
+AddEventHandler('playerJoined', function(player)
+    local src = tonumber(type(player) == 'table' and player.source or player)
+    if src then payOwed(src) end
 end)
 
 AddEventHandler('playerDropped', function(player)
@@ -575,6 +703,10 @@ end)
 -- PlanCells: what a cell list would do, at once, nothing changed. { ok, count, skipped = { { reason, count } },
 -- costs = { { item, label, count } }, placeable = { index of each cell that would be placed }, creative }
 exports('PlanCells', function(source, cells, opts)
+    local max = tonumber(cfg('SyncMaxCells', 128)) or 128
+    if type(cells) == 'table' and #cells > max then
+        return { ok = false, reason = ('%d cells: more than %d at once, use PlanCellsAsync'):format(#cells, max) }
+    end
     local plan, why = planCells(source, cells, opts)
     if not plan then return { ok = false, reason = why } end
     local s = summary(plan, nil)
@@ -583,6 +715,8 @@ exports('PlanCells', function(source, cells, opts)
     s.placeable = placeable
     return s
 end)
+exports('PlanCellsAsync', function(source, cells, opts, id) return planCellsAsync(source, cells, opts, id, opts and opts.tag) end)
 exports('BuildCells', function(source, cells, opts) return buildCells(source, cells, opts) end)
+exports('GetJobStats', function() return { ticks = jobStats.ticks, maxMs = jobStats.maxMs, running = #jobOrder } end)
 exports('Undo', function(source) return undoFor(source) end)
 exports('IsBusy', function(source) local p = players[source]; return p ~= nil and p.busy == true end)
