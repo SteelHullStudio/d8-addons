@@ -4,8 +4,11 @@
 -- then reference it below or spawn it with /spawnmodel.
 
 Config = {
-    -- Whether only admins can run /spawnmodel (false = any player on the server can test).
-    AdminOnlySpawn = false,
+    -- Whether only admins can run /spawnmodel (false = any player on the server can put models in the world).
+    AdminOnlySpawn = true,
+
+    -- The largest size a player can give what they wear with /modelscale.
+    MaxScale = 2,
 
     -- Attachable model presets (/equipmodel <name> or /equipmodel clear).
     -- Each preset can contain one or more slots attached to player bones.

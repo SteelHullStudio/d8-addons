@@ -4,13 +4,19 @@
 
 Config = {
     -- Seconds a dropped zombie loot bag stays in the world before despawning.
-    -- Vanilla default is 1200 seconds (20 minutes). 3600 = 1 hour.
-    StaySeconds = 3600,
+    -- The game itself keeps them for 3600 seconds (1 hour). 60 to 86400.
+    StaySeconds = 10800,
 
     -- Loot bag entity classes to update.
     Classes = {
         'EntityLootContainerRegular',
+        'EntityLootContainerNurse',
+        'EntityLootContainerLab',
+        'EntityLootContainerUtility',
+        'EntityLootContainerSoldier',
+        'EntityLootContainerThug',
         'EntityLootContainerStrong',
         'EntityLootContainerBoss',
+        'EntityLootContainerPlague',
     },
 }

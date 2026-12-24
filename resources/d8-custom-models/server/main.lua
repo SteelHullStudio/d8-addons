@@ -131,6 +131,11 @@ RegisterCommand('modelscale', function(source, args)
     end
     local sy = tonumber(args[3])
     local sz = tonumber(args[4])
+    local most = tonumber(Config.MaxScale) or 2
+    if math.max(sx, sy or sx, sz or sx) > most then
+        SendChatMessage(src, 'The largest scale is ' .. most .. '.')
+        return
+    end
     local scaleArg = (sy and sz) and { x = sx, y = sy, z = sz } or sx
     local slots = equipped[src]
     if not slots then

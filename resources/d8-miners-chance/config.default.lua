@@ -18,7 +18,6 @@ Config = {
         'terrOre',
         'ore',
         'rockResource',
-        'terrDesertGround',
     },
 
     -- Show a short notification when a player hits a bonus find.

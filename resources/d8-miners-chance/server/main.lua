@@ -31,6 +31,6 @@ AddEventHandler('blockDestroyed', function(source, block)
 
     GiveItem(src, item, amount)
     if Config.ShowNotification ~= false then
-        Notify(src, 'You uncovered ' .. amount .. ' Dukes while mining!', { type = 'success', duration = 3 })
+        Notify(src, item == 'casinoCoin' and ('You uncovered ' .. amount .. ' Dukes while mining!') or ('You found something extra while mining: ' .. amount .. ' x ' .. item), { type = 'success', duration = 3 })
     end
 end)
