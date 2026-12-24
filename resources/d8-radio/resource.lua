@@ -1,5 +1,5 @@
 name 'd8-radio'
-version '0.1.4'
+version '0.2.0'
 author 'Steel Hull Studio'
 description 'Synced 3D block radios, car radios and a personal walkman with a Minimal Dark tuner panel.'
 min_core_version '0.7.156'
@@ -16,16 +16,22 @@ files {
     'html/index.html',
     'html/style.css',
     'html/app.js',
+    'audio/*.ogg',
 }
 
 shared_scripts {
     'shared/util.lua',
+    'shared/music.lua',
+    'shared/songs.lua',
+    'shared/speakers.lua',
 }
 
 server_scripts {
     'server/main.lua',
+    'server/speakers.lua',
 }
 
 client_scripts {
     'client/main.lua',
+    'client/speakers.lua',
 }
