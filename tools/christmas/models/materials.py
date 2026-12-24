@@ -212,7 +212,7 @@ def holly(n): return n.done(n.mix(n.ramp(n.noise(40, 5), 0.35, 0.7), (0.010, 0.0
 
 @maker
 def fleece(n):
-    f = n.noise(75, 8, None, 0.72); return n.done(n.mix(n.ramp(f, 0.32, 0.62), (0.40, 0.355, 0.29), (0.86, 0.82, 0.74)), 0.96, 0.0, f, 1.0, 0.010)
+    f = n.noise(75, 8, None, 0.72); return n.done(n.mix(n.ramp(f, 0.32, 0.62), (0.50, 0.455, 0.385), (0.88, 0.85, 0.78)), 0.96, 0.0, f, 1.0, 0.010)
 
 
 @maker
@@ -234,8 +234,8 @@ def thread(n): return n.done(n.mix(n.noise(300, 3), (0.52, 0.45, 0.34), (0.80, 0
 
 @maker
 def lantern_iron(n):
-    rust = n.ramp(n.noise(15, 9, None, 0.68), 0.45, 0.62); wear = n.math('MULTIPLY', n.edges(0.505, 0.55), n.ramp(n.noise(30, 6), 0.35, 0.6)); r = n.mix(n.noise(70, 8), (0.090, 0.032, 0.013), (0.250, 0.098, 0.038)); f = n.math('MAXIMUM', rust, wear)
-    return n.done(n.mix(f, n.mix(n.noise(9, 5), (0.014, 0.017, 0.018), (0.034, 0.040, 0.041)), r), n.math('ADD', 0.42, n.math('MULTIPLY', f, 0.42)), n.math('MULTIPLY', n.math('SUBTRACT', 1, f), 0.55), n.math('ADD', n.math('MULTIPLY', rust, 0.8), n.math('MULTIPLY', n.noise(160, 6), 0.5)), 0.45, 0.0015)
+    rust = n.ramp(n.noise(30, 10, None, 0.72), 0.545, 0.70); wear = n.math('MULTIPLY', n.edges(0.505, 0.55), n.ramp(n.noise(30, 6), 0.35, 0.6)); r = n.mix(n.noise(70, 8), (0.070, 0.028, 0.014), (0.185, 0.078, 0.034)); f = n.math('MAXIMUM', rust, wear)
+    return n.done(n.mix(f, n.mix(n.noise(9, 5), (0.020, 0.023, 0.024), (0.046, 0.052, 0.053)), r), n.math('ADD', 0.42, n.math('MULTIPLY', f, 0.42)), n.math('MULTIPLY', n.math('SUBTRACT', 1, f), 0.55), n.math('ADD', n.math('MULTIPLY', rust, 0.8), n.math('MULTIPLY', n.noise(160, 6), 0.5)), 0.45, 0.0015)
 
 
 @maker

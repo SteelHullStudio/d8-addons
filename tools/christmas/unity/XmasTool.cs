@@ -61,11 +61,13 @@ public static partial class XmasTool
         var ti = (TextureImporter)AssetImporter.GetAtPath(dst);
         ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
         ti.sRGBTexture = !linear && !normal; ti.anisoLevel = 6; ti.mipmapEnabled = true; ti.maxTextureSize = 4096;
-        ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.streamingMipmaps = false;
+        ti.streamingMipmaps = false;
         ti.alphaSource = alpha ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
         if (clamp) ti.wrapMode = TextureWrapMode.Clamp;
         if (cut) { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = .40f; ti.alphaIsTransparency = false; }
         if (most > 0) ti.maxTextureSize = most;
+        // Small to download: the picture files are packed once more and unpacked by the game while it loads them.
+        ti.textureCompression = TextureImporterCompression.Compressed; ti.crunchedCompression = true; ti.compressionQuality = normal ? 96 : 92;
         ti.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(dst);
     }
@@ -94,7 +96,8 @@ public static partial class XmasTool
             for (int y = 0; y < 4; y++) for (int x = 0; x < 16; x++) t.SetPixel(x, y, c[x / 4].gamma);
             t.Apply(); Directory.CreateDirectory(Root + "/tex"); File.WriteAllBytes(Root + "/tex/bulbs.png", t.EncodeToPNG()); AssetDatabase.ImportAsset(Root + "/tex/bulbs.png");
             var ti = (TextureImporter)AssetImporter.GetAtPath(Root + "/tex/bulbs.png"); ti.filterMode = FilterMode.Point; ti.mipmapEnabled = false; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport();
-            var bt = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/tex/bulbs.png"); m.mainTexture = bt; m.color = new Color(.6f, .6f, .6f); m.SetFloat("_Glossiness", .7f); m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", bt); m.SetColor("_EmissionColor", Color.white * 3.4f); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            var bt = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/tex/bulbs.png"); m.mainTexture = bt; m.color = new Color(.6f, .6f, .6f); m.SetFloat("_Glossiness", .7f); m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", bt); m.SetColor("_EmissionColor", Color.white * 1.55f);   // this shader reads it as a screen color: 1.55 is 2.6 times as bright as white
+             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             return Save(m);
         }
         if (name == "Glass")
@@ -106,12 +109,12 @@ public static partial class XmasTool
         if (name == "Fir")
         {
             m.SetFloat("_Mode", 1); m.SetOverrideTag("RenderType", "TransparentCutout"); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = 2450; m.SetFloat("_Cutoff", .40f); m.SetFloat("_Glossiness", .22f); m.SetFloat("_Metallic", 0);
-            m.mainTexture = Tex("Fir_a.png", false, false, true, true, true); m.SetTexture("_BumpMap", Tex("Fir_n.png", true, true, false, true)); m.EnableKeyword("_NORMALMAP");
+            m.mainTexture = Tex("Fir_a.png", false, false, true, true, true); m.SetTexture("_BumpMap", Tex("Fir_n.png", true, true, false, true, false, 1024)); m.EnableKeyword("_NORMALMAP");
             return Save(m);
         }
         m.mainTexture = Tex(name + "_a.png", false, false);
         m.SetTexture("_BumpMap", Tex(name + "_n.png", true, true)); m.EnableKeyword("_NORMALMAP");
-        m.SetTexture("_MetallicGlossMap", Tex(name + "_ms.png", false, true, true)); m.EnableKeyword("_METALLICGLOSSMAP"); m.SetFloat("_GlossMapScale", 1);
+        m.SetTexture("_MetallicGlossMap", Tex(name + "_ms.png", false, true, true, false, false, 1024)); m.EnableKeyword("_METALLICGLOSSMAP"); m.SetFloat("_GlossMapScale", 1);
         return Save(m);
     }
 
@@ -319,9 +322,9 @@ public static partial class XmasTool
         var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.localScale = Vector3.one * 20; var gm = new Material(Shader.Find("Standard")) { color = new Color(.62f, .64f, .68f) }; gm.SetFloat("_Glossiness", .15f); ground.GetComponent<Renderer>().sharedMaterial = gm;
         var cam = new GameObject("Cam").AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.fieldOfView = 34; cam.allowHDR = true; cam.renderingPath = RenderingPath.DeferredShading;
         var rt = new RenderTexture(1500, 860, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt;
-        void Shot(string prefab, string tag, float az, float el, float dist, Vector3 look, bool night, float groundY, float time)
+        void Shot(string prefab, string tag, float az, float el, float dist, Vector3 look, bool night, float groundY, float time, int step = -1)
         {
-            var g = UnityEngine.Object.Instantiate(ab.LoadAsset<GameObject>(prefab)); ground.SetActive(groundY > -50); ground.transform.position = new Vector3(0, groundY, 0);
+            var g = UnityEngine.Object.Instantiate(ab.LoadAsset<GameObject>(prefab)); if (step >= 0) g.GetComponent<LODGroup>().ForceLOD(step); ground.SetActive(groundY > -50); ground.transform.position = new Vector3(0, groundY, 0);
             RenderSettings.ambientSkyColor = night ? new Color(.05f, .07f, .13f) : new Color(.55f, .62f, .72f); RenderSettings.ambientEquatorColor = night ? new Color(.035f, .045f, .07f) : new Color(.42f, .42f, .40f); RenderSettings.ambientGroundColor = night ? new Color(.02f, .02f, .03f) : new Color(.22f, .20f, .18f);
             sun.intensity = night ? .12f : 1.25f; sun.color = night ? new Color(.6f, .7f, 1) : new Color(1, .95f, .86f); cam.backgroundColor = night ? new Color(.015f, .02f, .045f) : new Color(.50f, .58f, .68f);
             foreach (var a in g.GetComponentsInChildren<Animation>()) { a[a.clip.name].enabled = true; a[a.clip.name].weight = 1; a[a.clip.name].time = time; a.Sample(); }
@@ -343,7 +346,7 @@ public static partial class XmasTool
             var look = new Vector3(0, d.Item2, 0);
             Shot(d.Item1, "day", 22, 9, d.Item3, look, false, d.Item4, 0); Shot(d.Item1, "night", 22, 9, d.Item3, look, true, d.Item4, 0);
             var lg = ab.LoadAsset<GameObject>(d.Item1).GetComponent<LODGroup>(); var ls = lg.GetLODs();
-            for (int i = 0; i + 1 < ls.Length; i++) { float far = lg.size / (2 * Mathf.Tan(17 * Mathf.Deg2Rad) * ls[i].screenRelativeTransitionHeight) * QualitySettings.lodBias * 1.04f; cam.fieldOfView = 34 * d.Item3 / far; Shot(d.Item1, "far" + (i + 1), 22, 9, far, look, false, d.Item4, 0); cam.fieldOfView = 34; Debug.Log("[xmas] " + d.Item1 + " step " + (i + 1) + " from " + far.ToString("0") + " m at 34 degrees"); }
+            for (int i = 0; i + 1 < ls.Length; i++) { float far = lg.size / (2 * Mathf.Tan(17 * Mathf.Deg2Rad) * ls[i].screenRelativeTransitionHeight) * QualitySettings.lodBias * 1.04f; cam.fieldOfView = 34 * d.Item3 / far; Shot(d.Item1, "far" + (i + 1), 22, 9, far, look, false, d.Item4, 0, i + 1); cam.fieldOfView = 34; Debug.Log("[xmas] " + d.Item1 + " step " + (i + 1) + " from " + far.ToString("0") + " m at 34 degrees"); }
         }
         ab.Unload(true); Debug.Log("[xmas] pictures in " + dir);
     }
