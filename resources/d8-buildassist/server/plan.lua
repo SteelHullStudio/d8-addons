@@ -156,3 +156,8 @@ function D8BAPlan.Missing(costs, have)
     end
     return out
 end
+
+-- For PlanCells (other resources' cell lists): the same skip counting and reason groups.
+D8BAPlan.Skip = skip
+D8BAPlan.AddCost = addCost
+D8BAPlan.DenyReason = denyReason

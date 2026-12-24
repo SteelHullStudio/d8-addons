@@ -1,5 +1,5 @@
 name 'd8-buildassist'
-version '0.1.6'
+version '0.1.7'
 author 'Steel Hull Studio'
 description 'Server-checked build helpers: repeat a block along a line, fill an area, bulk upgrade, rotate a selection and undo, paid like vanilla.'
 min_core_version '0.7.156'

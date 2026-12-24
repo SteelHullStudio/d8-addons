@@ -9,14 +9,22 @@ local R = 'resources/d8-buildassist/'
 -- A server with one player (1) who carries 10 wood frames and looks at one that stands at 0, 1, 0.
 -- opts: admin (has every ace), convar (day8_singleplayer in day8.cfg), config (changes to Config)
 local function start(opts)
-    local E = { events = {}, sent = {}, told = {}, blocks = { ['0,1,0'] = 'frameShapes:cube' }, bag = { frameshapes = 10 }, now = 100000 }
+    local E = { events = {}, sent = {}, told = {}, blocks = { ['0,1,0'] = 'frameShapes:cube' }, bag = { frameshapes = 10 }, now = 100000, exports = {}, timers = {}, fired = {} }
     local env = setmetatable({}, { __index = _G })
     env._G = env
     env.print = function() end
     env.AddEventHandler = function(n, fn) E.events[n] = fn end
     env.RegisterNetEvent = function(n, o, fn) E.events[n] = fn or o end
     env.TriggerClientEvent = function(n, _, data) E.sent[n] = data end
-    env.exports = function() end
+    env.exports = function(n, fn) E.exports[n] = fn end
+    env.SetTimeout = function(_, fn) E.timers[#E.timers + 1] = fn end
+    env.TriggerEvent = function(n, ...) E.fired[#E.fired + 1] = { n, ... } end
+    env.GetBlockTypeInfo = function(n)
+        if n:find('^woodShapes:') then return { name = n, item = 'woodShapes:VariantHelper' } end
+        if n == 'cntChest' then return { name = n, tileEntity = true } end
+        return nil
+    end
+    function E.runTimers() local n = 0 while #E.timers > 0 do local t = E.timers; E.timers = {}; for _, fn in ipairs(t) do fn() end; n = n + 1 end return n end
     env.CreateThread = function(fn) fn() end
     env.Wait = function() end
     env.GetGameTimer = function() return E.now end
@@ -92,6 +100,38 @@ check(older.hello().creative == false, 'a config.lua from before this setting: b
 for _, no in ipairs({ 'false', '0', '' }) do check(start({ admin = true, convar = no }).hello().creative == true, ('day8_singleplayer %q: a server, the admin stays creative'):format(no)) end
 check(start({ admin = true, noConvar = true }).hello().creative == true, 'a Day8Core without GetConvar: as before')
 check(start({ admin = true, config = function(c) c.CreativeAce = '' end }).hello().creative == false, 'CreativeAce = \'\': nobody builds for free, as before')
+
+-- ==== cell lists of other resources: PlanCells, BuildCells, Undo ====
+local c = start({})
+c.bag['woodshapes:variantHelper'] = nil
+c.bag['woodshapes:varianthelper'] = 20
+local cells = {}
+for i = 1, 20 do cells[#cells + 1] = { x = i, y = 5, z = 0, name = 'woodShapes:ramp', rotation = 1 } end
+cells[#cells + 1] = { x = 0, y = 1, z = 0, name = 'woodShapes:cube' }     -- occupied by the frame
+cells[#cells + 1] = { x = 1, y = 5, z = 0, name = 'woodShapes:cube' }     -- the same cell twice
+cells[#cells + 1] = { x = 2, y = 6, z = 0, name = 'nosuchShapes:cube' }
+cells[#cells + 1] = { x = 3, y = 6, z = 0, name = 'cntChest' }
+local plan = c.exports.PlanCells(1, cells, { reach = false })
+local why = {}
+for _, s in ipairs(plan.skipped) do why[s.reason] = s.count end
+check(plan.ok and plan.count == 20 and #plan.placeable == 20 and plan.placeable[1] == 1, 'PlanCells: 20 of 24 would be placed')
+check(why.occupied == 1 and why.twice == 1 and why['unknown block'] == 1 and why['not supported'] == 1, 'PlanCells: nothing standing is overwritten, unknown and storage blocks refused')
+check(plan.costs[1].item == 'woodShapes:VariantHelper' and plan.costs[1].count == 20 and next(c.blocks, nil) and c.blocks['1,5,0'] == nil, 'PlanCells: the cost, and nothing changed')
+local high = { { x = 1, y = 60, z = 0, name = 'woodShapes:cube' } }
+check(c.exports.PlanCells(1, high, {}).count == 0 and c.exports.PlanCells(1, high, { reach = false }).count == 1, 'PlanCells: out of reach unless reach = false')
+check(c.exports.BuildCells(1, cells, { reach = false, perTick = 8, tag = 'roof:1', verb = 'Roofed', undoSeconds = 600 }) == true, 'BuildCells starts')
+check(c.bag['woodshapes:varianthelper'] == 0 and c.blocks['1,5,0'] == 'woodShapes:ramp' and c.blocks['9,5,0'] == nil, 'paid at once, the first 8 blocks in the first step')
+check(c.exports.BuildCells(1, cells, { reach = false }) == nil, 'one build at a time')
+local steps = c.runTimers()
+check(steps == 2 and c.blocks['20,5,0'] == 'woodShapes:ramp', 'the rest in two more steps')
+local f = c.fired[#c.fired]
+check(f and f[1] == 'd8-buildassist:cellsBuilt' and f[3] == 'roof:1' and f[4].count == 20, 'event cellsBuilt with the tag')
+check(c.exports.GetUndo(1).tag == 'roof:1' and c.exports.GetUndo(1).seconds == 600, 'the undo knows the tag and its own time')
+c.now = c.now + 300000
+check(c.exports.Undo(1) == 20 and c.blocks['1,5,0'] == nil and c.bag['woodshapes:varianthelper'] == 20, 'Undo after 5 minutes (600 s allowed): blocks gone, material back')
+check(c.fired[#c.fired][1] == 'd8-buildassist:cellsUndone', 'event cellsUndone')
+c.bag['woodshapes:varianthelper'] = 5
+check(c.exports.BuildCells(1, cells, { reach = false }) == true and c.blocks['1,5,0'] == nil and tostring(c.told[#c.told]):find('Not enough', 1, true), 'not enough material: nothing built')
 
 print(('d8-buildassist_server_test: %d passed, %d failed'):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

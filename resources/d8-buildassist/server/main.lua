@@ -213,25 +213,25 @@ local function stillAsPlanned(op, st)
     return not st.isAir and type(st.name) == 'string' and st.name:lower() == op.before.name:lower()
 end
 
+local function applyOp(source, op)
+    local okState, st = pcall(GetBlockState, op.x, op.y, op.z)
+    if not (okState and stillAsPlanned(op, st)) then return false end
+    local allowed = op.kind == 'rotate' or select(2, pcall(CanPlayerBuildAt, source, op.x, op.y, op.z)) == true
+    if not allowed then return false end
+    local ok, res, extra = nil
+    if op.kind == 'rotate' then
+        ok, res, extra = pcall(RotateBlock, op.x, op.y, op.z, op.turns)
+        if ok and res then op.after = extra end
+    else
+        ok, res = pcall(SetBlock, op.x, op.y, op.z, op.name, { rotation = op.rotation, by = source })
+    end
+    return ok and res == true
+end
+
 local function execute(source, plan, paid)
     local done, refunds = {}, {}
     for _, op in ipairs(plan.ops) do
-        local okState, st = pcall(GetBlockState, op.x, op.y, op.z)
-        local applied = false
-        if okState and stillAsPlanned(op, st) then
-            local allowed = op.kind == 'rotate' or select(2, pcall(CanPlayerBuildAt, source, op.x, op.y, op.z)) == true
-            if allowed then
-                local ok, res, extra = nil
-                if op.kind == 'rotate' then
-                    ok, res, extra = pcall(RotateBlock, op.x, op.y, op.z, op.turns)
-                    if ok and res then op.after = extra end
-                else
-                    ok, res = pcall(SetBlock, op.x, op.y, op.z, op.name, { rotation = op.rotation, by = source })
-                end
-                applied = ok and res == true
-            end
-        end
-        if applied then
+        if applyOp(source, op) then
             done[#done + 1] = op
         elseif paid and op.item and (op.count or 0) > 0 then
             refunds[op.item] = (refunds[op.item] or 0) + op.count
@@ -243,17 +243,20 @@ end
 
 local function finishAction(source, p, plan, done, paid)
     p.busy = false
-    local undoSeconds = tonumber(cfg('UndoSeconds', 60)) or 60
+    local undoSeconds = tonumber(plan.undoSeconds or cfg('UndoSeconds', 60)) or 60
     if #done > 0 and undoSeconds > 0 then
-        p.undo = { at = GetGameTimer(), mode = plan.mode, ops = done, paid = paid }
+        p.undo = { at = GetGameTimer(), mode = plan.mode, ops = done, paid = paid, seconds = undoSeconds, tag = plan.tag }
     end
-    local verb = ({ line = 'Placed', fill = 'Filled', upgrade = 'Upgraded', rotate = 'Turned' })[plan.mode] or 'Changed'
+    local verb = plan.verb or ({ line = 'Placed', fill = 'Filled', upgrade = 'Upgraded', rotate = 'Turned' })[plan.mode] or 'Changed'
     local skippedNow = #plan.ops - #done
     local text = ('%s %d block%s'):format(verb, #done, #done == 1 and '' or 's') .. skippedText(plan)
     if skippedNow > 0 then text = text .. (' %d changed meanwhile'):format(skippedNow) end
     if #done > 0 and undoSeconds > 0 then text = text .. (' - undo within %ds.'):format(undoSeconds) end
     notify(source, text, #done > 0 and 'success' or 'info')
     TriggerClientEvent('d8-buildassist:result', source, { ok = #done > 0, count = #done, canUndo = p.undo ~= nil })
+    if plan.tag then
+        TriggerEvent('d8-buildassist:cellsBuilt', source, plan.tag, { count = #done, planned = #plan.ops, skipped = D8BAPlan.SkipList(plan.skipped) })
+    end
 end
 
 RegisterNetEvent('d8-buildassist:apply', {
@@ -329,22 +332,17 @@ end)
 -- =============================================================================
 -- Undo
 -- =============================================================================
-RegisterNetEvent('d8-buildassist:undo', {
-    rate = 1,
-    burst = 2,
-    maxBytes = 32,
-    args = {},
-}, function()
-    local source = source
+--- Undoes the player's last action (also a cell list of another resource). Returns the blocks undone, or nil.
+local function undoFor(source)
     local p = pdata(source)
     local rec = p.undo
-    local undoSeconds = tonumber(cfg('UndoSeconds', 60)) or 60
-    if p.busy then return end
+    if p.busy then return nil end
+    local undoSeconds = tonumber(rec and rec.seconds or cfg('UndoSeconds', 60)) or 60
     if not rec or GetGameTimer() - rec.at > undoSeconds * 1000 then
         p.undo = nil
         notify(source, 'Nothing to undo.', 'info')
         TriggerClientEvent('d8-buildassist:result', source, { ok = false, canUndo = false })
-        return
+        return nil
     end
     p.undo = nil
     local refunds, reverted, kept = {}, 0, 0
@@ -376,7 +374,161 @@ RegisterNetEvent('d8-buildassist:undo', {
     if next(refunds) then text = text .. '; materials returned' end
     notify(source, text .. '.', 'success')
     TriggerClientEvent('d8-buildassist:result', source, { ok = true, count = reverted, canUndo = false, undone = true })
+    if rec.tag then TriggerEvent('d8-buildassist:cellsUndone', source, rec.tag, { count = reverted, kept = kept }) end
+    return reverted
+end
+
+RegisterNetEvent('d8-buildassist:undo', {
+    rate = 1,
+    burst = 2,
+    maxBytes = 32,
+    args = {},
+}, function()
+    undoFor(source)
 end)
+
+-- =============================================================================
+-- Cell lists of other resources (d8-autoroof): checked, paid, built a few per tick, undone like an own action
+-- =============================================================================
+
+--- cells = { { x, y, z, name, rotation? } }; opts = { reach = false (no reach check), maxBlocks, mode, verb, tag,
+--- undoSeconds, perTick, tickMs }. Returns plan or nil, why.
+local function planCells(source, cells, opts)
+    if not available then return nil, 'build assist is not available on this server' end
+    if type(cells) ~= 'table' then return nil, 'no cells' end
+    opts = type(opts) == 'table' and opts or {}
+    local creative = isCreative(source)
+    local ctx = makeCtx(source, creative)
+    if not ctx.hasPos then return nil, 'your position is not known yet' end
+    local plan = { mode = tostring(opts.mode or 'cells'), ops = {}, skipped = {}, costs = {}, creative = creative,
+        verb = opts.verb and tostring(opts.verb) or nil, tag = opts.tag and tostring(opts.tag) or nil,
+        undoSeconds = tonumber(opts.undoSeconds) }
+    local types, seen = {}, {}
+    for i, c in ipairs(cells) do
+        local name = type(c) == 'table' and tostring(c.name or '') or ''
+        local x, y, z = tonumber(c.x), tonumber(c.y), tonumber(c.z)
+        local t = types[name]
+        if t == nil then
+            local ok, info = pcall(GetBlockTypeInfo, name)
+            t = (ok and type(info) == 'table') and info or false
+            types[name] = t
+        end
+        if not (x and y and z) or name == '' then
+            D8BAPlan.Skip(plan, 'bad cell')
+        elseif not t then
+            D8BAPlan.Skip(plan, 'unknown block')
+        elseif t.multiBlock or t.tileEntity then
+            D8BAPlan.Skip(plan, 'not supported')
+        else
+            x, y, z = math.floor(x), math.floor(y), math.floor(z)
+            local k = D8BA.Key(x, y, z)
+            local st = ctx.state(x, y, z)
+            if seen[k] then
+                D8BAPlan.Skip(plan, 'twice')
+            elseif st == nil then
+                D8BAPlan.Skip(plan, 'not loaded')
+            elseif not st.isAir then
+                D8BAPlan.Skip(plan, 'occupied')
+            elseif opts.reach ~= false and not ctx.inReach(x, y, z) then
+                D8BAPlan.Skip(plan, 'out of reach')
+            else
+                local ok, why = ctx.canBuild(x, y, z)
+                if not ok then
+                    D8BAPlan.Skip(plan, D8BAPlan.DenyReason(why))
+                else
+                    seen[k] = true
+                    plan.ops[#plan.ops + 1] = { kind = 'place', index = i, x = x, y = y, z = z, name = t.name or name,
+                        rotation = math.floor(tonumber(c.rotation) or 0) % 28, before = { name = 'air' },
+                        item = t.item, count = t.item and 1 or 0 }
+                    D8BAPlan.AddCost(plan, t.item, 1)
+                end
+            end
+        end
+    end
+    local max = math.max(1, math.floor(tonumber(opts.maxBlocks) or tonumber(cfg('MaxCellsPerCall', 2048)) or 2048))
+    if #plan.ops > max then return nil, ('that places %d blocks; at most %d at once'):format(#plan.ops, max) end
+    return plan
+end
+
+--- Builds plan.ops perTick at a time, every tickMs; then finishAction.
+local function executeSlow(source, p, plan, paid, perTick, tickMs)
+    local done, refunds, i = {}, {}, 1
+    local function step()
+        local n = 0
+        while i <= #plan.ops and n < perTick do
+            local op = plan.ops[i]
+            if applyOp(source, op) then
+                done[#done + 1] = op
+            elseif paid and op.item and (op.count or 0) > 0 then
+                refunds[op.item] = (refunds[op.item] or 0) + op.count
+            end
+            i, n = i + 1, n + 1
+        end
+        if i <= #plan.ops and GetPlayer(source) then
+            p.building = { plan = plan, at = i }
+            SetTimeout(tickMs, step)
+            return
+        end
+        -- the player left in the middle: what was not built is not paid
+        for j = i, #plan.ops do
+            local op = plan.ops[j]
+            if paid and op.item and (op.count or 0) > 0 then refunds[op.item] = (refunds[op.item] or 0) + op.count end
+        end
+        p.building = nil
+        giveBack(source, refunds)
+        finishAction(source, p, plan, done, paid)
+    end
+    step()
+end
+
+--- Pays the plan's costs (all or nothing) and builds it slowly. Returns true, or nil and why (at once).
+local function buildCells(source, cells, opts)
+    local p = pdata(source)
+    if p.busy then return nil, 'still working on the last action' end
+    local plan, why = planCells(source, cells, opts)
+    if not plan then return nil, why end
+    if #plan.ops == 0 then return nil, 'nothing to place' .. skippedText(plan) end
+    opts = type(opts) == 'table' and opts or {}
+    local perTick = math.max(1, math.floor(tonumber(opts.perTick) or tonumber(cfg('CellsPerTick', 8)) or 8))
+    local tickMs = math.max(0, math.floor(tonumber(opts.tickMs) or tonumber(cfg('CellsTickMs', 100)) or 100))
+    p.busy = true
+    p.lastAction = GetGameTimer()
+    if plan.creative or next(plan.costs) == nil then
+        executeSlow(source, p, plan, false, perTick, tickMs)
+        return true
+    end
+    local list = D8BAPlan.CostList(plan.costs)
+    local okInv = pcall(GetInventory, source, function(items)
+        if not items then
+            p.busy = false
+            notify(source, 'Your inventory could not be read; try again.', 'error')
+            return
+        end
+        local missing = D8BAPlan.Missing(plan.costs, countItems(items))
+        if #missing > 0 then
+            p.busy = false
+            local parts = {}
+            for _, m in ipairs(missing) do parts[#parts + 1] = ('%d/%d %s'):format(m.have, m.need, D8BA.PrettyName(m.item)) end
+            notify(source, 'Not enough materials: ' .. table.concat(parts, ', '), 'error')
+            return
+        end
+        p.paying = {}
+        pay(source, list, 1, p.paying, function(ok, err)
+            p.paying = nil
+            if not ok then
+                p.busy = false
+                notify(source, 'Cannot build: ' .. tostring(err), 'error')
+                return
+            end
+            executeSlow(source, p, plan, true, perTick, tickMs)
+        end)
+    end)
+    if not okInv then
+        p.busy = false
+        return nil, 'your inventory could not be read'
+    end
+    return true
+end
 
 -- =============================================================================
 -- Lifecycle
@@ -417,5 +569,20 @@ exports('IsAvailable', function() return available end)
 
 exports('GetUndo', function(source)
     local p = players[source]
-    return p and p.undo and { mode = p.undo.mode, count = #p.undo.ops, at = p.undo.at } or nil
+    return p and p.undo and { mode = p.undo.mode, count = #p.undo.ops, at = p.undo.at, tag = p.undo.tag, seconds = p.undo.seconds } or nil
 end)
+
+-- PlanCells: what a cell list would do, at once, nothing changed. { ok, count, skipped = { { reason, count } },
+-- costs = { { item, label, count } }, placeable = { index of each cell that would be placed }, creative }
+exports('PlanCells', function(source, cells, opts)
+    local plan, why = planCells(source, cells, opts)
+    if not plan then return { ok = false, reason = why } end
+    local s = summary(plan, nil)
+    local placeable = {}
+    for _, op in ipairs(plan.ops) do placeable[#placeable + 1] = op.index end
+    s.placeable = placeable
+    return s
+end)
+exports('BuildCells', function(source, cells, opts) return buildCells(source, cells, opts) end)
+exports('Undo', function(source) return undoFor(source) end)
+exports('IsBusy', function(source) local p = players[source]; return p ~= nil and p.busy == true end)
