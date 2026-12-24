@@ -182,6 +182,67 @@ def soil(n): g = n.noise(38, 9, None, 0.7); return n.done(n.mix(g, (0.022, 0.014
 
 
 @maker
+def snow(n):
+    d = n.ramp(n.noise(3.2, 7), 0.45, 0.80); c = n.mix(d, (0.80, 0.835, 0.875), (0.64, 0.70, 0.785)); c = n.mix(n.math('MULTIPLY', n.math('SUBTRACT', 1, n.edges(0.44, 0.50)), 0.55), c, (0.50, 0.585, 0.70)); g = n.new('ShaderNodeSeparateXYZ'); n.link(n.co, g.inputs[0])
+    low = n.math('SUBTRACT', 1, n.ramp(g.outputs[2], 0.05, 0.75)); specks = n.math('MULTIPLY', n.ramp(n.noise(75, 4), 0.655, 0.69), n.math('ADD', 0.12, n.math('MULTIPLY', low, 0.85))); c = n.mix(specks, c, (0.13, 0.085, 0.05)); c = n.mix(n.math('MULTIPLY', n.math('MULTIPLY', low, low), n.math('MULTIPLY', n.ramp(n.noise(7, 6), 0.42, 0.7), 0.45)), c, (0.34, 0.30, 0.26))
+    spark = n.ramp(n.noise(900, 1), 0.70, 0.74); return n.done(c, n.math('SUBTRACT', 0.72, n.math('MULTIPLY', spark, 0.5)), 0.0, n.math('ADD', n.math('MULTIPLY', n.noise(38, 9, None, 0.68), 1.0), n.math('MULTIPLY', n.noise(230, 4), 0.35)), 0.8, 0.010)
+
+
+@maker
+def felt(n):
+    d = n.ramp(n.noise(7, 8), 0.40, 0.72); c = n.mix(d, (0.016, 0.015, 0.017), (0.070, 0.060, 0.052)); return n.done(n.mix(n.math('MULTIPLY', n.edges(0.505, 0.55), 0.6), c, (0.17, 0.145, 0.12)), 0.90, 0.0, n.noise(330, 5), 0.35, 0.0012)
+
+
+@maker
+def carrot(n):
+    r = n.noise(9, 7, (0.6, 14, 0.6)); return n.done(n.mix(n.ramp(r, 0.52, 0.68), n.mix(n.noise(12, 5), (0.62, 0.155, 0.018), (0.80, 0.27, 0.040)), (0.30, 0.085, 0.020)), 0.55, 0.0, r, 0.7, 0.003)
+
+
+@maker
+def coal(n): return n.done(n.mix(n.noise(60, 6), (0.008, 0.008, 0.009), (0.045, 0.043, 0.042)), n.math('ADD', 0.22, n.math('MULTIPLY', n.noise(40, 5), 0.45)), 0.0, n.noise(70, 7), 0.8, 0.004)
+
+
+@maker
+def straw(n): g = n.noise(60, 6, (3, 3, 0.35)); return n.done(n.mix(g, (0.20, 0.125, 0.045), (0.58, 0.42, 0.185)), 0.85, 0.0, g, 0.5, 0.002)
+
+
+@maker
+def holly(n): return n.done(n.mix(n.ramp(n.noise(40, 5), 0.35, 0.7), (0.010, 0.060, 0.022), (0.030, 0.135, 0.045)), 0.28, 0.0, n.noise(90, 5), 0.3, 0.0012)
+
+
+@maker
+def fleece(n):
+    f = n.noise(75, 8, None, 0.72); return n.done(n.mix(n.ramp(f, 0.32, 0.62), (0.40, 0.355, 0.29), (0.86, 0.82, 0.74)), 0.96, 0.0, f, 1.0, 0.010)
+
+
+@maker
+def burlap(n):
+    w = n.math('ADD', n.math('SINE', n.math('MULTIPLY', split(n)[0], 1250)), n.math('SINE', n.math('MULTIPLY', split(n)[2], 1250))); return n.done(n.mix(n.noise(16, 7), (0.17, 0.105, 0.052), (0.42, 0.29, 0.16)), 0.95, 0.0, w, 0.25, 0.0008)
+
+
+def split(n): g = n.new('ShaderNodeSeparateXYZ'); n.link(n.co, g.inputs[0]); return g.outputs
+
+
+@maker
+def kraft(n):
+    g = n.noise(130, 6, (1, 1, 5)); return n.done(n.mix(n.ramp(n.noise(5, 7), 0.35, 0.72), n.mix(g, (0.30, 0.190, 0.100), (0.44, 0.300, 0.175)), (0.21, 0.125, 0.064)), 0.82, 0.0, n.math('ADD', n.noise(9, 7), n.math('MULTIPLY', g, 0.2)), 0.6, 0.004)
+
+
+@maker
+def thread(n): return n.done(n.mix(n.noise(300, 3), (0.52, 0.45, 0.34), (0.80, 0.73, 0.60)), 0.9)
+
+
+@maker
+def lantern_iron(n):
+    rust = n.ramp(n.noise(15, 9, None, 0.68), 0.45, 0.62); wear = n.math('MULTIPLY', n.edges(0.505, 0.55), n.ramp(n.noise(30, 6), 0.35, 0.6)); r = n.mix(n.noise(70, 8), (0.090, 0.032, 0.013), (0.250, 0.098, 0.038)); f = n.math('MAXIMUM', rust, wear)
+    return n.done(n.mix(f, n.mix(n.noise(9, 5), (0.014, 0.017, 0.018), (0.034, 0.040, 0.041)), r), n.math('ADD', 0.42, n.math('MULTIPLY', f, 0.42)), n.math('MULTIPLY', n.math('SUBTRACT', 1, f), 0.55), n.math('ADD', n.math('MULTIPLY', rust, 0.8), n.math('MULTIPLY', n.noise(160, 6), 0.5)), 0.45, 0.0015)
+
+
+@maker
+def wax(n): return n.done(n.mix(n.noise(30, 5), (0.72, 0.62, 0.43), (0.88, 0.81, 0.66)), 0.38, 0.0, n.noise(60, 5), 0.15, 0.001)
+
+
+@maker
 def cable(n): return n.done((0.012, 0.030, 0.016), 0.55)
 
 
@@ -290,6 +351,8 @@ def satin(a, b):
 
 
 def setup():
+    import patterns
+    patterns.setup()
     PAPER.update(papers())
     for kind, scale in (('stars', 1.7), ('stripes', 2.2), ('flakes', 1.9), ('trees', 2.0), ('plaid', 1.8)):
         MAKERS['paper_' + kind] = paper(kind, scale)                # for boxes of about half a metre

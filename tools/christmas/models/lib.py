@@ -290,8 +290,8 @@ def cycles(samples=8):
 
 def unwrap(o, margin=0.004, angle=66):
     active(o)
-    while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
-    o.data.uv_layers.new(name='UVMap')
+    for l in [l.name for l in o.data.uv_layers if l.name != 'Own']: o.data.uv_layers.remove(o.data.uv_layers[l])
+    o.data.uv_layers.active = o.data.uv_layers.new(name='UVMap'); o.data.uv_layers['UVMap'].active_render = True
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=margin, area_weight=0.0, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -326,7 +326,10 @@ def bake(o, name, size, ao=0.7, ao_samples=24, ao_dist=0.35, unwrapped=False):
         bpy.context.scene.world = bpy.data.worlds.new('w')
     bpy.context.scene.world.light_settings.distance = ao_dist
     occ = run('AO', '_ao', ao_samples, True)[:, :, :1]
-    occ = np.clip(occ, 0, 1)
+    write_maps(name, size, res, np.clip(occ, 0, 1), ao)
+
+
+def write_maps(name, size, res, occ, ao):
     col = np.clip(res['color'], 0, 1) * (1 - ao + ao * occ)
     srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.power(np.maximum(col, 1e-6), 1 / 2.4) - 0.055)
     save(os.path.join(TEX, name + '_a.png'), srgb)
@@ -336,6 +339,28 @@ def bake(o, name, size, ao=0.7, ao_samples=24, ao_dist=0.35, unwrapped=False):
     ms[:, :, 3] = 1 - res['rough'][:, :, 0]
     save(os.path.join(TEX, name + '_ms.png'), ms)
     print('baked', name, size, flush=True)
+
+
+# From a fine model to a light one: the light one gets the color, the shadow and the relief of the fine ones.
+def bake_down(high, low, name, size, dist=0.03, ao=0.75, ao_samples=20, ao_dist=0.25, margin=0.006):
+    unwrap(low, margin); cycles(1); low.data.materials.clear(); m = bpy.data.materials.new('low'); m.use_nodes = True; low.data.materials.append(m); node = m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active = node
+    for p in low.data.polygons: p.material_index = 0
+    mats = {x.name for h in high for x in h.data.materials if x}; b = bpy.context.scene.render.bake; b.use_selected_to_active = True; b.cage_extrusion = dist; b.max_ray_distance = dist * 2.5
+    def run(kind, tag, samples):
+        img = bpy.data.images.new(name + tag, size, size, alpha=False, float_buffer=True); img.colorspace_settings.name = 'Non-Color'; node.image = img; bpy.context.scene.cycles.samples = samples; active(low, high)
+        kw = dict(type=kind, margin=8, use_clear=True, use_selected_to_active=True, cage_extrusion=dist, max_ray_distance=dist * 2.5)
+        if kind == 'NORMAL': kw['normal_space'] = 'TANGENT'
+        bpy.ops.object.bake(**kw); a = np.empty(size * size * 4, dtype=np.float32); img.pixels.foreach_get(a); node.image = None; bpy.data.images.remove(img)
+        return a.reshape(size, size, 4)[:, :, :3]
+    res = {}
+    for ch in ('color', 'rough', 'metal'):
+        for x in mats: show(x, ch)
+        res[ch] = run('EMIT', '_' + ch, 1)
+    for x in mats: show(x, 'pbr')
+    res['normal'] = run('NORMAL', '_n', 1)
+    if bpy.context.scene.world is None: bpy.context.scene.world = bpy.data.worlds.new('w')
+    bpy.context.scene.world.light_settings.distance = ao_dist; occ = np.clip(run('AO', '_ao', ao_samples)[:, :, :1], 0, 1); b.use_selected_to_active = False
+    write_maps(name, size, res, occ, ao)
 
 
 def save(path, a):
@@ -364,6 +389,7 @@ def baked(name):
 
 
 def use_baked(o, name):
+    if 'Own' in o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers['Own'])
     o.data.materials.clear(); o.data.materials.append(baked(name))
     for p in o.data.polygons: p.material_index = 0
 

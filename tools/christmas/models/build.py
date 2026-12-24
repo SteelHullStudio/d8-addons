@@ -1,5 +1,5 @@
 # d8-christmas models: makes everything. blender -b -P build.py -- [names] [--quick]
-#   presents  crate  sleigh  traces  deer
+#   presents  crate  sleigh  traces  deer  deco (or Deco_TreeSmall, Deco_Wreath ...)  icons
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
@@ -80,6 +80,16 @@ if 'deer' in names:
     bake(o, 'Reindeer', int(1024 * Q), ao_dist=0.25); use_baked(o, 'Reindeer')
     write('deer', dict(meshes=[mesh(o, 'Reindeer', w)], bones=[dict(name=b[0], parent=b[1] or '', pos=[b[2][0], b[2][2], b[2][1]]) for b in sleigh.BONES], clip=sleigh.gallop()))
     picture(os.path.join(PIC, 'deer.png'), (3.6, 1.7, 1.6), (0, 0.15, 1.15), (900, 720), 50)
+
+# Decorations: 'deco' for all, or the names of some (Deco_Wreath). Each in a file of its own.
+some = [n for n in names if n.startswith('Deco_')]
+if 'deco' in names or some:
+    import foliage, deco
+    if not (os.path.exists(os.path.join(TEX, 'Fir_a.png')) and '--keepfir' in args): fresh(); foliage.picture_of_fir('Fir', int(2048 * Q), 8 if quick else 48)
+    fresh(); kit = deco.make_kit(int(2048 * Q))
+    for p in deco.everything(kit, some or None):
+        flat = lambda l: [float(c) for x in l for c in x]
+        write('deco_' + p['name'], dict(name=p['name'], lods=[g.json(p['name'] + str(i)) for i, g in enumerate(p['lods'])], screens=p['screens'], boxes=flat(p['boxes']), capsules=flat(p['capsules'])))
 
 # Pictures for the inventory: 160 x 160, seen a little from above.
 if 'icons' in names:

@@ -21,6 +21,7 @@ public static partial class XmasTool
     [Serializable] public class BoneD { public string name, parent; public float[] pos; }
     [Serializable] public class KeyD { public string bone; public float[] angle; }
     [Serializable] public class ClipD { public float length; public KeyD[] keys; public float[] lift; }
+    [Serializable] public class DecoD { public string name; public MeshD[] lods; public float[] screens, boxes, capsules; }
     [Serializable] public class FileD { public MeshD[] meshes; public BoneD[] bones; public ClipD clip; public float[] team; public float aside; }
 
     static FileD Load(string name) => JsonUtility.FromJson<FileD>(File.ReadAllText(Path.Combine(Src, name + ".json")));
@@ -38,10 +39,11 @@ public static partial class XmasTool
         gs.FindProperty("m_FogKeepLinear").boolValue = true; gs.FindProperty("m_FogKeepExp").boolValue = true; gs.FindProperty("m_FogKeepExp2").boolValue = true;
         gs.FindProperty("m_InstancingStripping").intValue = 2;
         gs.ApplyModifiedPropertiesWithoutUndo();
-        // The game finds the lights and the smoke of the air drop by tag, and a tag is a number: these two are its 47th and 48th.
+        // The game finds the lights and the smoke of the air drop, and the part of a block that can be hit, by tag, and a tag is
+        // a number: these are its 47th, 48th and 5th.
         var tm = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
         var tags = tm.FindProperty("tags"); tags.arraySize = 48;
-        for (int i = 0; i < 48; i++) tags.GetArrayElementAtIndex(i).stringValue = i == 46 ? "SupplyLit" : i == 47 ? "SupplySmoke" : "Unused" + i;
+        for (int i = 0; i < 48; i++) tags.GetArrayElementAtIndex(i).stringValue = i == 46 ? "SupplyLit" : i == 47 ? "SupplySmoke" : i == 4 ? "T_Block" : "Unused" + i;
         tm.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
     }
@@ -49,7 +51,7 @@ public static partial class XmasTool
     // ------------------------------------------------------------------ textures and materials
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
-    static Texture2D Tex(string file, bool normal, bool linear, bool alpha = false, bool clamp = false)
+    static Texture2D Tex(string file, bool normal, bool linear, bool alpha = false, bool clamp = false, bool cut = false, int most = 0)
     {
         string src = Path.Combine(Src, "tex", file), dst = Root + "/tex/" + file;
         if (!File.Exists(src)) { Debug.LogError("[xmas] no texture " + src); return null; }
@@ -62,6 +64,8 @@ public static partial class XmasTool
         ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.streamingMipmaps = false;
         ti.alphaSource = alpha ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
         if (clamp) ti.wrapMode = TextureWrapMode.Clamp;
+        if (cut) { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = .40f; ti.alphaIsTransparency = false; }
+        if (most > 0) ti.maxTextureSize = most;
         ti.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(dst);
     }
@@ -82,6 +86,27 @@ public static partial class XmasTool
             var c = name == "Bulb_Red" ? new Color(1, .06f, .035f) : name == "Bulb_Green" ? new Color(.06f, .85f, .17f) : name == "Bulb_Blue" ? new Color(.10f, .34f, 1) : new Color(1, .60f, .22f);
             m.color = c * 0.6f; m.SetFloat("_Glossiness", .7f); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             m.SetColor("_EmissionColor", c * (name == "Bulb_Warm" ? 3.2f : 3.8f));
+            return Save(m);
+        }
+        if (name == "Bulbs")                                                    // four colors in one little picture: warm, red, green, blue
+        {
+            var t = new Texture2D(16, 4, TextureFormat.RGBA32, false) { name = "bulbs" }; var c = new[] { new Color(1, .60f, .22f), new Color(1, .06f, .035f), new Color(.06f, .85f, .17f), new Color(.10f, .34f, 1) };
+            for (int y = 0; y < 4; y++) for (int x = 0; x < 16; x++) t.SetPixel(x, y, c[x / 4].gamma);
+            t.Apply(); Directory.CreateDirectory(Root + "/tex"); File.WriteAllBytes(Root + "/tex/bulbs.png", t.EncodeToPNG()); AssetDatabase.ImportAsset(Root + "/tex/bulbs.png");
+            var ti = (TextureImporter)AssetImporter.GetAtPath(Root + "/tex/bulbs.png"); ti.filterMode = FilterMode.Point; ti.mipmapEnabled = false; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport();
+            var bt = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/tex/bulbs.png"); m.mainTexture = bt; m.color = new Color(.6f, .6f, .6f); m.SetFloat("_Glossiness", .7f); m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", bt); m.SetColor("_EmissionColor", Color.white * 3.4f); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            return Save(m);
+        }
+        if (name == "Glass")
+        {
+            m.SetFloat("_Mode", 3); m.SetOverrideTag("RenderType", "Transparent"); m.SetInt("_SrcBlend", (int)BlendMode.One); m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0); m.EnableKeyword("_ALPHAPREMULTIPLY_ON"); m.renderQueue = 3000;
+            m.color = new Color(.80f, .82f, .78f, .10f); m.SetFloat("_Glossiness", .93f); m.SetFloat("_Metallic", 0);
+            return Save(m);
+        }
+        if (name == "Fir")
+        {
+            m.SetFloat("_Mode", 1); m.SetOverrideTag("RenderType", "TransparentCutout"); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = 2450; m.SetFloat("_Cutoff", .40f); m.SetFloat("_Glossiness", .22f); m.SetFloat("_Metallic", 0);
+            m.mainTexture = Tex("Fir_a.png", false, false, true, true, true); m.SetTexture("_BumpMap", Tex("Fir_n.png", true, true, false, true)); m.EnableKeyword("_NORMALMAP");
             return Save(m);
         }
         m.mainTexture = Tex(name + "_a.png", false, false);
@@ -166,6 +191,20 @@ public static partial class XmasTool
         UnityEngine.Object.DestroyImmediate(g);
     }
 
+    // The decorations to put down: steps of detail, simple shapes to aim at and to bump into.
+    static void Deco()
+    {
+        foreach (var f in Directory.GetFiles(Src, "deco_*.json").OrderBy(x => x))
+        {
+            var d = JsonUtility.FromJson<DecoD>(File.ReadAllText(f)); var g = new GameObject(d.name) { tag = "T_Block", layer = 16 }; var lods = new LOD[d.lods.Length];
+            for (int i = 0; i < lods.Length; i++) { var p = Part("LOD" + i, g.transform, d.lods[i]); lods[i] = new LOD(d.screens[i], new Renderer[] { p.GetComponent<Renderer>() }); }
+            var lg = g.AddComponent<LODGroup>(); lg.SetLODs(lods); lg.RecalculateBounds();
+            for (int i = 0; i + 5 < d.boxes.Length; i += 6) { var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(d.boxes[i], d.boxes[i + 1], d.boxes[i + 2]); c.size = new Vector3(d.boxes[i + 3], d.boxes[i + 4], d.boxes[i + 5]); }
+            for (int i = 0; i + 4 < d.capsules.Length; i += 5) { var c = g.AddComponent<CapsuleCollider>(); c.center = new Vector3(d.capsules[i], d.capsules[i + 1], d.capsules[i + 2]); c.radius = d.capsules[i + 3]; c.height = d.capsules[i + 4]; }
+            Prefab(g);
+        }
+    }
+
     static readonly Color Gold = new Color(1, .74f, .32f), Snow = new Color(.80f, .90f, 1);
 
     public static void Import()
@@ -182,6 +221,7 @@ public static partial class XmasTool
         }
         Crate();
         Team();
+        Deco();
         if (Audio != "" && File.Exists(Path.Combine(Audio, "sleigh_loop.ogg")))
         {
             Directory.CreateDirectory(Root + "/audio"); File.Copy(Path.Combine(Audio, "sleigh_loop.ogg"), Root + "/audio/SleighBells.ogg", true); AssetDatabase.ImportAsset(Root + "/audio/SleighBells.ogg");
