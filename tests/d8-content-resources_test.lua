@@ -142,6 +142,8 @@ check(o.ok and #o.recipes == 1 and o.texts.FeelCharacterCook == 'Starter Pack: C
 check(#find(o, 'entityclasses.xml', 'ItemsOnEnterGame') == 0, 'starterkit: GiveOnNewCharacter false')
 o = run('d8-starterkit', { Classes = { { key = 'X', tint = 'red', items = { { 'foodBaconAndEggs', 1 } } } } })
 check(not o.ok, 'starterkit: a tint that is not rrggbb is refused')
+o = run('d8-starterkit', { Texts = { FeelChooseCharacterDesc = 'Pick one.' } })
+check(o.texts.FeelChooseCharacterDesc == 'Pick one.' and type(o.texts.FeelChooseCharacter) == 'table', 'starterkit: a text from config.lua replaces the built-in one')
 older('d8-starterkit', 'Feel_Starter_Kit')
 
 io.write(string.format('d8 content resources: %d passed, %d failed\n', passed, failed))

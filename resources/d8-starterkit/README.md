@@ -16,6 +16,7 @@ Every setting is explained in `config.default.lua`.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `GiveOnNewCharacter` | `true` | new characters get Choose Your Class (every survival mode) |
+| `Texts` | `{}` | any text by its key, e.g. the chooser's description after removing classes |
 | `ChooserIcon`, `ChooserTint` | `'bookArmoredUp'`, `''` | its icon: a game item icon and a tint |
 | `Classes` | the 15 packs | per class: `key`, `icon`, `tint`, `items`; for a class you add also `name` and `description` |
 | `SkipWhenOlderModRuns` | `true` | change nothing when the classic starter kit mod runs |

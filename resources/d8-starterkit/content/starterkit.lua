@@ -11,6 +11,9 @@ if Config.SkipWhenOlderModRuns ~= false then
 end
 
 local CHOOSER = 'FeelChooseCharacter'
+local own = Config.Texts or {}
+-- A text from config.lua (Config.Texts) wins over the built-in one.
+local function text(key, default) Text(key, own[key] or default) end
 local classes = Config.Classes or {}
 if #classes == 0 then return end
 
@@ -66,13 +69,13 @@ for i, c in ipairs(classes) do
     items[#items + 1] = def
     Recipe(item, { count = 1, ingredients = { { CHOOSER, 1 } } })
     local texts = D8StarterKitTexts[item]
-    Text(item, texts or (c.name or ('Starter Pack: ' .. key)))
-    Text(item .. 'Desc', D8StarterKitTexts[item .. 'Desc'] or (c.description or table.concat(names, ', ')))
+    text(item, c.name or texts or ('Starter Pack: ' .. key))
+    text(item .. 'Desc', c.description or D8StarterKitTexts[item .. 'Desc'] or table.concat(names, ', '))
 end
 
 PatchXml('items.xml', 'append', '/items', items)
-Text(CHOOSER, D8StarterKitTexts[CHOOSER])
-Text(CHOOSER .. 'Desc', D8StarterKitTexts[CHOOSER .. 'Desc'])
+text(CHOOSER, D8StarterKitTexts[CHOOSER])
+text(CHOOSER .. 'Desc', D8StarterKitTexts[CHOOSER .. 'Desc'])
 
 if Config.GiveOnNewCharacter ~= false then
     for _, mode in ipairs({ 'GameModeSurvival', 'GameModeSurvivalSP', 'GameModeSurvivalMP' }) do

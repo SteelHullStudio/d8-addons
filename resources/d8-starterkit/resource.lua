@@ -1,5 +1,5 @@
 name 'd8-starterkit'
-version '0.1.0'
+version '0.1.1'
 author 'Steel Hull Studio'
 description 'New characters pick one of 15 starter classes, each a kit of the same value, on top of the game\'s own start items.'
 min_core_version '0.7.206'

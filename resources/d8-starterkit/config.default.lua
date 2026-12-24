@@ -19,7 +19,8 @@ Config = {
     --   key    the pack's item is FeelCharacter<key> (the classic mod's names, so a world keeps its packs)
     --   icon   a game item icon for the pack, tint its colour ('rrggbb')
     --   items  { item, count } in the pack. Any item of the game works.
-    --   name, description   only for a class you add: its texts (the 15 below have theirs in 14 languages)
+    --   name, description   its texts: one text, or { en = ..., nl = ..., de = ... }. The 15 below have theirs in the
+    --                       game's 14 languages (content/texts.lua); set these to replace them.
     -- Every pack of the 15 is worth about 5000 Dukes, so no class starts ahead. Remove a class to leave it out.
     Classes = {
         { key = 'Hunter', icon = 'gunRifleT1HuntingRifle', tint = '789646',
@@ -53,6 +54,10 @@ Config = {
         { key = 'Assassin', icon = 'gunBowT1IronCrossbow', tint = '464650',
           items = { { 'keystoneBlock', 1 }, { 'bedroll', 1 }, { 'meleeToolRepairT0StoneAxe', 1 }, { 'drinkJarBoiledWater', 2 }, { 'foodCanChili', 2 }, { 'medicalFirstAidBandage', 2 }, { 'resourceWood', 30 }, { 'gunBowT1IronCrossbow', 1 }, { 'ammoCrossbowBoltStone', 20 }, { 'meleeWpnBladeT1HuntingKnife', 1 }, { 'bladesSkillMagazine', 2 }, { 'bowsSkillMagazine', 2 }, { 'bookNightStalkerStealthDamage', 1 }, { 'bookNightStalkerSilentNight', 1 }, { 'armorAssassinHelmet', 1 } } },
     },
+
+    -- Any other text by its key, one text or { en = ..., nl = ... }, for example the chooser after you remove classes:
+    -- Texts = { FeelChooseCharacterDesc = { en = 'Craft one of the 5 class packs from this.' } }
+    Texts = {},
 
     -- When the older starter kit mod already runs on this server (in its Mods folder or as a resource),
     -- d8-starterkit changes nothing. false = d8-starterkit always adds the kits.
