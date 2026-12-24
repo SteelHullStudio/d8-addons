@@ -20,12 +20,14 @@ files {
 -- What the game loads at the start of the server: the present, its loot, and the sleigh in place of the plane.
 content_scripts {
     'shared/season.lua',
+    'shared/decorations.lua',
     'content/*.lua',
 }
 
 shared_scripts {
     'shared/season.lua',
     'shared/parts.lua',
+    'shared/decorations.lua',
 }
 
 server_scripts {
@@ -36,9 +38,11 @@ server_scripts {
     'server/loot.lua',
     'server/santa.lua',
     'server/neighbours.lua',
+    'server/decorations.lua',
 }
 
 client_scripts {
     'client/main.lua',
     'client/presents.lua',
+    'client/decorations.lua',
 }

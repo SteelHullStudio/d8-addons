@@ -18,6 +18,7 @@ Config = {
         loot = true,       -- presents in the game's containers
         airdrop = true,    -- Santa's sleigh instead of the plane, a big present instead of the crate (after a restart)
         santa = true,      -- Santa flies over on Christmas Eve
+        decorations = true, -- the block to decorate with (needs Day8Core 0.7.235)
         snow = true,       -- needs d8-weather
         music = true,      -- needs d8-radio 0.2.0
     },
@@ -146,5 +147,19 @@ Config = {
         Height = 38,            -- metres above the ground
         Speed = 24,             -- metres a second
         Presents = 2,           -- presents he drops for each player there
+    },
+
+    -- Christmas Decorations: one block that players put down as a star, a tree, a snowman, icicles or a string of lights.
+    -- Give them out with the button on the page /christmas, or with /christmas give all [amount] and
+    -- /christmas give <player> [amount] (also in the console). Other resources: exports['d8-christmas']:GiveDecorations('all', 10)
+    Decorations = {
+        Amount = 10,            -- how many a player gets when no amount is given
+        AlsoLater = true,       -- after "give all": who joins later in this season gets them too, once
+        Craft = true,           -- players can make them. false = no, or your own recipe:
+                                -- { count = 2, craft_time = 5, craft_area = 'workbench', ingredients = { { 'resourceScrapIron', 2 } } }
+                                -- (a change here counts after the next start of the server)
+        AfterSeason = 'dark',   -- 'stay' = they keep shining, 'dark' = they stay without light, 'gone' = they are taken away
+        -- The string of lights between two hooks (at most 16 metres apart).
+        String = { Colors = { '#ffd99a', '#ff3b2a', '#ffd99a', '#2fd45a', '#ffd99a', '#4aa8ff' }, Pattern = 'steady', Spacing = 0.3, Bulb = 0.06, Sag = 0.07 },
     },
 }
