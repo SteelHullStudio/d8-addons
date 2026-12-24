@@ -29,14 +29,24 @@ local function change(old, new)
     end
     for _, id in ipairs(old) do
         pcall(remove, 'street:' .. id)
+        local iron = shown[id].thing.iron
         shown[id] = nil
         count()
+        if iron then
+            pcall(remove, 'iron:' .. id)
+            count()
+        end
     end
     for _, t in ipairs(new) do
         local lit = mode == 'on' and not wave
         local o = t.string or t.figure
         o.on, o.light = lit, real
         pcall(t.string and string_ or figure, 'street:' .. t.id, o)
+        if t.iron then             -- the arm gives no light and stays as it is, day and night
+            t.iron.light = false
+            pcall(figure, 'iron:' .. t.id, t.iron)
+            count()
+        end
         -- which half of which square: the lights run over the town from the south-west to the north-east
         local sx, sz = math.floor(t.x / SQUARE), math.floor(t.z / SQUARE)
         local half = (t.x - sx * SQUARE) + (t.z - sz * SQUARE) >= SQUARE and 1 or 0
