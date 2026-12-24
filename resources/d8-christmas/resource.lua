@@ -28,6 +28,7 @@ shared_scripts {
     'shared/season.lua',
     'shared/parts.lua',
     'shared/decorations.lua',
+    'shared/streets.lua',
 }
 
 server_scripts {
@@ -39,10 +40,12 @@ server_scripts {
     'server/santa.lua',
     'server/neighbours.lua',
     'server/decorations.lua',
+    'server/streets.lua',
 }
 
 client_scripts {
     'client/main.lua',
     'client/presents.lua',
     'client/decorations.lua',
+    'client/streets.lua',
 }
