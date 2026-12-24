@@ -1,7 +1,7 @@
 // d8-farming tray page: paints only when the server sends a new state
 const RES = (typeof GetParentResourceName === 'function') ? GetParentResourceName() : 'd8-farming';
 const $ = (id) => document.getElementById(id);
-let words = {}, pullArmed = false;
+let words = {}, pullArmed = false, ripe = false;
 
 function post(action, payload) {
   fetch(`https://${RES}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}) }).catch(() => {});
@@ -10,6 +10,7 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 
 function paint(d) {
   words = d.words || {};
+  ripe = !!d.ripe;
   document.querySelectorAll('[data-w]').forEach((e) => { if (words[e.dataset.w]) e.textContent = words[e.dataset.w]; });
   $('crop').textContent = d.crop || '';
   $('stage').textContent = d.stage || '';
@@ -33,6 +34,7 @@ function paint(d) {
   document.querySelectorAll('[data-act]').forEach((b) => {
     const a = b.dataset.act;
     b.disabled = !can || (a !== 'pull' && !alive) || (a === 'cure' && !d.sick && !d.weak) || (a !== 'pull' && d.ripe);
+    if (a === 'pull') b.textContent = words.doPull || 'Pull up';
   });
   $('locked').textContent = can ? '' : (words.notYours || '');
   pullArmed = false;
@@ -40,7 +42,7 @@ function paint(d) {
 }
 
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
-  if (b.dataset.act === 'pull' && !pullArmed) { pullArmed = true; b.textContent = words.pullSure || 'Sure?'; return; }
+  if (b.dataset.act === 'pull' && !pullArmed) { pullArmed = true; b.textContent = (ripe ? words.pullRipe : words.pullSure) || 'Sure?'; return; }
   post('act', { action: b.dataset.act });
 }));
 function close() { $('tray').classList.add('hidden'); post('close'); }

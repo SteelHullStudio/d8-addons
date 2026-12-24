@@ -1,5 +1,6 @@
 -- d8-farming client: a few times a second it looks at the block the player aims at. A grow tray's plant gets a
--- prompt with what it needs most (the server decides), and the use key opens the tray page.
+-- prompt with what it needs most (the server decides), and the use key opens the tray page (harvesting stays the
+-- game's: hitting the ripe plant).
 
 local F = D8Farming
 local POINT = 'tray'

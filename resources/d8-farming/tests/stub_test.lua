@@ -33,6 +33,7 @@ local function newWorld(kvp, setup, cfg)
         if W.unloaded then return false end
         W.sets = W.sets + 1
         W.blocks[k3(x, y, z)] = name ~= 'air' and { name = name } or nil
+        W.schedule(x, y, z, name)
         W.placed[#W.placed + 1] = { x = x, y = y, z = z, name = name }
         return true
     end
@@ -72,10 +73,14 @@ local function newWorld(kvp, setup, cfg)
         end
         return { powered = n.powered == true }
     end
-    _G.GetNearbyContainers = function(x, y, z, r)
+    -- as the core: a dew collector is no storage box, listed only with { collectors = true } (Day8Core 0.7.243;
+    -- W.oldCore: an older core that ignores the option and cannot reach a collector at all)
+    local function collector(c) return c.name == 'cntDewCollector' end
+    _G.GetNearbyContainers = function(x, y, z, r, opts)
         local list = {}
         for _, c in pairs(W.containers) do
-            if dist(c, { x = x, y = y, z = z }) <= r then
+            local seen = not collector(c) or (not W.oldCore and type(opts) == 'table' and opts.collectors == true)
+            if seen and dist(c, { x = x, y = y, z = z }) <= r then
                 local items = {}
                 for name, n in pairs(c.items) do if n > 0 then items[#items + 1] = { name = name, count = n } end end
                 list[#list + 1] = { x = c.x, y = c.y, z = c.z, name = c.name, items = items }
@@ -85,14 +90,14 @@ local function newWorld(kvp, setup, cfg)
     end
     _G.TakeContainerItem = function(x, y, z, item, n)
         local c = W.containers[k3(x, y, z)]
-        if not c then return 0 end
+        if not c or (W.oldCore and collector(c)) then return 0 end
         local took = math.min(c.items[item] or 0, n)
         c.items[item] = (c.items[item] or 0) - took
         return took
     end
     _G.AddContainerItem = function(x, y, z, item, n)
         local c = W.containers[k3(x, y, z)]
-        if not c then return 0 end
+        if not c or (W.oldCore and collector(c)) then return 0 end
         c.items[item] = (c.items[item] or 0) + n
         return n
     end
@@ -131,6 +136,25 @@ local function newWorld(kvp, setup, cfg)
     D8Farming, D8FarmingGrow, D8FarmingQueue = nil, nil, nil
     dofile(ROOT .. 'config.default.lua')
     for k, v in pairs(cfg or {}) do Config[k] = v end
+    -- the content script, as the server runs it at start: which blocks may grow in the dark
+    W.dark, W.patches = {}, 0
+    _G.PatchXml = function(file, op, xpath, el)
+        W.patches = W.patches + 1
+        local name = xpath:match("@name='([^']+)'")
+        if file == 'blocks.xml' and op == 'append' and name and el[1] == 'property' and el.name == 'LightLevelGrow' and el.value == '0' then W.dark[name] = true end
+    end
+    dofile(ROOT .. 'content/indoor.lua')
+    _G.PatchXml = nil
+    -- the game: LightLevelGrow 8 for a plant block unless patched; it grows a stage every 63 minutes when the sun
+    -- light above it is enough
+    W.sun, W.grow, W.gameGrew = 0, {}, 0
+    W.next = {}
+    for _, c in pairs(Config.Crops) do for i = 1, #c.stages - 1 do W.next[c.stages[i]] = c.stages[i + 1] end end
+    W.schedule = function(x, y, z, name)
+        local k = k3(x, y, z)
+        if W.next[name] then W.grow[k] = { at = W.minute + 63, name = name, x = x, y = y, z = z } else W.grow[k] = nil end
+    end
+    W.lightOk = function(name) return W.sun >= (W.dark[name] and 0 or 8) end
     if setup then setup(W) end
     for _, f in ipairs({ 'shared/rules.lua', 'server/queue.lua', 'server/grow.lua', 'server/main.lua' }) do dofile(ROOT .. f) end
     W.handlers.onResourceStart('d8-farming')
@@ -160,6 +184,21 @@ local function advance(minutes, step)
         for _, t in ipairs(due) do if t.at <= W.clock then t.fn() else keep[#keep + 1] = t end end
         for _, t in ipairs(W.timers) do keep[#keep + 1] = t end
         W.timers = keep
+        flush()
+        for k, g in pairs(W.grow) do
+            local b = W.blocks[k]
+            if W.minute >= g.at and not W.unloaded then
+                if not b or b.name ~= g.name then W.grow[k] = nil
+                elseif not W.lightOk(g.name) then g.at = W.minute + 63
+                else
+                    local nxt = W.next[g.name]
+                    W.blocks[k] = { name = nxt }
+                    W.gameGrew = W.gameGrew + 1
+                    W.schedule(g.x, g.y, g.z, nxt)
+                    W.handlers.blockPlaced(0, { x = g.x, y = g.y, z = g.z, name = nxt })
+                end
+            end
+        end
         flush()
     end
 end
@@ -193,10 +232,14 @@ local function room(w, lamp)
     w.players[1] = { position = { x = 1, y = 61, z = 1 } }
     w.bags[1] = {}
 end
+-- a player plants a seed: the game refuses it where the sun light above is below the block's LightLevelGrow
 local function plantSeed(src, seed, at)
-    at = at or PLANT
-    W.blocks[k3(at.x, at.y, at.z)] = { name = seed or 'plantedCorn1' }
-    W.handlers.blockPlaced(src, { x = at.x, y = at.y, z = at.z, name = seed or 'plantedCorn1' })
+    at, seed = at or PLANT, seed or 'plantedCorn1'
+    if not W.lightOk(seed) then return false end
+    W.blocks[k3(at.x, at.y, at.z)] = { name = seed }
+    W.schedule(at.x, at.y, at.z, seed)
+    W.handlers.blockPlaced(src, { x = at.x, y = at.y, z = at.z, name = seed })
+    return true
 end
 local function plant() return W.exports.GetPlant(KEY) end
 local function blockAt(p) local b = W.blocks[k3(p.x, p.y, p.z)] return b and b.name or 'air' end
@@ -290,8 +333,8 @@ do
     check(noted(1, 'You may not change this tray.') and W.bags[1].drinkJarRiverWater == 1, 'water: not in somebody else\'s land claim')
 end
 
--- 7. the pump: a dew collector within 6 m with power keeps the tray watered from its jars (the empty jars go
---    back); without power it does not pump
+-- 7. the pump: a dew collector within 6 m with power keeps the tray watered from its jars (a dew collector makes
+--    its own jars, so no empty ones go back in); without power it does not pump; on an older core the page says so
 do
     local TANK, RELAY = { x = 3, y = 60, z = 0 }, { x = 6, y = 60, z = 0 }
     local function farm(w, powered)
@@ -305,12 +348,19 @@ do
     advance(1440 * 2, 30)
     local p = plant()
     local tank = W.containers['3_60_0'].items
-    check(p and p.g >= 1 and not p.dead and tank.drinkJarRiverWater < 10 and tank.drinkJarEmpty == 10 - tank.drinkJarRiverWater,
-        'pump: ripe without a hand watering it, jars taken and empty jars back')
+    check(p and p.g >= 1 and not p.dead and tank.drinkJarRiverWater < 10 and tank.drinkJarEmpty == nil,
+        'pump: ripe without a hand watering it, jars taken, no empty jars in the collector')
     newWorld(nil, function(w) farm(w, false) end, { StartWater = 1, StartFood = 1, Grow = { SickChancePerHour = 0 } })
     plantSeed(1)
     advance(1440 * 2, 30)
     check(plant().dead and W.containers['3_60_0'].items.drinkJarRiverWater == 10, 'pump: without power it pumps nothing')
+    newWorld(nil, function(w) farm(w, true) w.oldCore = true end, { StartWater = 1, StartFood = 1 })
+    W.handlers.blockPlaced(1, { x = TANK.x, y = TANK.y, z = TANK.z, name = 'cntDewCollector' })   -- placed: known without listing
+    plantSeed(1)
+    from(1, 'd8-farming:open', KEY)
+    local page = lastTo(1, 'd8-farming:page')
+    check(page and page.pump and page.pump.tip:find('needs Day8Core 0.7.243', 1, true) and W.containers['3_60_0'].items.drinkJarRiverWater == 10,
+        'pump: on an older core the page says the pump needs a newer Day8 (not "tank empty")')
 end
 
 -- 8. a restart: the plant goes on where it was; time the world did not run does not count
@@ -377,6 +427,42 @@ do
     local g = W.given[#W.given]
     check(g and g.src == 1 and g.item == 'foodCropCorn' and g.n == 2 and noted(1, '2 more Corn for good care (Perfect)'), 'harvest: 2 more corn for perfect care')
     check(W.exports.Count() == 0 and fired('d8-farming:harvested') == 1, 'harvest: the tray is free again')
+    -- a zombie, an explosion or a script (source 0) breaks a ripe plant with a player close by: no bonus
+    newWorld(nil, room, { StartWater = 4, StartFood = 1 })
+    plantSeed(1)
+    for _ = 1, 4 do W.exports.Water(KEY, 4) W.exports.Feed(KEY, 1) advance(720, 30) end
+    local given = #W.given
+    W.blocks[k3(PLANT.x, PLANT.y, PLANT.z)] = nil
+    W.handlers.blockDestroyed(0, { x = PLANT.x, y = PLANT.y, z = PLANT.z, name = 'air' })
+    check(plant() == nil and #W.given == given and #W.notes == 0, 'harvest: a ripe plant broken by no player gives no bonus')
+end
+
+-- 13. planting in the dark: the game refuses a seed without sun unless the content script set its light to 0;
+--     the game then grows the block in the dark by itself, and the computed stage wins without a loop
+do
+    newWorld(nil, room, { PlantInDark = false })
+    check(plantSeed(1) == false and W.patches == 0, 'dark: without the content script the game refuses the seed in a closed room')
+    newWorld(nil, room)
+    local all = 0
+    for _, c in pairs(Config.Crops) do all = all + #c.stages - 1 end
+    check(W.dark.plantedCorn1 and W.dark.plantedCorn2 and not W.dark.plantedCorn3HarvestPlayer and W.patches <= all, 'dark: the growing stages of every crop may be planted in the dark, not the ripe one')
+    check(plantSeed(1) == true and plant() ~= nil, 'dark: a seed planted in a closed room is a tray plant')
+    -- a weak lamp: slower than the game's own 63 minutes a stage, so the game keeps growing it ahead
+    newWorld(nil, function(w) room(w, 'ceilingLight01_player') end, { StartWater = 4, StartFood = 1 })
+    plantSeed(1)
+    local sets = W.sets
+    advance(1440 * 2, 10)
+    local p = plant()
+    local want = p.g >= 1 and 'plantedCorn3HarvestPlayer' or (p.g >= 0.5 and 'plantedCorn2' or 'plantedCorn1')
+    check(blockAt(PLANT) == want, 'dark: after two days the block is the computed stage (' .. blockAt(PLANT) .. ', ' .. want .. ')')
+    check(W.gameGrew <= math.ceil(2880 / 63) + 1 and W.sets - sets <= W.gameGrew + 3, ('dark: the game grew it %d times and it was set back as often, no loop (%d sets)'):format(W.gameGrew, W.sets - sets))
+    -- a seed under a roof that is not on a tray would grow in the dark by itself: refused, the seed back
+    newWorld(nil, function(w) room(w) w.blocks[k3(TRAY.x, TRAY.y, TRAY.z)] = { name = 'terrDirt' } end)
+    plantSeed(1)
+    check(blockAt(PLANT) == 'air' and W.bags[1].plantedCorn1 == 1 and noted(1, 'farm plot'), 'dark: a seed indoors not on a tray is refused and given back')
+    newWorld(nil, function(w) room(w) w.roof = false w.sun = 15 w.blocks[k3(TRAY.x, TRAY.y, TRAY.z)] = { name = 'terrDirt' } end)
+    plantSeed(1)
+    check(blockAt(PLANT) == 'plantedCorn1' and plant() == nil, 'dark: outside the game keeps its own plants')
 end
 
 -- 12. the page: words and what to do, not bare numbers

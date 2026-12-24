@@ -273,7 +273,7 @@ end
 local function discoverTanks(pos)
     local near = native('GetNearbyContainers')
     if not near then return end
-    local ok, list = pcall(near, pos.x, pos.y, pos.z, sub('Pump', 'Reach', 6))
+    local ok, list = pcall(near, pos.x, pos.y, pos.z, sub('Pump', 'Reach', 6), { collectors = true })
     if not ok or type(list) ~= 'table' then return end
     for _, c in ipairs(list) do
         if isTank(c.name) then addTank(c.x, c.y, c.z) end
@@ -287,11 +287,12 @@ local function pumpPowered(t)
     return node ~= nil and node.powered == true
 end
 
--- Water left in a tank, in units (for the page)
+-- Water left in a tank, in units (for the page); nil when the tank is not in the answer: a core older than 0.7.243
+-- does not list collectors (or its chunk is not loaded)
 local function tankWater(t)
     local near = native('GetNearbyContainers')
     if not near then return nil end
-    local ok, list = pcall(near, t.x, t.y, t.z, 1.5)
+    local ok, list = pcall(near, t.x, t.y, t.z, 1, { collectors = true })
     if not ok or type(list) ~= 'table' then return nil end
     local units = {}
     for _, w in ipairs(cfg('Water', {})) do units[w.item] = w.units or 1 end
@@ -302,7 +303,7 @@ local function tankWater(t)
             return total
         end
     end
-    return 0
+    return nil
 end
 
 -- The nearest tank around a plant, and (when its pump has power) a function that takes water from it
@@ -324,7 +325,7 @@ local function pumpFor(pos)
                 local took = tonumber(TakeContainerItem(best.x, best.y, best.z, w.item, n)) or 0
                 if took > 0 then
                     given = given + took * units
-                    if w.back then pcall(AddContainerItem, best.x, best.y, best.z, w.back, took) end
+                    if w.back and sub('Pump', 'EmptiesBack', false) then pcall(AddContainerItem, best.x, best.y, best.z, w.back, took) end
                 end
             end
             if given >= want then break end
@@ -430,27 +431,30 @@ local function plantAt(source, b, info)
     return p
 end
 
-local function nearestPlayer(pos, reach)
-    local best, bestD = nil, nil
-    for _, src in ipairs(GetPlayers() or {}) do
-        local pl = GetPlayer(src)
-        local at = pl and pl.position or nil
-        if at then
-            local d = dist(at, pos)
-            if d <= reach and (not bestD or d < bestD) then best, bestD = src, d end
-        end
+-- A seed a player planted under a roof that we did not take (not on a tray) would grow in the dark by the game's
+-- own rules: it is taken away and goes back to the player.
+local function refuseSeed(source, b)
+    if not cfg('RefuseOtherIndoorSeeds', true) or type(source) ~= 'number' or source <= 0 then return end
+    local roof = native('IsUnderRoof')
+    local ok, inside = false, false
+    if roof then ok, inside = pcall(roof, b.x, b.y, b.z) end
+    if not ok or inside ~= true then return end
+    if SetBlock(b.x, b.y, b.z, 'air') == true then
+        if native('GiveItem') then GiveItem(source, b.name, 1) end
+        notify(source, say('SeedRefused'), 'error')
     end
-    return best
 end
 
--- A ripe plant was harvested with the game's use key (the game gave its crops): good care adds the difference
+-- A ripe plant was harvested (hit by a player: the game gave its crops): good care adds the difference. A player's
+-- hit reaches the server as their client's block change, so it comes with their source; source 0 is a zombie, an
+-- explosion, a collapse or a script, and gets nothing.
 local function harvested(source, key, p)
     local c = cropOf(p)
     if not c then return end
     local tier = G.Quality(p, cfg('Quality', {}))
     local yield = G.Yield(c, tier)
     local bonus = math.max(0, yield - (c.yield or 2))
-    local who = (type(source) == 'number' and source > 0) and source or nearestPlayer(F.Pos(key), cfg('BonusReach', 6))
+    local who = (type(source) == 'number' and source > 0) and source or nil
     if bonus > 0 and who and cfg('HarvestBonus', true) and native('GiveItem') then
         GiveItem(who, c.harvest, bonus)
         notify(who, say('Bonus', bonus, c.label, tier and tier.name or ''), 'success')
@@ -482,7 +486,7 @@ AddEventHandler('blockPlaced', function(source, b)
         if info and info.stage == 1 and p.g >= 1 and not p.dead then harvested(source, key, p) end   -- harvested and planted again
         drop(key)
     end
-    if info and info.stage == 1 then plantAt(source, b, info) end
+    if info and info.stage == 1 and not plantAt(source, b, info) then refuseSeed(source, b) end
     if isTank(b.name) then addTank(b.x, b.y, b.z) end
 end)
 
@@ -588,9 +592,13 @@ local function payload(source, key, p, env)
     if pump then
         local t = pump.tank
         local left = tankWater(t)
+        if left == nil then
+            out.pump = { word = P.off, tone = 'warn', tip = say('PumpOldCore', tankName) }
+            left = false
+        end
         local word = (not pump.powered and P.off) or (left == 0 and P.empty) or P.on
         local power = (not t.grid and say('PumpNoGrid')) or (t.link and say('PumpPower', t.feed or '', t.feedDistance or 0)) or say('PumpNoFeed', sub('Pump', 'LinkReach', 12))
-        out.pump = { word = word, tone = (word == P.on) and 'ok' or 'warn', tip = say('PumpInfo', tankName, pump.distance, left or 0) .. ' ' .. power }
+        if left ~= false then out.pump = { word = word, tone = (word == P.on) and 'ok' or 'warn', tip = say('PumpInfo', tankName, pump.distance, left or 0) .. ' ' .. power } end
     else
         out.pump = { word = P.none, tone = 'none', tip = say('PumpNone', tankName, sub('Pump', 'Reach', 6)) }
     end

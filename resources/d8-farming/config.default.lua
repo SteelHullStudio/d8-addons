@@ -43,9 +43,17 @@ Config = {
         { name = 'Great', from = 0.8, yield = 1.5 },
         { name = 'Perfect', from = 0.93, yield = 2.0 },
     },
-    -- Harvested with the game's use key, a ripe plant gives the game's crops; good care adds the difference
+    -- Harvested the game's way (hitting the ripe plant), it gives the game's crops; good care adds the difference.
+    -- Only a player's harvest gets it: a ripe plant broken by a zombie, an explosion or a script gives no bonus.
     HarvestBonus = true,
-    BonusReach = 6,                -- the bonus goes to the harvester, or the nearest player within this many metres
+
+    -- The game only lets a seed be planted (and grow) where the sun shines on it. The content script
+    -- content/indoor.lua sets that to 0 for the stages of every crop below, so seeds can be planted in a dark room.
+    -- Changing this needs a server restart.
+    PlantInDark = true,
+    -- A seed planted under a roof that is not on a tray (a fertile block missing from Trays) would grow in the dark
+    -- by the game's own rules, without care. true: it is refused and the seed goes back to the player.
+    RefuseOtherIndoorSeeds = true,
 
     -- Light: the best lit lamp within Side blocks around and Above blocks over the plant; sky through a window by day
     -- (where the lamps are is looked up again after RescanMinutes in-game minutes, or when a block near it changes)
@@ -88,6 +96,8 @@ Config = {
         Watts = 30,
         NeedsPower = true,         -- false: pumps without power; a server without the power grid always does
         LinkReach = 12,
+        EmptiesBack = false,       -- put the empty jars back in the tank (a dew collector fills its slots itself; empty
+                                   -- jars in them would only take its room)
         Feeds = { 'relay', 'generator', 'source', 'battery', 'solar', 'switch' },
     },
 
@@ -169,7 +179,7 @@ Config = {
         WeakTip = 'Keep it watered, fed and warm: it heals by itself.',
         HealthyTip = 'Nothing wrong with it.',
         RipeIn = 'Ripe in about %s at this rate.',
-        RipeNow = 'Ripe: harvest it with the use key.',
+        RipeNow = 'Ripe: hit it to harvest, as always.',
         NotGrowing = 'Not growing now: %s.',
         DeadTip = 'It died (%s). Pull it up and plant a new seed.',
         Causes = { dry = 'no water', sick = 'leaf rot', cold = 'too cold', hot = 'too hot', neglect = 'neglect' },
@@ -179,13 +189,16 @@ Config = {
         -- the words on the tray page itself
         Page = { water = 'Water', food = 'Food', light = 'Light', warmth = 'Warmth', health = 'Health', quality = 'Harvest',
                  pump = 'Pump', growth = 'Grown', doWater = 'Water', doFeed = 'Feed', doCure = 'Treat', doPull = 'Pull up',
-                 close = 'Close', notYours = 'Only the builder of this spot can tend it.', pullSure = 'Pull it up? The plant is lost.' },
+                 close = 'Close', notYours = 'Only the builder of this spot can tend it.', pullSure = 'Pull it up? The plant is lost.',
+                 pullRipe = 'Pull it up? The ripe crop is lost too: hit it to harvest instead.' },
         Pump = { on = 'Pump on', off = 'No power', empty = 'Tank empty', none = 'No pump' },
         PumpInfo = '%s %d m away: %d water left.',
         PumpPower = 'Power from a %s %d m away.',
         PumpNoGrid = 'This server has no power grid: the pump runs by itself.',
         PumpNoFeed = 'No power: put a relay, generator or battery within %d m of it.',
         PumpNone = 'A %s within %d m with power waters this tray by itself.',
+        PumpOldCore = 'The pump cannot reach the water in the %s: that needs Day8Core 0.7.243 or newer on this server.',
+        SeedRefused = 'Seeds grow indoors only in a farm plot. The seed is back in your bag.',
         Day = 'day', Days = 'days', Hour = 'hour', Hours = 'hours',
         NeedItem = 'You need %s.',
         Or = ' or ',

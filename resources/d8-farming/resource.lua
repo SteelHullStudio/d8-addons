@@ -9,6 +9,8 @@ game_version '3.5'
 -- GetBiomeWeather, the power natives (AddPowerNode, LinkPower, GetPowerNodesNear, GetPowerNode), the container natives
 -- (TakeContainerItem, AddContainerItem, GetNearbyContainers), TakeItem, GiveItem, RegisterRecipe and the client's
 -- aim (GetAimBlock where the core has it, else GetAimTarget) with an interaction point. All are in Day8Core 0.7.214.
+-- The pump reaches the water in a dew collector only with Day8Core 0.7.243 or newer (collectors in the container
+-- natives); on an older core all the rest works and the tray page says the pump needs a newer Day8.
 
 config 'config.lua'
 ui_page 'html/index.html'
@@ -18,6 +20,9 @@ files {
     'html/style.css',
     'html/app.js',
 }
+
+-- seeds may be planted in the dark (Config.PlantInDark); built once at server start
+content_scripts { 'content/indoor.lua' }
 
 shared_scripts {
     'shared/rules.lua',
