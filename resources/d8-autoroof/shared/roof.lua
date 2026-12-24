@@ -181,11 +181,14 @@ function D8Roof.Footprint(o, opts)
     end
     local over = math.max(0, math.floor(opts.overhang or 0))
     local minX, maxX, minZ, maxZ = o.minX, o.maxX, o.minZ, o.maxZ
+    local coords = {}
+    for x = o.minX, o.maxX do
+        for z = o.minZ, o.maxZ do if cells[ck(x, z)] then coords[#coords + 1] = { x, z } end end
+    end
     for _ = 1, over do
         local add = {}
-        for k in pairs(cells) do
-            local x, z = k:match('^(-?%d+),(-?%d+)$')
-            x, z = tonumber(x), tonumber(z)
+        for _, c in ipairs(coords) do
+            local x, z = c[1], c[2]
             for dx = -1, 1 do
                 for dz = -1, 1 do
                     local nk = ck(x + dx, z + dz)
@@ -195,6 +198,7 @@ function D8Roof.Footprint(o, opts)
         end
         for nk, c in pairs(add) do
             cells[nk] = 'eave'
+            coords[#coords + 1] = c
             if c[1] < minX then minX = c[1] end
             if c[1] > maxX then maxX = c[1] end
             if c[2] < minZ then minZ = c[2] end
@@ -242,13 +246,44 @@ function D8Roof.EdgeDistance(f)
     return d
 end
 
---- The run of roof cells through (x, z) along one axis: its first and last coordinate.
+--- For every cell the run of roof cells through it along x and along z: cells before and after. Worked out once
+--- per footprint (f.runs), one pass per row and per column.
+local function runs(f)
+    if f.runs then return f.runs end
+    local R = {}
+    for _, c in ipairs(f.list) do R[ck(c[1], c[2])] = { 0, 0, 0, 0 } end
+    for z = f.minZ, f.maxZ do
+        local start = nil
+        for x = f.minX, f.maxX + 1 do
+            local r = x <= f.maxX and R[ck(x, z)]
+            if r and not start then start = x end
+            if not r and start then
+                for sx = start, x - 1 do local q = R[ck(sx, z)]; q[1] = sx - start; q[2] = x - 1 - sx end
+                start = nil
+            end
+        end
+    end
+    for x = f.minX, f.maxX do
+        local start = nil
+        for z = f.minZ, f.maxZ + 1 do
+            local r = z <= f.maxZ and R[ck(x, z)]
+            if r and not start then start = z end
+            if not r and start then
+                for sz = start, z - 1 do local q = R[ck(x, sz)]; q[3] = sz - start; q[4] = z - 1 - sz end
+                start = nil
+            end
+        end
+    end
+    f.runs = R
+    return R
+end
+
+--- The run of roof cells through (x, z) along one axis: cells before and after.
 local function run(f, x, z, ax)
-    local dx, dz = ax == 'x' and 1 or 0, ax == 'z' and 1 or 0
-    local a, b = 0, 0
-    while f.cells[ck(x - (a + 1) * dx, z - (a + 1) * dz)] do a = a + 1 end
-    while f.cells[ck(x + (b + 1) * dx, z + (b + 1) * dz)] do b = b + 1 end
-    return a, b   -- cells before and after
+    local r = runs(f)[ck(x, z)]
+    if not r then return 0, 0 end
+    if ax == 'x' then return r[1], r[2] end
+    return r[3], r[4]
 end
 D8Roof.Run = run
 
@@ -400,19 +435,19 @@ end
 --- Returns { "x,y,z" = value } and how many would fall.
 function D8Roof.Stability(cells, standsOn, max, step)
     max, step = max or 15, step or 1
-    local at, val = {}, {}
-    for _, c in ipairs(cells) do at[c.x .. ',' .. c.y .. ',' .. c.z] = c end
-    local buckets = {}
+    -- number keys: x and z offset into 0..4095, y 0..511
+    local function key(x, y, z) return ((x + 2048) * 512 + y) * 4096 + (z + 2048) end
+    local at, val, buckets = {}, {}, {}
+    for _, c in ipairs(cells) do at[key(c.x, c.y, c.z)] = c end
     local function push(k, v)
-        if v <= 0 then return end
-        if (val[k] or 0) >= v then return end
+        if v <= 0 or (val[k] or 0) >= v then return end
         val[k] = v
-        buckets[v] = buckets[v] or {}
-        buckets[v][#buckets[v] + 1] = k
+        local b = buckets[v]
+        if not b then b = {}; buckets[v] = b end
+        b[#b + 1] = k
     end
-    for k, c in pairs(at) do
-        if standsOn(c.x, c.y, c.z) then push(k, max) end
-    end
+    for k, c in pairs(at) do if standsOn(c.x, c.y, c.z) then push(k, max) end end
+    local UP, X, Z = 4096, 512 * 4096, 1
     for v = max, 1, -1 do
         local list = buckets[v]
         local i = 1
@@ -420,22 +455,22 @@ function D8Roof.Stability(cells, standsOn, max, step)
             local k = list[i]
             i = i + 1
             if val[k] == v then
-                local c = at[k]
-                local upK = c.x .. ',' .. (c.y + 1) .. ',' .. c.z
-                if at[upK] then push(upK, v) end
-                local dnK = c.x .. ',' .. (c.y - 1) .. ',' .. c.z
-                if at[dnK] then push(dnK, v - step) end
-                for _, d in ipairs(ORDER) do
-                    local nk = (c.x + DIRS[d][1]) .. ',' .. c.y .. ',' .. (c.z + DIRS[d][2])
-                    if at[nk] then push(nk, v - step) end
-                end
+                if at[k + UP] then push(k + UP, v) end
+                local w = v - step
+                if at[k - UP] then push(k - UP, w) end
+                if at[k + X] then push(k + X, w) end
+                if at[k - X] then push(k - X, w) end
+                if at[k + Z] then push(k + Z, w) end
+                if at[k - Z] then push(k - Z, w) end
             end
-            list = buckets[v]
         end
     end
-    local falls = 0
-    for k in pairs(at) do if not val[k] then falls = falls + 1 end end
-    return val, falls
+    local out, falls = {}, 0
+    for k, c in pairs(at) do
+        local v = val[k]
+        if v then out[c.x .. ',' .. c.y .. ',' .. c.z] = v else falls = falls + 1 end
+    end
+    return out, falls
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
