@@ -1,0 +1,306 @@
+{
+ "owner": "SteelHullStudio",
+ "site": "https://day8.steelhullstudio.nl",
+ "pack_page": "8-day8-addons",
+ "pack_nexus": 14618,
+ "topics": [
+  "7-days-to-die",
+  "7dtd",
+  "day8",
+  "lua",
+  "game-mod"
+ ],
+ "resources": {
+  "d8-alwaysnight": {
+   "about": "The sun is gone: zombies move, sense and spawn as at night all day and the sky stays dark. Days, traders and blood moons go on.",
+   "topics": [
+    "night",
+    "darkness",
+    "horror",
+    "zombies",
+    "sky"
+   ],
+   "page": 37
+  },
+  "d8-autoroof": {
+   "about": "A roof over the walls you point at, in one go: flat, shed, gable, hip or pyramid, with a preview and the cost.",
+   "topics": [
+    "building",
+    "roof"
+   ],
+   "hold": true
+  },
+  "d8-autosort": {
+   "about": "Quick-sort bag items into nearby unlocked or owned storage with configurable rules and a filter panel.",
+   "topics": [
+    "storage",
+    "sort",
+    "containers",
+    "inventory"
+   ],
+   "page": 12
+  },
+  "d8-buildassist": {
+   "about": "Server-checked build helpers: lines, fills, bulk upgrade, rotate and undo, with vanilla rules and costs.",
+   "topics": [
+    "building",
+    "tools",
+    "upgrade",
+    "rotate",
+    "undo"
+   ],
+   "page": 25,
+   "hold": true
+  },
+  "d8-christmas": {
+   "about": "Christmas for the whole server: presents to find, Santa's sleigh brings the air drop, lights in the streets, trees at the traders and zombies in Santa hats. Starts and ends by itself.",
+   "topics": [
+    "christmas",
+    "presents",
+    "santa",
+    "airdrop",
+    "lights",
+    "holiday",
+    "event"
+   ],
+   "page": 27
+  },
+  "d8-concrete": {
+   "about": "Classic concrete curing: poured concrete starts wet and dark and cures stage by stage; rain slows it down.",
+   "topics": [
+    "concrete",
+    "building",
+    "curing",
+    "realism"
+   ],
+   "page": 24
+  },
+  "d8-crops": {
+   "about": "Live crop growth stage, percentage and time remaining for vanilla and modded crops.",
+   "topics": [
+    "crops",
+    "farming",
+    "growth",
+    "hud"
+   ],
+   "page": 11
+  },
+  "d8-doors": {
+   "about": "Auto-closing doors with owner awareness and a skill-based lockpicking minigame.",
+   "topics": [
+    "doors",
+    "lockpicking",
+    "locks",
+    "minigame"
+   ],
+   "page": 10
+  },
+  "d8-emotes": {
+   "about": "Twelve emotes that everyone around you sees: wave, salute, sit, lean, cheer, dance and more. A menu with search and favourites and six quick keys.",
+   "topics": [
+    "emotes",
+    "animations"
+   ]
+  },
+  "d8-farming": {
+   "about": "Indoor farming: seeds in farm plots under a roof grow from light, water, food and warmth, with a page per tray.",
+   "topics": [
+    "farming",
+    "crops"
+   ],
+   "hold": true
+  },
+  "d8-lootbags": {
+   "about": "Zombies drop a loot bag 25 % of the time instead of the game's 4 to 10 %, or any percentage you set.",
+   "topics": [
+    "loot",
+    "loot-bags",
+    "zombies",
+    "drops"
+   ],
+   "page": 30
+  },
+  "d8-map": {
+   "about": "The full world map with roads, water and relief, every POI by tier, the server's blips and your own waypoint.",
+   "topics": [
+    "map",
+    "world-map",
+    "waypoints",
+    "blips",
+    "ui"
+   ],
+   "page": 26
+  },
+  "d8-minimap": {
+   "about": "Configurable HUD minimap with terrain footprint, blips, nearby players, waypoints and compass.",
+   "topics": [
+    "minimap",
+    "map",
+    "hud",
+    "waypoints",
+    "compass"
+   ],
+   "page": 13
+  },
+  "d8-pallets": {
+   "about": "Open 212 of the game's pallets, bags, brick stacks, lumber, pipes and tyre stacks for what they show, then break them for the normal harvest.",
+   "topics": [
+    "loot",
+    "pallets",
+    "looting",
+    "towns",
+    "resources"
+   ],
+   "page": 34
+  },
+  "d8-radar": {
+   "about": "Holographic three-level Lidar floorplan radar with live entity pings, sweep animation and themes.",
+   "topics": [
+    "radar",
+    "lidar",
+    "hud",
+    "scanner"
+   ],
+   "page": 14
+  },
+  "d8-radio": {
+   "about": "Synced 3D radios: radio blocks, car radios and a personal walkman, with internet radio stations from your config.",
+   "topics": [
+    "radio",
+    "music",
+    "audio",
+    "stream",
+    "car-radio"
+   ],
+   "page": 21
+  },
+  "d8-rooftop": {
+   "about": "Craft the game's three chimneys and three satellite dishes at the workbench, to finish a roof. Cost and crafting place in config.lua.",
+   "topics": [
+    "building",
+    "roof",
+    "chimney",
+    "satellite",
+    "crafting"
+   ],
+   "page": 32
+  },
+  "d8-showcase": {
+   "about": "Screenshots of your server and your resources, taken by the game: scenes with time, weather and props, a cinematic camera and clean 16:9 pictures.",
+   "topics": [
+    "screenshots",
+    "camera"
+   ]
+  },
+  "d8-sit": {
+   "about": "Sit or lie down on any vanilla or modded chair, bench, stool, sofa or bed.",
+   "topics": [
+    "sit",
+    "lie",
+    "chairs",
+    "beds",
+    "poses"
+   ],
+   "page": 9
+  },
+  "d8-skillpoints": {
+   "about": "More skill points per level: 3 instead of the game's 1, or any number, and an optional highest level.",
+   "topics": [
+    "skill-points",
+    "levels",
+    "progression"
+   ],
+   "page": 31
+  },
+  "d8-sleep": {
+   "about": "Look at a bed at night and press Z: alone the night passes at once, on a server half the players must sleep. Not during a blood moon or with zombies near.",
+   "topics": [
+    "sleep",
+    "night",
+    "beds",
+    "time"
+   ],
+   "page": 36
+  },
+  "d8-stacks": {
+   "about": "Bigger stacks for every item and block: the game's own size times your number, up to 65535, with exact sizes per item and items that keep their own.",
+   "topics": [
+    "stacks",
+    "stack-size",
+    "inventory",
+    "storage"
+   ],
+   "page": 28
+  },
+  "d8-starterkit": {
+   "about": "New characters pick one of 15 starter classes of equal value, from Hunter to Medic, in the game's 14 languages. Change any pack or add your own.",
+   "topics": [
+    "starter-kit",
+    "classes",
+    "new-players",
+    "spawn"
+   ],
+   "page": 35
+  },
+  "d8-tour": {
+   "about": "A guided tour for a showcase server: every visitor sees your scenes through a cinematic camera, with a short story per stop.",
+   "topics": [
+    "tour",
+    "camera",
+    "showcase"
+   ]
+  },
+  "d8-tv": {
+   "about": "TV blocks show live in-world screens: a clock and news ticker, a slideshow and server info, synced for everyone.",
+   "topics": [
+    "tv",
+    "screen",
+    "nui",
+    "slideshow",
+    "media"
+   ],
+   "page": 22
+  },
+  "d8-vending": {
+   "about": "Town vending machines sell their own drinks: juices and teas, energy drinks or water, restocked every day. Stock, price and restock days in config.lua.",
+   "topics": [
+    "vending",
+    "drinks",
+    "trading",
+    "towns"
+   ],
+   "page": 33
+  },
+  "d8-weight": {
+   "about": "Encumbrance: what you carry has weight; heavy and overloaded slow you down and cost stamina.",
+   "topics": [
+    "weight",
+    "encumbrance",
+    "inventory",
+    "survival",
+    "realism"
+   ],
+   "page": 23
+  },
+  "d8-wildlife": {
+   "about": "A switch per animal: bears, boars, zombie dogs, snakes, vultures, wolves and coyotes, insect and bee swarms. POI sleepers and challenges keep working.",
+   "topics": [
+    "animals",
+    "wildlife",
+    "vultures",
+    "dogs",
+    "bears",
+    "spawns"
+   ],
+   "page": 29
+  },
+  "d8-zipline": {
+   "about": "Build two anchors, run a cable between them and slide down it hanging from a trolley.",
+   "topics": [
+    "zipline",
+    "transport"
+   ],
+   "hold": true
+  }
+ }
+}

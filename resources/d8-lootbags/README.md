@@ -1,5 +1,11 @@
 # d8-lootbags
 
+<!-- links -->
+**Page:** [d8-lootbags on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/30-d8-lootbags) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-lootbags/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-lootbags/issues).
+<!-- links -->
+
 Zombies drop a loot bag more often: 25 % of the time instead of the game's 4 to 10 %, or the percentage you set.
 
 Only the server needs it; players get it through Day8 and install nothing. Requires Day8Core 0.7.206 or newer

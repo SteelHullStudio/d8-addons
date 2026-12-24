@@ -1,5 +1,11 @@
 # d8-emotes
 
+<!-- links -->
+**Page:** [d8-emotes on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/8-day8-addons) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-emotes/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-emotes/issues).
+<!-- links -->
+
 Emote menu, `/e` commands, server-saved favourites with 6 quick-slot keybinds, and twelve emotes made for the 7 Days to
 Die player body. Everyone around sees them, also players who join while an emote is playing.
 
@@ -41,7 +47,7 @@ The clips are in `anims/emotes.json`, authored for this resource against the pla
 
 ## Installation
 
-1. Copy `resources/d8-emotes` into your server's `resources/` folder.
+1. Copy the folder `d8-emotes` into your server's `resources/` folder.
 2. Add `ensure d8-emotes` to `resources.cfg`.
 3. On first start, Day8 copies `config.default.lua` to `config.lua`. Edit `config.lua` to customize settings.
 

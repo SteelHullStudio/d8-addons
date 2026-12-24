@@ -1,5 +1,11 @@
 # d8-alwaysnight
 
+<!-- links -->
+**Page:** [d8-alwaysnight on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/37-d8-alwaysnight) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-alwaysnight/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-alwaysnight/issues).
+<!-- links -->
+
 The sun is gone. Zombies move, sense and spawn as they do at night, all day long, and the sky is as dark as you set
 it: from dusk to pitch black. The world clock runs on, so days still count, traders open and close at their hours,
 quests and timers go on, and the blood moon comes on its day and still shows red.

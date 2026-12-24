@@ -1,5 +1,11 @@
 # d8-farming
 
+<!-- links -->
+**Page:** [d8-farming on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/8-day8-addons) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-farming/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-farming/issues).
+<!-- links -->
+
 Indoor farming for Day8. A seed planted in a farm plot under a roof becomes a grow tray's plant: it grows from
 light, water, food and warmth instead of the sun. Good care gives a better harvest; neglect slows it down, makes it
 sick and in the end kills it. A dew collector with power waters the trays around it by itself.

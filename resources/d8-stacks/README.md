@@ -1,5 +1,11 @@
 # d8-stacks
 
+<!-- links -->
+**Page:** [d8-stacks on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/28-d8-stacks) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-stacks/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-stacks/issues).
+<!-- links -->
+
 Bigger stacks for every item and block: the game's own stack size times a number you choose, up to 65535,
 the most the game can save. Only the server needs it; players get it through Day8 and install nothing.
 

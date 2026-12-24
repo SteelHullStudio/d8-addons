@@ -61,3 +61,7 @@ The d8-concrete textures in `resources/d8-concrete/textures/` (wet and drying, e
 ## License
 
 MIT License — Copyright (c) 2026 Steel Hull Studio. See [LICENSE](LICENSE).
+
+## A repository per resource
+
+Every resource also has a repository of its own (for example [d8-stacks](https://github.com/SteelHullStudio/d8-stacks)) with its history, its issues and a zip per version. This pack is where we work on them: `tools/own-repos/publish.py` brings each one up to date.

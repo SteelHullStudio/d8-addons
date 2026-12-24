@@ -1,5 +1,11 @@
 # d8-crops
 
+<!-- links -->
+**Page:** [d8-crops on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/11-d8-crops) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-crops/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-crops/issues).
+<!-- links -->
+
 How far a crop has grown, its stage and the time left, for the game's crops and modded ones, in a small card when you look at a plant.
 
 Settings are in `config.default.lua`; copy it to `config.lua` to change them.

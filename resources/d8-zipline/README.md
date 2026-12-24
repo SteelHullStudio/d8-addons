@@ -1,5 +1,11 @@
 # d8-zipline
 
+<!-- links -->
+**Page:** [d8-zipline on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/8-day8-addons) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-zipline/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-zipline/issues).
+<!-- links -->
+
 Cables between two points that you ride hanging from a trolley. Build two anchors, run a cable between them, hang on and
 slide down. Back up goes by hand, or with a powered winch.
 

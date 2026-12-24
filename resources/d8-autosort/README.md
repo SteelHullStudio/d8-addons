@@ -1,5 +1,11 @@
 # d8-autosort
 
+<!-- links -->
+**Page:** [d8-autosort on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/12-d8-autosort) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-autosort/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-autosort/issues).
+<!-- links -->
+
 Quick sort: one key moves your bag into the storage around you that you may open, by matching stacks or by category, with a filter panel.
 
 Settings are in `config.default.lua`; copy it to `config.lua` to change them.

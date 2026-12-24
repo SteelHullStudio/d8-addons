@@ -1,5 +1,11 @@
 # d8-tour
 
+<!-- links -->
+**Page:** [d8-tour on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/8-day8-addons) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-tour/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-tour/issues).
+<!-- links -->
+
 A guided tour for a showcase server. Every visitor is held from the moment they join (unseen, frozen and safe) and sees
 the server's scenes through a cinematic camera, with a short story per stop: one after the other, or picked from a
 menu. Nobody walks around; the tour ends with how to run your own Day8 server.

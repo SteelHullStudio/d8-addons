@@ -1,5 +1,11 @@
 # d8-vending
 
+<!-- links -->
+**Page:** [d8-vending on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/33-d8-vending) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-vending/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-vending/issues).
+<!-- links -->
+
 The vending machines in towns sell their own kind of goods: juices and teas from the drinks machine, energy drinks from the energy machine, water from the water machine. They restock every day. The snack machines keep the game's own food, and machines players place are never touched.
 
 Only the server needs it; players get it through Day8 and install nothing. Requires Day8Core 0.7.206 or newer

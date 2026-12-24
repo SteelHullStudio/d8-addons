@@ -1,5 +1,11 @@
 # d8-pallets
 
+<!-- links -->
+**Page:** [d8-pallets on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/34-d8-pallets) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-pallets/releases)
+
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-pallets/issues).
+<!-- links -->
+
 Pallets, bags, brick stacks, lumber, pipes, tyre stacks and other piles of goods in towns and on building sites become loot containers: open one and you get what it shows. Cement from cement bags, wood from lumber, pipes from a pipe stack. You can still break the block afterwards for the normal harvest. 212 of the game's blocks, with their own models, so nothing looks different until you open one.
 
 Only the server needs it; players get it through Day8 and install nothing. Requires Day8Core 0.7.206 or newer
