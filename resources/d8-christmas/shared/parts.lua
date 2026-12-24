@@ -12,6 +12,7 @@ D8Xmas.Parts = {
     { id = 'airdrop', title = 'Air drop by sleigh', text = 'Santa\'s sleigh brings the air drop instead of the plane, and the crate is a big present. See it now with spawnairdrop in the console (F1).', fixed = true },
     { id = 'santa', title = 'Santa flies over', text = 'On Christmas Eve Santa comes low over every group of players and drops presents.', try = 'Call Santa' },
     { id = 'squares', title = 'Trees in town', text = 'A tall lit tree with a snowman and presents beside every trader and in the parks.' },
+    { id = 'hats', title = 'Zombies in Santa hats', text = 'About one zombie in three wears a Santa hat. Only a picture: nothing about them changes.' },
     { id = 'snow', title = 'Snow', text = 'Snowfall and snow on the ground everywhere, by d8-weather.' },
     { id = 'music', title = 'Carols', text = 'Our own carols from the speakers in the world, by d8-radio.' },
 }

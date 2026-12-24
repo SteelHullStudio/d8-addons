@@ -296,6 +296,7 @@ public static partial class XmasTool
         // only the sleigh, to stand somewhere or to go in front of the game's own deer
         var alone = new GameObject("Sleigh"); Copy(t.Find("Sleigh"), alone.transform); Copy(t.Find("SleighBulbs"), alone.transform); Copy(t.Find("Santa"), alone.transform); Lamp("Lantern", alone.transform, new Vector3(0, 1.75f, 1.55f), new Color(1, .66f, .32f), 7, 1.8f);
         Prefab(root); Prefab(big); Prefab(alone);
+        var hat = new GameObject("SantaHat"); Part("Hat", hat.transform, Load("hat").meshes[0]); Prefab(hat);
     }
 
     static void Copy(Transform from, Transform to) { var c = UnityEngine.Object.Instantiate(from.gameObject, to); c.name = from.name; }
@@ -335,6 +336,7 @@ public static partial class XmasTool
         }
         Shot("SleighTeam", "day", 62, 8, 19, new Vector3(0, .3f, 0), false, -99, .2f);
         Shot("SleighTeam", "night", 62, -14, 17, new Vector3(0, .2f, 0), true, -99, .45f);
+        Shot("SantaHat", "day", 28, 8, .75f, Vector3.zero, false, -99, .2f);
         Shot("Sleigh", "santa", 28, 8, 2.6f, new Vector3(0, 1.5f, 0), false, 0, 0);
         Shot("Sleigh", "close", 48, 14, 6.5f, new Vector3(0, 1.05f, 0), false, 0, 0);
         Shot("PresentCrate", "day", 35, 18, 4.4f, new Vector3(0, .65f, 0), false, 0, 0);

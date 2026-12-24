@@ -19,6 +19,7 @@ Day8: no mod to install, no texture pack.
 - **Santa flies over on Christmas Eve**, low over every group of players, and drops presents with their name on it.
 - **A tall lit tree beside every trader and in the parks**, with a snowman, presents and candy canes. They are not part of the
   world: take the resource out and they are gone.
+- **Some zombies wear a Santa hat.** Only a picture in each player's game: nothing about the zombie changes.
 - **A welcome** on the screen, **friendly lines** in the chat now and then (never during a fight or a blood moon) and **short
   tunes** of our own. A player who wants none of it types `/christmas quiet`.
 - **Hot chocolate, gingerbread and candy canes** to cook at a campfire. They keep the cold out for a while.

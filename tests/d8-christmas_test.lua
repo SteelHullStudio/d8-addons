@@ -107,7 +107,7 @@ local function start()
     commands, D8Xmas, Xmas, Config = {}, nil, nil, nil
     natives()
     assert(loadfile(R .. 'config.default.lua'))()
-    for _, f in ipairs({ 'shared/season.lua', 'shared/parts.lua', 'server/main.lua', 'server/welcome.lua', 'server/chat.lua', 'server/presents.lua', 'server/loot.lua', 'server/santa.lua', 'server/neighbours.lua', 'server/squares.lua' }) do assert(loadfile(R .. f))() end
+    for _, f in ipairs({ 'shared/season.lua', 'shared/parts.lua', 'server/main.lua', 'server/welcome.lua', 'server/chat.lua', 'server/presents.lua', 'server/loot.lua', 'server/santa.lua', 'server/neighbours.lua', 'server/squares.lua', 'server/hats.lua' }) do assert(loadfile(R .. f))() end
 end
 local function go() raise('onResourceStart', 'd8-christmas') end
 local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
@@ -354,6 +354,29 @@ run(300000); check(#decos('Deco_TreeLarge') == 1, 'and it stays at one')
 players[1].position.x = 2000; run(10000); check(#decos('Deco_TreeLarge') == 2, 'the next one when a player comes there')
 raise('onResourceStop', 'd8-christmas'); check(#decos('Deco_') == 0, 'and all of it is gone when the resource stops')
 _G.GetTerrainHeight, _G.GetBlock, world.pois = rough, rock, nil
+
+-- Hats: the server says so, the player's game puts them on
+start(); player(1, 0, 0); go(); run(2000)
+local h = sent('d8-christmas:hats')
+check(#h == 1 and h[1].src == -1 and h[1].args[1] == true and h[1].args[2] == 35, 'every game hears that zombies wear hats')
+call('d8-christmas:hatsHello', 1); check(#sent('d8-christmas:hats', 1) == 1, 'and who joins later too')
+start(); local near, heads = {}, {}
+_G.GetNearbyEntities = function() return near end
+_G.TriggerServerEvent = function() end
+_G.AttachObjectToEntity = function(o, id, bone, at) heads[o] = { id = id, bone = bone, at = at } return true end
+D8Xmas = {}; assert(loadfile(R .. 'client/hats.lua'))()
+for id = 1, 100 do near[id] = { entityId = id, entityClass = id % 2 == 0 and 'zombieArleneFeral' or 'zombieJoe', x = id, y = 60, z = 0, isAlive = true } end
+run(20000); check(count(objects) == 0, 'no hats before the server says so')
+net['d8-christmas:hats'].opts(true, 35, 12); run(20000)
+check(count(objects) == 12, 'never more hats than the setting')
+local fits = true; for o, a in pairs(heads) do fits = fits and a.bone == 'Head' and D8Xmas.HatLot(a.id) < 35 and objects[o].model:find('SantaHat') and a.at.y == (a.id % 2 == 0 and 0.189 or 0.18) end
+check(fits, 'on the head, for the zombies whose turn it is')
+for _, e in ipairs(near) do e.isAlive = false end; run(6000); check(count(objects) == 0, 'who is dead or gone loses the hat')
+near = { { entityId = 100, entityClass = 'zombieSoldier', x = 0, y = 0, z = 0, isAlive = true }, { entityId = 300, entityClass = 'zombieSoldierRadiated', x = 0, y = 0, z = 0, isAlive = true } }
+net['d8-christmas:hats'].opts(true, 100, 12); run(6000); check(count(objects) == 0, 'who has a helmet gets none')
+check(D8Xmas.HatFor('zombieSomethingNew') and not D8Xmas.HatFor('animalBear') and not D8Xmas.HatFor(nil), 'a zombie of another mod gets a usual hat, an animal none')
+near = { { entityId = 100, entityClass = 'zombieJoe', x = 0, y = 0, z = 0, isAlive = true } }; run(6000); local one = count(objects)
+net['d8-christmas:hats'].opts(false); check(one == 1 and count(objects) == 0, 'and all hats are gone when the part goes off')
 
 local made = {}
 local function content(m, d, change)

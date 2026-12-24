@@ -222,5 +222,25 @@ def santa(size=2048):
     return low
 
 
+# His hat by itself, for zombies: its zero is the crown of the head.
+def hat(size=512):
+    f = fine(); keep = {k: f[k] for k in ('cap', 'band')}; parts = []
+    for k, v in f.items():
+        if k not in keep:
+            for o in (v if isinstance(v, list) else [v]): bpy.data.objects.remove(o)
+    for k, objs in keep.items():
+        low, n = [], sum(tris(o) for o in objs)
+        for o in objs:
+            q = o.copy(); q.data = o.data.copy(); bpy.context.collection.objects.link(q); apply(q, 'DECIMATE', ratio=360 / n)
+            for p in q.data.polygons: p.use_smooth = True
+            low.append(q)
+        parts.append((join(low, 'low_' + k), [join(objs, 'fine_' + k)], PARTS[k][1], 1.0))
+    bake_parts(parts, 'SantaHat', size, 0.48, 16, 0.07)
+    for _, objs, _, _ in parts:
+        for o in objs: bpy.data.objects.remove(o)
+    low = join([p[0] for p in parts], 'SantaHat'); use_baked(low, 'SantaHat'); put(low, vertices(low) - np.array((0, 0.012, 1.901)))
+    return low
+
+
 def reins(ends):                                                              # from his hands, over the dash, to where the team holds them
     return [tube([(s * 0.212, 0.520, 1.402), (s * 0.235, 0.95, 1.345), (s * 0.30, 1.50, 1.405)] + [tuple(p) for p in e], (0.0095, 0.0028), 'leather', 6, 6) for s, e in ends]

@@ -8,7 +8,7 @@ from lib import *
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 quick = '--quick' in args
-names = [a for a in args if not a.startswith('--')] or ['presents', 'crate', 'sleigh', 'santa', 'traces', 'deer']
+names = [a for a in args if not a.startswith('--')] or ['presents', 'crate', 'sleigh', 'santa', 'hat', 'traces', 'deer']
 PIC = os.path.join(OUT, 'pictures'); os.makedirs(PIC, exist_ok=True)
 Q = 0.5 if quick else 1
 
@@ -64,6 +64,11 @@ if 'santa' in names:
     fresh(); import santa
     o = santa.santa(int(2048 * Q)); print('santa triangles', tris(o), flush=True); write('santa', dict(meshes=[mesh(o, 'Santa')]))
     picture(os.path.join(PIC, 'santa.png'), (0.42, 1.35, 1.80), (0, 0.06, 1.735), (760, 760), 70, 16, 3.0, (0.42, 0.50, 0.62), 0.8)
+
+if 'hat' in names:
+    fresh(); import santa
+    o = santa.hat(int(512 * Q)); print('hat triangles', tris(o), flush=True); write('hat', dict(meshes=[mesh(o, 'SantaHat')]))
+    picture(os.path.join(PIC, 'hat.png'), (0.5, 1.0, 0.25), (0, 0, 0), (500, 500), 70, 16, 3.0, (0.42, 0.50, 0.62), 0.8)
 
 if 'traces' in names:
     fresh(); import sleigh
