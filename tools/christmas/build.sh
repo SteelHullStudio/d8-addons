@@ -9,5 +9,8 @@ if [ "$what" != bundle ]; then "${BLENDER:-blender}" -b -P "$here/models/build.p
 if [ "$what" != models ]; then
   mkdir -p "${PROJECT:?set PROJECT to a Unity project}/Assets/Editor"; cp "$here/unity/XmasTool.cs" "$PROJECT/Assets/Editor/"
   "${UNITY:?set UNITY}" "$PROJECT" -force-vulkan -buildTarget Win64 -executeMethod XmasTool.All -xmasSrc "$XMAS_OUT" -xmasAudio "$(cd "$res/audio" && pwd)"
-  mkdir -p "$res/data"; cp "$XMAS_OUT/bundle/d8christmas.unity3d" "$res/data/"; ls -la "$res/data/"
+  mkdir -p "$res/data"; cp "$XMAS_OUT/bundle/d8christmas.unity3d" "$res/data/"
+  # the game opens a bundle once: its blocks and the air drop get a copy with an inner name of its own
+  python3 "$here/../bundle_copy.py" "$res/data/d8christmas.unity3d" "$res/content/d8xmasworld.unity3d" d8xmasworld
+  ls -la "$res/data/"
 fi

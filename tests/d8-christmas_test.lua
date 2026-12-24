@@ -416,7 +416,7 @@ local function content(m, d, change)
     _G.LootContainer = function(n, def) made.containers[n] = def end
     _G.PatchXml = function(f, op, path, v) made.patches[#made.patches + 1] = { f, op, path, v } end
     _G.Text = function(k, v) made.texts[k] = v end
-    _G.Asset = function(f) made.assets[#made.assets + 1] = f return '#@modfolder:Resources/d8christmas.unity3d' end
+    _G.Asset = function(f) made.assets[#made.assets + 1] = f return '#@modfolder:Resources/d8xmasworld.unity3d' end
     for _, f in ipairs({ 'shared/season.lua', 'content/items.lua', 'content/airdrop.lua' }) do assert(loadfile(R .. f))() end
     local n = 0; for _, p in ipairs(made.patches) do if p[1] == 'entityclasses.xml' then n = n + 1 end end
     return n
