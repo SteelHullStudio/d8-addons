@@ -19,6 +19,9 @@ Day8: no mod to install, no texture pack.
 - **Santa flies over on Christmas Eve**, low over every group of players, and drops presents with their name on it.
 - **Lights in the streets.** In the towns garlands hang between the lamp posts, with stars, bells and snowflakes, one kind per
   street. At dusk they go on one after the other, and from 18 December there are more.
+- **Christmas Decorations** to put down: stars and bells of light, strings between hooks, and real models: two Christmas
+  trees, a snowman, a candy cane, a wreath, a stocking, a pile of presents and a lantern. Hold it, hold R, choose. The lamps
+  in the trees and the candle go on at dusk. The large tree needs 3 by 3 blocks and 5 high.
 - **A welcome** on the screen, **friendly lines** in the chat now and then (never during a fight or a blood moon) and **short
   tunes** of our own. A player who wants none of it types `/christmas quiet`.
 - **Hot chocolate, gingerbread and candy canes** to cook at a campfire. They keep the cold out for a while.

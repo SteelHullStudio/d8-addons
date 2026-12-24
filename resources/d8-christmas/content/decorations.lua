@@ -24,6 +24,14 @@ local NAMES = {
     d8xmasDecoPresent = text('Present of Light', 'Lichtcadeau', 'Leuchtgeschenk', 'Cadeau lumineux', 'Regalo luminoso', 'Regalo luminoso', 'Presente de Luz', 'Świetlny prezent', 'Светящийся подарок', 'Işıklı Hediye', '光のプレゼント', '빛나는 선물', '灯光礼物', '燈光禮物'),
     d8xmasDecoIcicles = text('Icicles of Light (3 blocks wide)', 'Lichtijspegels (3 blokken breed)', 'Leuchteiszapfen (3 Blöcke breit)', 'Stalactites lumineuses (3 blocs de large)', 'Carámbanos luminosos (3 bloques de ancho)', 'Ghiaccioli luminosi (larghi 3 blocchi)', 'Pingentes de Luz (3 blocos de largura)', 'Świetlne sople (szerokość 3 bloków)', 'Светящиеся сосульки (3 блока в ширину)', 'Işıklı Buz Sarkıtları (3 blok genişlik)', '光のつらら（幅3ブロック）', '빛나는 고드름 (너비 3블록)', '灯光冰柱（宽3格）', '燈光冰柱（寬3格）'),
     d8xmasDecoHook = text('Hook for a String of Lights', 'Haak voor een lichtsnoer', 'Haken für eine Lichterkette', 'Crochet pour guirlande lumineuse', 'Gancho para guirnalda de luces', 'Gancio per catena di luci', 'Gancho para Cordão de Luzes', 'Hak na sznur lampek', 'Крючок для гирлянды', 'Işık Zinciri Kancası', '電飾用フック', '전구 줄 고리', '灯串挂钩', '燈串掛鉤'),
+    d8xmasModelTreeSmall = text('Small Christmas Tree', 'Kleine kerstboom', 'Kleiner Weihnachtsbaum', 'Petit sapin de Noël', 'Árbol de Navidad pequeño', 'Piccolo albero di Natale', 'Árvore de Natal Pequena', 'Mała choinka', 'Маленькая ёлка', 'Küçük Noel Ağacı', '小さなクリスマスツリー', '작은 크리스마스트리', '小圣诞树', '小聖誕樹'),
+    d8xmasModelTreeLarge = text('Large Christmas Tree', 'Grote kerstboom', 'Großer Weihnachtsbaum', 'Grand sapin de Noël', 'Árbol de Navidad grande', 'Grande albero di Natale', 'Árvore de Natal Grande', 'Duża choinka', 'Большая ёлка', 'Büyük Noel Ağacı', '大きなクリスマスツリー', '큰 크리스마스트리', '大圣诞树', '大聖誕樹'),
+    d8xmasModelSnowman = text('Snowman', 'Sneeuwpop', 'Schneemann', 'Bonhomme de neige', 'Muñeco de nieve', 'Pupazzo di neve', 'Boneco de Neve', 'Bałwan', 'Снеговик', 'Kardan Adam', '雪だるま', '눈사람', '雪人', '雪人'),
+    d8xmasModelCandyCane = text('Large Candy Cane', 'Grote zuurstok', 'Große Zuckerstange', 'Grand sucre d\'orge', 'Bastón de caramelo grande', 'Grande bastoncino di zucchero', 'Bengala Doce Grande', 'Duża laska cukrowa', 'Большая карамельная трость', 'Büyük Baston Şeker', '大きなキャンディケイン', '큰 지팡이 사탕', '大拐杖糖', '大拐杖糖'),
+    d8xmasModelWreath = text('Christmas Wreath', 'Kerstkrans', 'Weihnachtskranz', 'Couronne de Noël', 'Corona de Navidad', 'Ghirlanda di Natale', 'Guirlanda de Natal', 'Wieniec świąteczny', 'Рождественский венок', 'Noel Çelengi', 'クリスマスリース', '크리스마스 리스', '圣诞花环', '聖誕花圈'),
+    d8xmasModelStocking = text('Christmas Stocking', 'Kerstsok', 'Weihnachtsstrumpf', 'Chaussette de Noël', 'Calcetín de Navidad', 'Calza di Natale', 'Meia de Natal', 'Skarpeta świąteczna', 'Рождественский носок', 'Noel Çorabı', 'クリスマスの靴下', '크리스마스 양말', '圣诞袜', '聖誕襪'),
+    d8xmasModelPresents = text('Pile of Presents', 'Stapel cadeaus', 'Geschenkestapel', 'Pile de cadeaux', 'Montón de regalos', 'Pila di regali', 'Pilha de Presentes', 'Stos prezentów', 'Гора подарков', 'Hediye Yığını', 'プレゼントの山', '선물 더미', '一堆礼物', '一堆禮物'),
+    d8xmasModelLantern = text('Christmas Lantern', 'Kerstlantaarn', 'Weihnachtslaterne', 'Lanterne de Noël', 'Farol de Navidad', 'Lanterna di Natale', 'Lanterna de Natal', 'Lampion świąteczny', 'Рождественский фонарь', 'Noel Feneri', 'クリスマスランタン', '크리스마스 랜턴', '圣诞提灯', '聖誕提燈'),
 }
 
 local ABOUT = text(
@@ -33,8 +41,22 @@ local ABOUT = text(
     'Tenez-le en main et maintenez R pour choisir ce qu\'il devient. Les lumières se posent au sol, au mur et au plafond. Deux crochets à 16 blocs ou moins l\'un de l\'autre sont reliés par une guirlande.',
     'Sostenlo y mantén pulsada R para elegir en qué se convierte. Las luces van en el suelo, la pared y el techo. Entre dos ganchos a 16 bloques o menos cuelga una guirnalda de luces.')
 
-local function variant(name, icon)
-    return { extends = 'd8xmasDecoStar', name = NAMES[name], icon = 'icons/' .. icon .. '.png' }
+local bundle = nil
+
+local function variant(d)
+    local block = { extends = 'd8xmasDecoStar', name = NAMES[d.block], icon = 'icons/' .. d.block .. '.png' }
+    if d.model then
+        bundle = bundle or Asset('data/d8christmas.unity3d', 'Resources/d8christmas.unity3d')
+        block.properties = {
+            Model = bundle .. '?' .. d.model,
+            -- the zero of a model is at its feet, or in the middle of its back
+            ModelOffset = d.wall and '0,0.5,-0.5' or '0,0,0', HandleFace = d.wall and 'South' or 'Bottom',
+            OnlySimpleRotations = not d.wall,
+        }
+        if d.far then block.properties.LODCullScale = d.far end
+        if d.size then block.properties.MultiBlockDim = table.concat(d.size, ',') end
+    end
+    return block
 end
 
 local first = D8Xmas.Decorations[1].block
@@ -64,7 +86,7 @@ for i, d in ipairs(D8Xmas.Decorations) do
             },
         })
     else
-        Block(d.block, variant(d.block, d.block))
+        Block(d.block, variant(d))
     end
 end
 
