@@ -33,8 +33,57 @@ Config.StudioSpacing = 80                             -- blocks between two stud
 Config.LoadHeight = 200                               -- a visitor waits this high while the ground under a stop loads
 Config.LoadSeconds = 20                               -- how long the server waits for that ground before it skips
 
-Config.ShotSeconds = 6                                -- how long the camera rests on each view of a stop
-Config.FlightSeconds = 4                              -- a camera move without a duration of its own
+Config.ShotSeconds = 3.5                              -- how long the camera rests on each view of a stop
+Config.FlightSeconds = 2.5                            -- a camera move without a duration of its own
+Config.FadeSeconds = 0.35                             -- the dip to black between two stops
+Config.ChapterSeconds = 2                             -- how long a chapter's card stays on the black screen
+-- The film's safe frame, in parts of the screen: nothing the tour explains lies outside it (the bars are 9.5% high).
+Config.SafeFrame = { top = 0.12, bottom = 0.12, side = 0.04 }
+Config.SpotlightScale = 2                             -- how much larger a screen in the spotlight is, at most
+Config.SpotlightDim = 0.55                            -- how dark the picture around it gets (0 to 1)
+Config.BeatSeconds = 4.5                              -- a beat of the opening (a stop with beats)
+
+-- The cold open: before the first stop, a crane down from high above the waiting spot while the title builds out of
+-- the light. Camera positions are offsets from where the visitor waits (WaitingSpot); rot in degrees.
+Config.ColdOpen = {
+    enabled = true,
+    seconds = 6,
+    kicker = 'Navezgane, golden hour',
+    title = 'DAY8',
+    text = 'Your own server for 7 Days to Die',
+    camera = {
+        from = { pos = { 0, 12, 0 }, rot = { pitch = -42, yaw = 200, roll = 0 } },
+        pos = { -22, -70, -28 }, rot = { pitch = -12, yaw = 228, roll = 0 }, fov = 52,
+    },
+}
+
+-- The outro: a crane up and back over the last stop (metres), looking down at it, and a warmer look.
+Config.OutroCrane = { rise = 34, back = 26, yaw = 225, seconds = 12, fov = 50 }
+Config.OutroLook = { colorGrading = { temperature = 14, saturation = 6 }, vignette = 0.38, blend = 3 }
+
+-- Light per shot. ShotLook goes over the tour's Look while a stop is on screen (a stop may give look = { ... } of its
+-- own, a shot of its scene look = { ... }, or look = false): a vignette that keeps the eye on the middle. KeyLight is
+-- a warm lamp just above the camera that lights what it looks at (key = false or key = { at, color, brightness } per
+-- stop). One call per shot, nothing per frame; both go when the stop ends. A full-screen page gets neither.
+Config.ShotLook = { vignette = { intensity = 0.42, smoothness = 0.45, roundness = 0.9 }, blend = 0.6 }
+Config.KeyLight = { enabled = true, color = '#ffd7a8', brightness = 1.6, above = 1.2 }
+
+-- Sound: made in the tour page itself (no sound files): a soft whoosh on every cut, a low hit under a chapter card and
+-- a slow warm pad as music. Off by default.
+Config.Sound = { enabled = false, volume = 0.5, cuts = true, chapters = true, music = true, musicVolume = 0.35 }
+
+-- The chapter of menu styles: one stop per style resource, where Stops has { styles = true }. Each style gives the
+-- client exports SetSpotlight(opts) and ShowcaseDemo(step) (see README). A style that is not started is left out.
+Config.StyleChapter = {
+    Enabled = false,                                  -- on once the style resources exist
+    Chapter = 'Menus in your style',
+    ChapterText = 'One server, any look',
+    Scene = 'd8-world-town',                          -- the backdrop scene behind every style
+    StepSeconds = 2.5,                                -- each demo step of a style
+    Stops = {
+        -- { resource = 'd8-ui-example', title = 'Example style', text = 'One line about the style.' },
+    },
+}
 Config.EyeHeight = 1.62                               -- the view of a stop without a camera of its own
 Config.AutoAdvance = true                             -- go on to the next stop by itself
 Config.HideChat = true                                -- the game's chat is hidden during the tour
@@ -74,53 +123,67 @@ Config.Outro = {
 -- The stops, in order. scene = a d8-showcase scene; title and text are what the visitor reads (the scene's own title
 -- and caption when left out).
 Config.Stops = {
-    { scene = 'd8-world-town', title = 'A Day8 server',
-      text = 'This is 7 Days to Die as you know it: Navezgane, Diersville at golden hour. Day8 adds resources to it, and '
-          .. 'players join with the Day8 Launcher, which brings everything the server uses.' },
-    { scene = 'd8-minimap', title = 'A minimap',
-      text = 'd8-minimap draws the terrain around you in the corner of the screen, with teammates, waypoints and three '
-          .. 'zoom levels. A canvas in an HTML page, fed by a few lines of Lua.' },
-    { scene = 'd8-radar', title = 'Lidar radar',
-      text = 'd8-radar scans the buildings around you into a holographic floorplan, with live pings and four colour '
-          .. 'themes. Every Day8 screen is a web page that comes with its resource.' },
-    { scene = 'd8-map', title = 'The world map',
-      text = 'd8-map shows the whole world with roads, water and relief, every POI, blips and your waypoint, built only '
-          .. 'on the public Day8 API.' },
-    { scene = 'd8-weight', title = 'Carry weight',
-      text = 'd8-weight gives everything a weight: carry too much and you slow down. The rules are in a config file, '
-          .. 'not in the game\'s XML.' },
-    { scene = 'd8-rails', title = 'Railways',
-      text = 'd8-rails: lay your own track, then drive a diesel shunter with mine carts through Navezgane. All of it '
-          .. 'is one Day8 resource.' },
+    -- 1. Your game, more
+    -- The opening (about 20 s with the chapter card): what Day8 does for a plain game and for a modded one, before
+    -- any single feature. Each beat is a caption with its own camera move (offsets from the scene's place).
+    { scene = 'd8-world-town', chapter = 'Your game, more', chapterText = 'For the game as it is, and for modded games',
+      title = 'A Day8 server',
+      text = 'Navezgane at golden hour, on a Day8 server.',
+      beats = {
+          { kicker = 'Plain game', title = 'The game as it is',
+            text = 'Resources in Lua and HTML add maps, menus, tools and whole systems. Players join with the Day8 '
+                .. 'Launcher, which brings what the server uses: nothing to install by hand.',
+            camera = { from = { pos = { 22, 1.9, -3.5 }, lookAt = { -40, 2.2, 2 } },
+                pos = { 28, 14, -3.5 }, lookAt = { -40, 0, 2 }, fov = 55, ease = 'smooth' } },
+          { kicker = 'Modded game', title = 'Your mods, and more',
+            text = 'Day8 runs beside the mods a server already uses. Resources find modded blocks, items, crops and '
+                .. 'furniture by name, and can bring models of their own.',
+            camera = { from = { pos = { 28, 14, -3.5 }, lookAt = { -40, 0, 2 } },
+                pos = { 18, 6, 7 }, lookAt = { -30, 1.5, -2 }, fov = 50, ease = 'smooth' } },
+          { kicker = 'Your server', title = 'Every part is a resource',
+            text = 'Everything you are about to see can be turned on, changed in a config file, or written by you.',
+            camera = { from = { pos = { 18, 6, 7 }, lookAt = { -30, 1.5, -2 } },
+                pos = { 12, 2.2, 1 }, lookAt = { -40, 2, 0 }, fov = 48, ease = 'smooth' } },
+      } },
+    -- 2. On your screen: every subject is that resource's own screen, in the middle of the picture (its SetSpotlight)
+    { scene = 'd8-minimap', chapter = 'On your screen', chapterText = 'Every screen is a web page that comes with its resource',
+      title = 'A minimap', spotlight = { resource = 'd8-minimap', scale = 2 },
+      text = 'Terrain around you, teammates, waypoints and three zoom levels: a canvas in an HTML page, fed by Lua.' },
+    { scene = 'd8-radar', title = 'Lidar radar', spotlight = { resource = 'd8-radar', scale = 1.8 },
+      text = 'The buildings around you as a holographic floorplan, with live pings and four colour themes.' },
+    { scene = 'd8-weight', title = 'Carry weight', spotlight = { resource = 'd8-weight', scale = 2.2 },
+      text = 'Everything weighs something; carry too much and you slow down. The rules are in a config file.' },
+    { scene = 'd8-crops-harvest', title = 'Crops you can read', spotlight = { resource = 'd8-crops', scale = 1.8 },
+      text = 'How far a plant has grown, and when it is ready to harvest.' },
+    { scene = 'd8-map', title = 'The world map', spotlight = { resource = 'd8-map', place = 'frame' },
+      text = 'The whole world: roads, water, relief, every POI, blips and your waypoint, on the public API only.' },
+    -- 3. Menus in your style: the stops of Config.StyleChapter come here (off until the style resources exist)
+    { styles = true },
+    -- 4. In the world
+    { scene = 'd8-rails', chapter = 'In the world', chapterText = 'Lua can change the world itself',
+      title = 'Railways',
+      text = 'Lay your own track, then drive a shunter with mine carts through Navezgane: one resource.' },
     { scene = 'd8-rails-close', title = 'Close the loop',
-      text = 'New in d8-rails: a loop that comes back a metre beside itself is closed with one piece made to measure, and '
-          .. 'auto-complete shows the way and what it costs before it lays anything.' },
+      text = 'A loop that comes back beside itself is closed with one piece made to measure, its cost shown first.' },
     { scene = 'd8-tv', title = 'Live TV screens',
-      text = 'd8-tv turns the game\'s TVs into screens that everyone sees alike: a clock with news, a slideshow, your '
-          .. 'server\'s info.' },
+      text = 'The game\'s TVs as screens everyone sees alike: a clock with news, a slideshow, your server\'s info.' },
     { scene = 'd8-radio', title = 'Radio',
-      text = 'd8-radio tunes radios on blocks, in cars and on a walkman to live stations, and everyone nearby hears the '
-          .. 'same song.' },
-    { scene = 'd8-autosort', title = 'Quick sort',
-      text = 'd8-autosort empties your bag into the crates around you with one key, by matching stacks or by category.' },
-    { scene = 'd8-buildassist', title = 'Build assist',
-      text = 'd8-buildassist repeats a block in a line, fills, upgrades or rotates whole areas, with a ghost preview '
-          .. 'and the cost shown first. The server checks every block.' },
-    { scene = 'd8-crops-harvest', title = 'Crops you can read',
-      text = 'd8-crops shows how far a plant has grown and when it is ready to harvest.' },
+      text = 'Radios on blocks, in cars and on a walkman, tuned to live stations; everyone nearby hears the same song.' },
     { scene = 'd8-concrete-stages', title = 'Concrete that cures',
-      text = 'd8-concrete: poured concrete starts dark and wet, dries to grey and cures into finished concrete over a '
-          .. 'day.' },
-    { scene = 'd8-doors', title = 'Lockpicking',
-      text = 'd8-doors: pick a locked door pin by pin, where every mistake can break your pick, and doors close behind '
-          .. 'you.' },
-    { scene = 'd8-weather-panel', title = 'Weather you control',
-      text = 'd8-weather brings storms, blizzards, horde fog and the northern lights, and admins steer it per biome '
-          .. 'from a panel.' },
-    { scene = 'd8-admin', title = 'An admin menu',
-      text = 'd8-admin: staff find any player and go to them, bring, heal, freeze, spectate, kick or ban, from a menu in '
-          .. 'the game.' },
-    { scene = 'd8-example-client', title = 'Your own page',
-      text = 'The example for makers: a key opens an HTML page, and its button asks the server through client Lua. '
-          .. 'Copy it and you have your first resource.' },
+      text = 'Poured concrete starts dark and wet, dries to grey and cures over a day.' },
+    { scene = 'd8-buildassist', title = 'Build assist', spotlight = { resource = 'd8-buildassist', place = 'lift' },
+      text = 'Repeat a block in a line, fill, upgrade or rotate whole areas, with a ghost preview and the cost first.' },
+    { scene = 'd8-autosort', title = 'Quick sort', spotlight = { resource = 'd8-autosort', place = 'lift' },
+      text = 'One key empties your bag into the crates around you, by matching stacks or by category.' },
+    { scene = 'd8-doors', title = 'Lockpicking', spotlight = { resource = 'd8-doors', place = 'frame' },
+      text = 'Pick a locked door pin by pin; every mistake can break your pick.' },
+    -- 5. For the people who run it (pages of other repositories: the bars make way for them)
+    { scene = 'd8-weather-panel', chapter = 'For the people who run it', chapterText = 'Tools for admins',
+      title = 'Weather you control', bars = false,
+      text = 'Storms, blizzards, horde fog and the northern lights, steered per biome from a panel.' },
+    { scene = 'd8-admin', title = 'An admin menu', bars = false,
+      text = 'Find any player and go to them; bring, heal, freeze, spectate, kick or ban, from a menu in the game.' },
+    { scene = 'd8-example-client', title = 'Your own page', bars = false,
+      text = 'A key opens an HTML page, its button asks the server through client Lua: copy it, and you have your '
+          .. 'first resource.' },
 }

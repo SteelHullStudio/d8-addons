@@ -108,6 +108,97 @@
     post('pause', { on: state.paused });
   }
 
+  // ------------------------------------------------------------------ sound: made here, no files (off unless the config turns it on)
+  // A whoosh is filtered noise with a falling sweep, the chapter hit a low sine with a fast decay, the music a slow
+  // pad of three detuned saw voices through a soft low-pass. Nothing runs while the sound is off.
+  const sound = {
+    opts: null, ctx: null, out: null, music: null, noise: null,
+    on(kind) { return !!(this.opts && this.opts.enabled && (kind == null || this.opts[kind] !== false)); },
+    start() {
+      if (!this.on() || this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.out = this.ctx.createGain();
+      this.out.gain.value = Math.max(0, Math.min(1, Number(this.opts.volume) || 0.5));
+      this.out.connect(this.ctx.destination);
+      const len = this.ctx.sampleRate;
+      this.noise = this.ctx.createBuffer(1, len, len);
+      const ch = this.noise.getChannelData(0);
+      for (let k = 0; k < len; k++) ch[k] = Math.random() * 2 - 1;
+      if (this.on('music')) this.startMusic();
+    },
+    whoosh() {
+      if (!this.ctx || !this.on('cuts')) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noise;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(2400, t);
+      bp.frequency.exponentialRampToValueAtTime(380, t + 0.45);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.35, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      src.connect(bp).connect(g).connect(this.out);
+      src.start(t);
+      src.stop(t + 0.55);
+    },
+    hit() {
+      if (!this.ctx || !this.on('chapters')) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(92, t);
+      o.frequency.exponentialRampToValueAtTime(46, t + 1.2);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.7, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o.connect(g).connect(this.out);
+      o.start(t);
+      o.stop(t + 1.7);
+    },
+    startMusic() {
+      const t = this.ctx.currentTime;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 900;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, Number(this.opts.musicVolume) || 0.35) * 0.25, t + 4);
+      lp.connect(g).connect(this.out);
+      const voices = [110, 164.81, 220.5].map((f, k) => {
+        const o = this.ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.detune.value = (k - 1) * 7;
+        o.connect(lp);
+        o.start(t);
+        return o;
+      });
+      // a slow breath in the filter: one LFO, no timers
+      const lfo = this.ctx.createOscillator();
+      const depth = this.ctx.createGain();
+      lfo.frequency.value = 0.07;
+      depth.gain.value = 380;
+      lfo.connect(depth).connect(lp.frequency);
+      lfo.start(t);
+      this.music = { g, voices: voices.concat([lfo]) };
+    },
+    stop() {
+      if (!this.ctx) return;
+      const ctx = this.ctx;
+      const t = ctx.currentTime;
+      this.out.gain.setTargetAtTime(0.0001, t, 0.6);
+      this.ctx = null;
+      this.music = null;
+      setTimeout(() => ctx.close().catch(() => {}), 3000);
+    },
+  };
+
   // ------------------------------------------------------------------ messages from Lua
   const handlers = {
     welcome(d) {
@@ -135,6 +226,7 @@
         c.textContent = line.code || '';
         lines.append(l, c);
       }
+      sound.opts = d.sound && typeof d.sound === 'object' ? d.sound : null;
       $('wStart').disabled = state.total === 0;
       stage.classList.remove('off', 'paused', 'cine');
       state.paused = false;
@@ -145,16 +237,37 @@
       setTimeout(() => $('wStart').focus(), 50);
     },
 
-    // the screen goes black and names the next stop
+    // the cold open: the title builds out of the light over the moving picture, then the first stop
+    coldOpen(d) {
+      showPanel(null);
+      stage.classList.add('cine');
+      setText('coldKicker', d.kicker || '');
+      setText('coldTitle', d.title || 'DAY8');
+      setText('coldText', d.text || '');
+      $('controls').classList.add('show');
+      const c = $('cold');
+      c.style.setProperty('--cold', (Number(d.seconds) > 0 ? Number(d.seconds) : 6) + 's');
+      c.classList.remove('on');
+      void c.offsetWidth;   // start the animation again on a second start
+      c.classList.add('on');
+      sound.hit();
+    },
+
+    // the screen goes black and names the next stop (or, at the first stop of a chapter, the chapter)
     leave(d) {
+      handlers.spot({ on: false });
+      $('cold').classList.remove('on');
+      if (d.chapter) sound.hit(); else sound.whoosh();
+      $('fade').style.transitionDuration = (Number(d.fade) > 0 ? Number(d.fade) : 0.6) + 's';
+      stage.classList.toggle('chapter', !!d.chapter);
       showPanel(null);
       stopProgress();
       $('card').classList.remove('show');
       $('btnNext').classList.remove('nudge');
       stage.classList.add('cine');
-      setText('fadeKicker', `Stop ${pad(d.i)} / ${pad(d.total)}`);
-      setText('fadeTitle', d.title || '');
-      setText('fadeTag', d.tag || '');
+      setText('fadeKicker', d.chapter ? `${pad(d.i)} / ${pad(d.total)}` : `Stop ${pad(d.i)} / ${pad(d.total)}`);
+      setText('fadeTitle', d.chapter || d.title || '');
+      setText('fadeTag', d.chapter ? (d.chapterText || '') : (d.tag || ''));
       $('fadeCard').classList.add('on');
       $('fade').classList.add('black');
       $('controls').classList.add('show');
@@ -167,6 +280,7 @@
       setText('stopTag', d.tag || '');
       setText('stopTitle', d.title || '');
       setText('stopText', d.text || '');
+      stage.classList.toggle('nobars', d.bars === false);
       $('progressFill').style.width = '0%';
       renderViews(0, 0);
     },
@@ -177,9 +291,43 @@
       setTimeout(() => $('card').classList.add('show'), 250);
     },
 
-    view(d) {
+    // a beat of the opening: the card tells the next part of the story
+    beat(d) {
+      if (Number(d.n) > 1) sound.whoosh();
+      setText('stopTag', d.kicker || '');
+      if (d.title) setText('stopTitle', d.title);
+      setText('stopText', d.text || '');
       renderViews(Number(d.n) || 1, Number(d.total) || 1);
       startProgress(d.seconds);
+    },
+
+    view(d) {
+      if (Number(d.n) > 1) sound.whoosh();
+      renderViews(Number(d.n) || 1, Number(d.total) || 1);
+      startProgress(d.seconds);
+    },
+
+    // the subject is another resource's screen: dim the rest around it, put the story where the subject is not.
+    // place: center (a hole in the middle), lift (a hole low in the middle), frame (a full-screen page: no dim, the
+    // story becomes a caption in the bottom bar)
+    spot(d) {
+      const on = !!d.on;
+      const place = d.place || 'center';
+      stage.classList.toggle('spot', on);
+      stage.classList.toggle('spotFrame', on && place === 'frame');
+      if (!on) return;
+      const safe = d.safe || {};
+      const bottom = (Number(safe.bottom) >= 0 ? Number(safe.bottom) : 0.12) * 100;
+      const top = (Number(safe.top) >= 0 ? Number(safe.top) : 0.12) * 100;
+      const st = $('spot').style;
+      st.setProperty('--dim', String(Math.max(0, Math.min(1, Number(d.dim) >= 0 ? Number(d.dim) : 0.55))));
+      st.setProperty('--hy', (place === 'lift' ? 100 - bottom - 7 : (top + 100 - bottom) / 2) + '%');
+      // the ellipse around the subject's box (hole: its width and height in parts of the screen), its corners at 80%
+      const hole = d.hole || {};
+      const hw = Number(hole.w) > 0 ? Number(hole.w) : (place === 'lift' ? 0.5 : 0.42);
+      const hh = Number(hole.h) > 0 ? Number(hole.h) : (place === 'lift' ? 0.16 : 0.7);
+      st.setProperty('--hw', (hw * 50 * Math.SQRT2 / 0.8).toFixed(2) + 'vw');
+      st.setProperty('--hh', (hh * 50 * Math.SQRT2 / 0.8).toFixed(2) + 'vh');
     },
 
     stopDone() { $('btnNext').classList.add('nudge'); },
@@ -210,10 +358,12 @@
     exitHintDone() { $('hint').classList.remove('show'); },
 
     end() {
+      sound.stop();
+      $('cold').classList.remove('on');
       stopProgress();
       showPanel(null);
       stage.classList.add('off');
-      stage.classList.remove('cine', 'paused', 'dim');
+      stage.classList.remove('cine', 'paused', 'dim', 'spot', 'spotFrame', 'nobars', 'chapter');
       $('card').classList.remove('show');
       $('controls').classList.remove('show');
       $('fade').classList.remove('black');
@@ -233,7 +383,7 @@
   const openPicker = () => showPanel(state.panel === 'picker' ? (state.current === 0 ? 'welcome' : null) : 'picker');
   const leaveServer = () => { showPanel(null); post('exit'); };
 
-  $('wStart').addEventListener('click', () => { showPanel(null); post('start'); });
+  $('wStart').addEventListener('click', () => { sound.start(); showPanel(null); post('start'); });
   $('wPick').addEventListener('click', () => showPanel('picker'));
   $('pClose').addEventListener('click', () => showPanel(state.current === 0 ? 'welcome' : (state.current > state.total ? 'outro' : null)));
   $('pOutro').addEventListener('click', () => { showPanel(null); post('outro'); });
@@ -252,10 +402,10 @@
     switch (e.code) {
       case 'Space':
         e.preventDefault();
-        if (state.panel === 'welcome') { showPanel(null); post('start'); } else if (!state.panel) setPaused(!state.paused);
+        if (state.panel === 'welcome') { sound.start(); showPanel(null); post('start'); } else if (!state.panel) setPaused(!state.paused);
         break;
       case 'Enter':
-        if (state.panel === 'welcome') { e.preventDefault(); showPanel(null); post('start'); }
+        if (state.panel === 'welcome') { e.preventDefault(); sound.start(); showPanel(null); post('start'); }
         break;
       case 'ArrowRight':
         if (!state.panel || state.panel === 'outro') next();

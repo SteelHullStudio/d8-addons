@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>d8-christmas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="welcome" class="hidden" aria-live="polite">
+  <svg class="garland" viewBox="0 0 640 46" aria-hidden="true"></svg>
+  <h1></h1>
+  <p></p>
+</div>
+
+<main id="page" class="hidden">
+  <svg class="garland" viewBox="0 0 640 46" aria-hidden="true"></svg>
+  <header>
+    <div>
+      <h2>Christmas</h2>
+      <p id="status"></p>
+    </div>
+    <button id="close" type="button" aria-label="Close">&#x2715;</button>
+  </header>
+  <section class="season">
+    <div>
+      <b>Season</b>
+      <span id="dates"></span>
+    </div>
+    <div class="choice" id="force" role="group" aria-label="Season">
+      <button type="button" data-v="auto">By date</button>
+      <button type="button" data-v="on">On</button>
+      <button type="button" data-v="off">Off</button>
+    </div>
+  </section>
+  <ul id="parts"></ul>
+  <footer>
+    <span>Everything counts at once and is kept. More settings are in <b>config.lua</b>.</span>
+    <span class="esc">Esc to close</span>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

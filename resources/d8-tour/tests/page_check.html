@@ -1,0 +1,106 @@
+<!doctype html>
+<!--
+  d8-tour page check: the tour page over the pages it puts in the spotlight, stacked the way Day8 stacks resource pages
+  (one full-screen transparent frame per resource, the tour on top). Serve the resources folder over http (for example
+  `python3 -m http.server 8000 --directory resources`), open /d8-tour/tests/page_check.html at 1920x1080 and at
+  1280x800, and read the result in the corner: nothing the tour explains may lie under the bars.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>d8-tour page check</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(160deg, #3d4a3a, #8a7a55 55%, #d9a35c); }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; }
+  #result { position: fixed; right: 8px; top: 8px; z-index: 9; font: 12px/1.4 monospace; color: #fff; background: rgba(0, 0, 0, 0.7);
+    padding: 6px 10px; white-space: pre; max-width: 48vw; }
+</style>
+</head>
+<body>
+<div id="result">running…</div>
+<script>
+(async () => {
+  const frames = {};
+  for (const r of ['d8-minimap', 'd8-map', 'd8-autosort', 'd8-tour']) {
+    const f = document.createElement('iframe');
+    f.src = '../../' + r + '/html/index.html';
+    document.body.appendChild(f);
+    frames[r] = f;
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await Promise.all(Object.values(frames).map((f) => new Promise((r) => f.addEventListener('load', r))));
+  const send = (r, m) => frames[r].contentWindow.postMessage(m, '*');
+  const doc = (r) => frames[r].contentDocument;
+  const safe = { top: 0.12, bottom: 0.12, side: 0.04 };
+  // where things end up: running transitions are finished first (a hidden window does not advance them)
+  const settle = () => { for (const r in frames) for (const a of doc(r).getAnimations()) { try { a.finish(); } catch (e) { /* endless */ } } };
+  const rect = (el) => { settle(); return el.getBoundingClientRect(); };
+  const lines = [];
+  let fails = 0;
+  const check = (ok, what) => { if (!ok) fails++; lines.push((ok ? 'PASS ' : 'FAIL ') + what); };
+  const W = innerWidth, H = innerHeight;
+  const inFrame = (b) => b.top >= H * 0.12 - 1 && b.bottom <= H * 0.88 + 1 && b.left >= W * 0.04 - 1 && b.right <= W * 0.96 + 1;
+  const apart = (a, b) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+  const stop = (title, tag, text, bars) => {
+    send('d8-tour', { action: 'stop', i: 2, total: 16, title, tag, text, bars });
+    send('d8-tour', { action: 'reveal' });
+  };
+
+  send('d8-tour', { action: 'welcome', stops: [{ title: 'x' }], intro: {}, outro: {} });
+  send('d8-tour', { action: 'leave', i: 2, total: 16, title: 'A minimap', fade: 0.35 });
+  await wait(400);
+
+  // 1. a screen in the middle: the minimap at 2x
+  stop('A minimap', 'd8-minimap', 'Terrain around you, teammates, waypoints and three zoom levels: a canvas in an HTML page, fed by Lua.', true);
+  send('d8-minimap', { type: 'minimapSettings', prefs: { visible: true, position: 'top-left', size: 196 } });
+  await wait(200);
+  send('d8-minimap', { type: 'spotlight', opts: { place: 'center', scale: 2, safe, by: 'd8-tour' } });
+  send('d8-tour', { action: 'spot', on: true, dim: 0.55, safe, place: 'center' });
+  await wait(1400);
+  const mm = rect(doc('d8-minimap').getElementById('minimap-hud'));
+  const card1 = rect(doc('d8-tour').getElementById('card'));
+  check(inFrame(mm) && mm.width > 300, `minimap in the safe frame, larger (${Math.round(mm.width)} px wide)`);
+  check(Math.abs((mm.left + mm.right) / 2 - W / 2) < 2, 'minimap centred');
+  check(apart(card1, mm) && inFrame(card1), 'the card beside it, inside the frame');
+  send('d8-minimap', { type: 'spotlight', opts: false });
+  await wait(100);
+  check(rect(doc('d8-minimap').getElementById('minimap-hud')).left < 40, 'spotlight off: the minimap back in its corner');
+  send('d8-minimap', { type: 'minimapSettings', prefs: { visible: false } });
+
+  // 2. a full-screen page framed: the map, the story a caption in the bottom bar
+  stop('The world map', 'd8-map', 'The whole world: roads, water, relief, every POI, blips and your waypoint.', true);
+  doc('d8-map').getElementById('map-root').classList.remove('hidden');
+  send('d8-map', { type: 'spotlight', opts: { place: 'frame', safe, by: 'd8-tour' } });
+  send('d8-tour', { action: 'spot', on: true, dim: 0.55, safe, place: 'frame' });
+  await wait(1400);
+  const map = rect(doc('d8-map').getElementById('map-root'));
+  const bar = rect(doc('d8-tour').querySelector('.bar.bottom'));
+  const card2 = rect(doc('d8-tour').getElementById('card'));
+  check(inFrame(map), 'map inside the safe frame');
+  check(card2.top >= bar.top - 1 && card2.bottom <= H + 1, `the caption inside the bottom bar (${Math.round(card2.top)}-${Math.round(card2.bottom)}, bar from ${Math.round(bar.top)})`);
+  send('d8-map', { type: 'spotlight', opts: false });
+  doc('d8-map').getElementById('map-root').classList.add('hidden');
+  send('d8-tour', { action: 'spot', on: false });
+
+  // 3. a low strip raised: the quick-sort toast above the bottom of the frame
+  const toast = doc('d8-autosort').getElementById('toast');
+  toast.classList.remove('hidden');
+  toast.classList.add('show');
+  send('d8-autosort', { type: 'spotlight', opts: { place: 'lift', safe, by: 'd8-tour' } });
+  await wait(300);
+  const t = rect(toast);
+  check(t.height === 0 || t.bottom <= H * 0.88 + 1, 'quick-sort toast above the bottom of the frame');
+  send('d8-autosort', { type: 'spotlight', opts: false });
+
+  // 4. the cold open title
+  send('d8-tour', { action: 'coldOpen', kicker: 'Navezgane, golden hour', title: 'DAY8', text: 'Your own server for 7 Days to Die', seconds: 6 });
+  await wait(2600);
+  check(inFrame(rect(doc('d8-tour').getElementById('cold'))), 'cold open title inside the safe frame');
+
+  lines.unshift(`${W}x${H}: ${fails === 0 ? 'all pass' : fails + ' failed'}`);
+  document.getElementById('result').textContent = lines.join('\n');
+  window.pageCheck = { fails, lines };
+})();
+</script>
+</body>
+</html>

@@ -18,6 +18,11 @@ module.exports = [
     { name: 'buildassist-panel', resource: 'd8-buildassist', steps: [{ post: { type: 'open' } },
         { post: { type: 'state', reset: true, buildMode: true, panelOpen: true, mode: 'line', length: 8, canUndo: true, modes: ['line', 'fill', 'upgrade', 'rotate'] } },
         { post: { type: 'preview', data: { ok: true, mode: 'line', count: 8, template: 'Wood Frame', costs: [{ label: 'Wood', need: 16, have: 40 }, { label: 'Nails', need: 8, have: 2 }] } } }] },
+    { name: 'christmas-welcome', resource: 'd8-christmas', steps: [{ post: { type: 'welcome', title: 'Merry Christmas Eve, Player1!', text: 'Listen for bells tonight. He flies low over anyone who is still awake.', seconds: 30 }, wait: 1200 }] },
+    { name: 'christmas-page', resource: 'd8-christmas', steps: [{ post: { type: 'page', state: { active: true, force: 'auto', from: '12-01', to: '01-06', today: '12-24', clock: '12:00', phase: 'eve', days: 1, presents: 3, parts: [
+        { id: 'welcome', title: 'Welcome', text: 'A greeting on the screen for everybody who joins.', on: true, try: 'Greet me' }, { id: 'chat', title: 'Chat lines', text: 'A friendly line in the chat now and then, never during a fight.', on: false, try: 'Say one now' },
+        { id: 'airdrop', title: 'Air drop by sleigh', text: 'Santa\'s sleigh brings the air drop instead of the plane, and the crate is a big present. See it now with spawnairdrop in the console (F1).', on: true, fixed: true },
+        { id: 'music', title: 'Carols', text: 'Our own carols from the speakers in the world, by d8-radio.', on: true, missing: 'needs d8-radio' }] } }, wait: 500 }] },
     { name: 'concrete-tooltip', resource: 'd8-concrete', steps: [{ post: { type: 'showCure', label: 'Concrete block', percent: 46, stage: 'Curing', remaining: '1 h 12 min', raining: true, canFinish: true, finishCommand: 'Hold E with a finishing tool' } }] },
     { name: 'crops-tooltip', resource: 'd8-crops', steps: [{ post: { type: 'showCrop', label: 'Corn', percent: 60, stageLabel: 'Growing (2 of 3)', timeLabel: 'about 1 day left', mature: false } }] },
     { name: 'doors-lockpick', resource: 'd8-doors', steps: [{ post: { type: 'openLockpick', token: 't1', pins: 3, sweetWidth: 0.16, sweetStart: 0.4, speed: 0.78, maxBreaks: 3, label: 'Iron door' } }] },

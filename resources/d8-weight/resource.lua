@@ -1,5 +1,5 @@
 name 'd8-weight'
-version '0.1.3'
+version '0.1.4'
 author 'Steel Hull Studio'
 description 'Encumbrance: carried weight from the bag, toolbelt and worn gear, with heavy and overloaded buffs that slow you down and cost stamina, and a small kg / capacity readout.'
 min_core_version '0.7.156'
