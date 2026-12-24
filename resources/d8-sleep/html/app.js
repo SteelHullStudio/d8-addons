@@ -3,6 +3,8 @@
   var fade = document.getElementById('fade');
   var counter = document.getElementById('counter');
   var line = document.getElementById('line');
+  var hint = document.getElementById('hint');
+  var lastHint = null;
   var lastText = null, lastShow = null, timer = null;
 
   function show(on, text) {
@@ -24,6 +26,10 @@
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (m.type === 'counter') show(!!m.show, m.text);
+    else if (m.type === 'hint') {
+      var t = m.show ? (m.text || '') : null;
+      if (t !== lastHint) { if (t !== null) hint.textContent = t; hint.classList.toggle('hidden', t === null); lastHint = t; }
+    }
     else if (m.type === 'fade') doFade(m.outMs || 1500, m.inMs || 1500);
   });
 })();

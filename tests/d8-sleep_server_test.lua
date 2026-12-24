@@ -22,7 +22,22 @@ local function server(opts)
     env.GetPlayers = function() local l = {} for s in pairs(w.players) do l[#l + 1] = s end table.sort(l) return l end
     env.GetPlayer = function(s) local p = w.players[s]; if not p then return nil end
         return { source = s, entityId = 100 + s, name = 'P' .. s, steamId = 'Steam_' .. s, position = { x = p[1], y = p[2], z = p[3] } } end
-    env.GetBlock = function(x, y, z) local n = w.blocks[x .. ',' .. y .. ',' .. z]; return n and { x = x, y = y, z = z, name = n } or { name = 'air' } end
+    -- w.children[cell] = base cell of a large bed: the game gives the bed's name in every cell, GetBlockState the parent
+    w.children = {}
+    local function cellName(x, y, z)
+        local k = x .. ',' .. y .. ',' .. z
+        local b = w.children[k]
+        return w.blocks[k] or (b and w.blocks[b[1] .. ',' .. b[2] .. ',' .. b[3]])
+    end
+    env.GetBlock = function(x, y, z) local n = cellName(x, y, z); return n and { x = x, y = y, z = z, name = n } or { name = 'air' } end
+    env.GetBlockState = function(x, y, z)
+        local n = cellName(x, y, z)
+        if not n then return { name = 'air', isAir = true, x = x, y = y, z = z } end
+        local b = w.children[x .. ',' .. y .. ',' .. z]
+        local st = { name = n, x = x, y = y, z = z }
+        if b then st.isChild = true; st.parent = { x = b[1], y = b[2], z = b[3] } end
+        return st
+    end
     env.GetEntitiesInArea = function(pos, r, kinds)
         local l = {}
         for _, e in ipairs(w.enemies) do
@@ -160,6 +175,28 @@ w.send(1, 'd8-sleep:lie', 10, 60, 10)
 check(w.poses[1] ~= nil, 'your own bedroll: you sleep')
 w.handlers.blockDestroyed(1, { x = 10, y = 60, z = 10, name = 'bedrollBlue' })
 check(next(w.kvp) == nil, 'a broken bed is nobody\'s any more')
+
+-- A large bed fills two cells: the owner is kept under the base cell, whichever cell is aimed at.
+w = server()
+w.join(1); w.join(2, 11.5, 60, 10.5); w.join(3, 60, 60, 60); w.clock = w.clock + 60000; w.tick()
+w.blocks['10,60,10'] = 'bed02Blue'; w.children['11,60,10'] = { 10, 60, 10 }
+w.handlers.blockPlaced(1, { x = 10, y = 60, z = 10, name = 'bed02Blue' })
+w.send(2, 'd8-sleep:lie', 11, 60, 10)
+check(w.poses[2] == nil and w.lastNote(2) == 'This is not your bed.', 'the other cell of somebody else\'s large bed: still not yours')
+w.send(1, 'd8-sleep:lie', 11, 60, 10)
+check(w.poses[1] and math.abs(w.poses[1].x - 10.5) < 0.01 and w.fired('d8-sleep:started')[3].x == 10, 'its owner lies on the base cell of it')
+w.handlers.blockDestroyed(1, { x = 11, y = 60, z = 10, name = 'bed02Blue' })
+check(next(w.kvp) == nil, 'broken through its other cell: nobody\'s any more')
+
+-- A sleeper who dies is awake at once and no longer counted.
+w = server()
+w.join(1); w.join(2, 10.5, 60, 11); w.join(3, 60, 60, 60); w.clock = w.clock + 60000; w.tick()
+w.blocks['10,60,10'] = 'bedrollBlue'
+w.send(1, 'd8-sleep:lie', 10, 60, 10)
+check(w.last('d8-sleep:counter')[3] == 1, 'one of three asleep')
+w.handlers.playerDied({ source = 1 }, { kind = 'zombie' })
+check(w.poses[1] == nil and w.last('d8-sleep:counter')[3] == 0 and w.last('d8-sleep:sleeping')[3] == false, 'killed in bed: awake, the count is 0 at once')
+check(w.events[#w.events][1] == 'd8-sleep:stopped' and w.events[#w.events][3] == 'died', 'd8-sleep:stopped with died')
 
 -- /skipnight: admins and the permission only.
 w = server()

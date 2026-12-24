@@ -18,6 +18,16 @@ local function tell(source, key, kind, values) Notify(source, text(key, values),
 
 local function bedKey(x, y, z) return ('bed:%d,%d,%d'):format(math.floor(x), math.floor(y), math.floor(z)) end
 
+-- A large bed (bed02, bunkBed) fills several cells; its owner is stored under the base cell, where the game places it
+-- and where blockPlaced and blockDestroyed report it. Any other cell of it is brought to that base cell.
+local function baseCell(x, y, z)
+    x, y, z = math.floor(x), math.floor(y), math.floor(z)
+    local st = GetBlockState and GetBlockState(x, y, z)
+    local p = type(st) == 'table' and st.parent
+    if type(p) == 'table' and p.x then return math.floor(p.x), math.floor(p.y), math.floor(p.z) end
+    return x, y, z
+end
+
 local function account(source)
     local p = GetPlayer(source)
     return p and (p.steamId or p.name) or nil
@@ -139,6 +149,7 @@ local function lie(source, x, y, z)
     if sleepers[source] or skipping then return end
     local why = whyNot()
     if why then return tell(source, why, 'error', { reason = firstBlocker() }) end
+    x, y, z = baseCell(x, y, z)
     local b = GetBlock(x, y, z)
     if not b or not D8Sleep.IsBed(b.name, Config.BedPrefixes, Config.ExtraBeds) then return end
     local p = GetPlayer(source)
@@ -181,18 +192,26 @@ end)
 AddEventHandler('blockPlaced', function(src, block)
     if not Config.OwnBedOnly or type(block) ~= 'table' or not D8Sleep.IsBed(block.name, Config.BedPrefixes, Config.ExtraBeds) then return end
     local who = src and src > 0 and account(src)
-    if who then SetResourceKvp(bedKey(block.x, block.y, block.z), who) end
+    if who then SetResourceKvp(bedKey(baseCell(block.x, block.y, block.z)), who) end
 end)
 
 AddEventHandler('blockDestroyed', function(src, block)
     if type(block) == 'table' and D8Sleep.IsBed(block.name, Config.BedPrefixes, Config.ExtraBeds) then
-        DeleteResourceKvp(bedKey(block.x, block.y, block.z))
+        DeleteResourceKvp(bedKey(baseCell(block.x, block.y, block.z)))
     end
 end)
 
 AddEventHandler('playerJoined', function(player)
     local src = tonumber(type(player) == 'table' and player.source or player)
     if src then joinedAt[src] = GetGameTimer() end
+end)
+
+-- Killed in bed (or anywhere while counted as asleep): awake at once, not when the body moves.
+AddEventHandler('playerDied', function(player)
+    local src = tonumber(type(player) == 'table' and player.source or player)
+    if not (src and sleepers[src]) then return end
+    wake(src, 'died')
+    broadcastCounter()
 end)
 
 AddEventHandler('playerDropped', function(player)

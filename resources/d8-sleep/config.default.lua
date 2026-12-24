@@ -38,8 +38,13 @@ Config = {
     BedPrefixes = { 'bedroll', 'bed02', 'bunkBed' },
     ExtraBeds = {},
 
-    -- How long the use key is held to lie down (milliseconds), and how far a bed may be (metres).
-    HoldMs = 1200,
+    -- The key that lies you down on the bed you look at and gets you up again. Not the use key: that one belongs to
+    -- the game's own bed prompt (spawn point, pick up). Players change it on the Day8 tab of the game's Controls
+    -- settings; this is only the default. false: no key. Command: the same in chat (/sleep); false: none.
+    Key = 'Z',
+    Command = 'sleep',
+
+    -- How far a bed may be (metres).
     MaxDistance = 3,
 
     -- Lie down on the bed while asleep (shown to everyone around).
@@ -56,8 +61,10 @@ Config = {
 
     -- The texts players see. {sleeping}, {needed}, {players}, {reason} and {time} are filled in.
     Texts = {
-        Prompt = 'Hold {key} to sleep',
-        GetUp = 'Hold {key} to get up',
+        Prompt = '{key}: sleep',
+        GetUp = '{key}: get up',
+        LookAtBed = 'Look at a bed or bedroll.',
+        KeyLabel = 'Sleep in the bed you look at / get up',
         Counter = '{sleeping} of {needed} asleep',
         Alone = 'Sleeping...',
         NotNight = 'You can only sleep at night.',

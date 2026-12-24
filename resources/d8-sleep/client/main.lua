@@ -1,22 +1,28 @@
--- d8-sleep client: at night, a hold prompt on the bed or bedroll you look at; the counter and the fade in the page.
--- By day nothing runs. At night one look (GetAimTarget) every 400 ms while not asleep.
+-- d8-sleep client: at night a key of its own (or /sleep) lies you down on the bed or bedroll you look at, and gets you
+-- up again. Not the use key: on a bed the game's own prompt (spawn point, pick up) has the use key, and Day8 gives the
+-- game's prompt priority over a script's. By day nothing runs. At night one look (GetAimTarget) every 400 ms while
+-- awake, only for the hint; the page changes only when the hint does.
 
 local T = Config.Texts or {}
 local night, sleeping = false, false
-local bed = nil          -- { x, y, z } of the bed the prompt is on
 local looking = false    -- the look loop runs
+local hint = nil         -- the hint on the page now
 
 local function prefixes() return Config.BedPrefixes or { 'bedroll', 'bed02', 'bunkBed' } end
+local function keyName() return Config.Key or 'Z' end
 
-local function clearBed()
-    if bed then RemoveInteraction('bed'); bed = nil end
+local function setHint(text)
+    if text == hint then return end
+    hint = text
+    SendNUIMessage({ type = 'hint', show = text ~= nil, text = text })
 end
 
-local function showBed(x, y, z)
-    if bed and bed.x == x and bed.y == y and bed.z == z then return end
-    bed = { x = x, y = y, z = z }
-    AddInteraction('bed', { pos = { x + 0.5, y + 0.5, z + 0.5 }, radius = Config.MaxDistance or 3,
-        text = T.Prompt or 'Hold {key} to sleep', holdMs = Config.HoldMs or 1200, marker = false })
+-- The bed under the crosshair: its base cell (a large bed's own position), or nil.
+local function aimedBed()
+    local hit = GetAimTarget(Config.MaxDistance or 3)
+    if not (hit and hit.kind == 'block' and D8Sleep.IsBed(hit.block or hit.name, prefixes(), Config.ExtraBeds)) then return nil end
+    local p = hit.blockPos or hit.pos
+    return math.floor(p.x or p[1]), math.floor(p.y or p[2]), math.floor(p.z or p[3])
 end
 
 local function look()
@@ -24,41 +30,38 @@ local function look()
     looking = true
     CreateThread(function()
         while night and not sleeping do
-            local hit = GetAimTarget(Config.MaxDistance or 3)
-            if hit and hit.kind == 'block' and D8Sleep.IsBed(hit.block or hit.name, prefixes(), Config.ExtraBeds) then
-                local p = hit.blockPos or hit.pos
-                showBed(math.floor(p.x or p[1]), math.floor(p.y or p[2]), math.floor(p.z or p[3]))
-            end
+            if aimedBed() then setHint(D8Sleep.Fill(T.Prompt or '{key}: sleep', { key = keyName() })) else setHint(nil) end
             Wait(400)
         end
         looking = false
     end)
 end
 
-AddEventHandler('interactionPressed', function(id)
-    if id == 'bed' and bed and not sleeping then
-        TriggerServerEvent('d8-sleep:lie', bed.x, bed.y, bed.z)
-    elseif id == 'up' and sleeping then
-        TriggerServerEvent('d8-sleep:getUp')
-    end
-end)
+-- The key and /sleep: lie down on the bed you look at, or get up.
+local function sleepKey()
+    if sleeping then return TriggerServerEvent('d8-sleep:getUp') end
+    if not night then return Notify(T.NotNight or 'You can only sleep at night.', { type = 'error', seconds = 3 }) end
+    local x, y, z = aimedBed()
+    if not x then return Notify(T.LookAtBed or 'Look at a bed or bedroll.', { type = 'info', seconds = 3 }) end
+    TriggerServerEvent('d8-sleep:lie', x, y, z)
+end
+
+RegisterCommand('+d8_sleep', sleepKey, false)
+RegisterCommand('-d8_sleep', function() end, false)
+if Config.Key then RegisterKeyMapping('+d8_sleep', T.KeyLabel or 'Sleep in the bed you look at / get up', 'keyboard', Config.Key) end
+if Config.Command then RegisterCommand(Config.Command, sleepKey, false) end
 
 RegisterNetEvent('d8-sleep:night', function(on)
     night = on == true
-    if night then look() else clearBed(); SendNUIMessage({ type = 'counter', show = false }) end
+    if night then look() else setHint(nil); SendNUIMessage({ type = 'counter', show = false }) end
 end)
 
 RegisterNetEvent('d8-sleep:sleeping', function(on)
     sleeping = on == true
-    if sleeping and bed then
-        RemoveInteraction('bed')
-        AddInteraction('up', { pos = { bed.x + 0.5, bed.y + 0.5, bed.z + 0.5 }, radius = 3,
-            text = T.GetUp or 'Hold {key} to get up', holdMs = 600, marker = false })
+    if sleeping then
+        setHint(D8Sleep.Fill(T.GetUp or '{key}: get up', { key = keyName() }))
     else
-        RemoveInteraction('up')
-        local b = bed
-        bed = nil
-        if night and b then showBed(b.x, b.y, b.z) end
+        setHint(nil)
         if night then look() end
     end
     SendNUIMessage({ type = 'sleeping', on = sleeping })

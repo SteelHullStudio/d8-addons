@@ -1,5 +1,5 @@
 name 'd8-sleep'
-version '0.1.0'
+version '0.1.1'
 author 'Steel Hull Studio'
 description 'Sleep through the night: hold the use key on a bed or bedroll at night. Alone the night passes at once; on a server a share of the players must sleep. /skipnight for admins.'
 min_core_version '0.7.206'
