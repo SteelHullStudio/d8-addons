@@ -24,14 +24,14 @@ def bow(at, size, width, mat, n=2, tails=2, turn=0.35, layers=1, seed=1):
 
 
 # A wrapped box: paper, a crossing ribbon and folds that are not quite straight.
-def gift(size, wrap, band, bw=0.05, at=(0, 0, 0), rot=None, loops=2, layers=1, seed=1, bowsize=None, lid=False):
+def gift(size, wrap, band, bw=0.05, at=(0, 0, 0), rot=None, loops=2, layers=1, seed=1, bowsize=None, lid=False, knot=True):
     w, d, h = size; out = [box((0, 0, h / 2), (w, d, h), wrap, min(size) * 0.035, seg=3)]
     if lid: out.append(box((0, 0, h * 0.86), (w * 1.035, d * 1.035, h * 0.29), wrap, min(size) * 0.03, seg=3))
     e = 1.045 if lid else 1.012
     out.append(box((0, 0, h / 2), (bw, d * e, h * 1.012), band, 0.002))
     out.append(box((0, 0, h / 2), (w * e, bw, h * 1.012), band, 0.002))
     bs = bowsize or min(w, d) * 0.36
-    out += bow((0, 0, h * 1.004), bs, bw * 1.15, band, loops, 2, 0.5, layers, seed)
+    if knot: out += bow((0, 0, h * 1.004), bs, bw * 1.15, band, loops, 2, 0.5, layers, seed)
     M = Matrix.Translation(at) @ (rot or Matrix.Identity(4))
     for o in out: o.data.transform(M)
     return out
