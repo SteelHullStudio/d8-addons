@@ -15,7 +15,7 @@ game's own blocks.
    good the harvest will be; whether a pump waters it. Buttons: water, feed, treat, pull up.
 4. **Light**: a lit lamp at most 3 blocks above it (or next to it). A spotlight is a full grow lamp (and has a
    cheaper workbench recipe); a ceiling light gives three quarters. Lamps need power and give some warmth.
-5. **Care**: water with jars or buckets of water (the empty one comes back), food with rotting flesh or saltpetre.
+5. **Care**: water with jars or buckets of water (the empty one comes back), food with rotting flesh or nitrate powder.
    A thirsty, hungry, cold or hot plant grows slower and can get leaf rot; aloe cream or herbal antibiotics cure it.
    Too long without care and it dies (the game's dead plant).
 6. **Harvest** with the game's use key as always. Good care adds crops: Great gives one and a half times, Perfect
