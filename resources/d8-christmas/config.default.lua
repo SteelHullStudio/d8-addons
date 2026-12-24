@@ -1,0 +1,150 @@
+Config = {
+    -- When it is Christmas, as month-day. Both days count, and it comes round every year by itself.
+    -- Hours: add or take off hours when the server stands in another time zone than its players.
+    Season = { From = '12-01', To = '01-06', Hours = 0 },
+
+    -- 'auto' = by the dates above, 'on' = always, 'off' = never. Admins can also switch it in the game with /christmas.
+    Force = 'auto',
+
+    -- Who may open the page /christmas: admins always, and players with this ace.
+    AdminAce = 'd8christmas.admin',
+
+    -- Every part can be switched off by itself (also on the page /christmas).
+    Parts = {
+        welcome = true,    -- a greeting on the screen for who joins
+        chat = true,       -- a friendly line in the chat now and then
+        jingles = true,    -- short tunes
+        presents = true,   -- presents lying around in the open
+        loot = true,       -- presents in the game's containers
+        airdrop = true,    -- Santa's sleigh instead of the plane, a big present instead of the crate (after a restart)
+        santa = true,      -- Santa flies over on Christmas Eve
+        snow = true,       -- needs d8-weather
+        music = true,      -- needs d8-radio 0.2.0
+    },
+
+    -- {name} the player, {days} days until Christmas. One text for each kind of day.
+    Welcome = {
+        Seconds = 9,
+        Title = {
+            advent = 'Welcome, {name}!',
+            eve = 'Merry Christmas Eve, {name}!',
+            christmas = 'Merry Christmas, {name}!',
+            holidays = 'Happy holidays, {name}!',
+            lastday = 'Happy New Year\'s Eve, {name}!',
+            newyear = 'Happy New Year, {name}!',
+            after = 'Welcome, {name}!',
+        },
+        Text = {
+            advent = '{days} days until Christmas. Presents are hidden all over the world: listen for the bells.',
+            eve = 'Santa is on his way. Keep an eye on the sky tonight.',
+            christmas = 'Presents are hidden all over the world. Stay warm, and share your loot.',
+            holidays = 'The lights are still on. There are presents left to find.',
+            lastday = 'One more night this year. Stay in one piece.',
+            newyear = 'A new year, the same old zombies. Good luck out there.',
+            after = 'The last days of Christmas: find the presents that are left.',
+        },
+    },
+
+    -- A line in the chat, every so many minutes (somewhere between the two). A player who does not want them types
+    -- /christmas quiet. Nobody gets one within FightSeconds of being hit, and nobody during a blood moon.
+    Chat = {
+        MinMinutes = 14,
+        MaxMinutes = 24,
+        FightSeconds = 45,
+        Color = 'f2c14e',
+        Lines = {
+            any = {
+                'If you hear small bells, there is a present close by.',
+                'A present under a tree is worth two in the hands of a zombie.',
+                'Remember to put out the campfire before you go to sleep. Santa uses the chimney.',
+                'Share your dinner tonight. Even canned food tastes better together.',
+                'A warm coat, a full belly and a locked door: that is Christmas out here.',
+                'Somebody left a present in a mailbox. Nobody knows who still delivers.',
+                'Be nice to each other. The zombies already do the rest.',
+                'It is quiet tonight. Almost too quiet. Merry Christmas anyway.',
+                'Hang up a light. Somebody out there may see it and find the way home.',
+                'Look up when you hear bells in the air: that is not the plane.',
+            },
+            advent = {
+                '{days} days until Christmas.',
+                'Only {days} more nights. Have you been nice this year?',
+            },
+            eve = {
+                'It is Christmas Eve. Listen for bells in the sky.',
+                'Santa has a long list and a fast sleigh. Stay outside if you want to see him.',
+            },
+            christmas = {
+                'Merry Christmas, survivors!',
+                'Merry Christmas! Find a friend and open a present.',
+            },
+            lastday = { 'The last day of the year. We are still here.' },
+            newyear = { 'Happy New Year! May your walls hold.' },
+        },
+    },
+
+    -- Short tunes. Volume 0 to 1; Hour: church bells when a real hour begins.
+    Jingles = { Volume = 0.55, Join = true, Found = true, Sleigh = true, Hour = true },
+
+    -- Presents that lie around in the open air, near where players are.
+    Presents = {
+        EveryMinutes = 7,       -- a new one for a player about this often
+        NearEach = 2,           -- at most this many waiting near one player
+        MaxOnServer = 60,
+        MinDistance = 18,       -- metres from the player
+        MaxDistance = 55,
+        StayMinutes = 25,       -- then it is gone again
+        BellRange = 26,         -- the bells of a present can be heard this far; 0 = silent
+    },
+
+    -- Presents in the game's own containers: the chance in percent when a container is filled. This works together with
+    -- every loot resource: it only adds a present to what is already in there. A name ending in * counts for all that start so.
+    Loot = {
+        Default = 2,
+        Kinds = {
+            airDrop = 100,
+            mailbox = 12, PObox = 12,
+            ['zPack*'] = 5,
+            coffins = 10, caskets = 10,
+            woodenChest = 10, oldWestChest = 10, hiddenStash = 20, buriedTreasure = 30,
+            ['reinforcedChest*'] = 20, ['hardenedChest*'] = 30,
+            smallSafes = 10, gunSafe = 10,
+            luggage = 6, purse = 6, cardboardBox = 5, shoppingCart = 5, shoppingBasket = 5,
+            garbage = 1, trashShelves = 1, birdNest = 1,
+        },
+        AirDropCount = 3,       -- presents in an air drop
+    },
+
+    -- What can be in a present. chance is a weight: 20 comes up twice as often as 10. A present holds Rolls different things.
+    Gifts = {
+        Rolls = 2,
+        { item = 'd8xmasGingerbread', count = { 1, 3 }, chance = 30 },
+        { item = 'd8xmasCocoa', count = { 1, 2 }, chance = 30 },
+        { item = 'd8xmasCandyCane', count = { 1, 4 }, chance = 24 },
+        { item = 'casinoCoin', count = { 40, 160 }, chance = 20 },
+        { item = 'medicalFirstAidBandage', count = { 2, 4 }, chance = 16 },
+        { item = 'ammo9mmBulletBall', count = { 20, 60 }, chance = 16 },
+        { item = 'ammoShotgunShell', count = { 8, 24 }, chance = 12 },
+        { item = 'resourceRepairKit', count = { 1, 2 }, chance = 12 },
+        { item = 'resourceSnowBall', count = { 6, 20 }, chance = 10 },
+        { item = 'foodCanChicken', count = { 1, 2 }, chance = 10 },
+        { item = 'drinkJarCoffee', count = { 1, 2 }, chance = 10 },
+        { item = 'armorSantaHatHelmet', count = 1, chance = 5 },
+        { item = 'meleeWpnClubT1CandyClub', count = 1, chance = 4 },
+        { item = 'meleeWpnBladeT1CandyKnife', count = 1, chance = 4 },
+        { item = 'medicalFirstAidKit', count = 1, chance = 4 },
+        { item = 'resourceCoal', count = { 3, 10 }, chance = 4 },     -- somebody was naughty
+    },
+
+    -- Carols from the speakers, by d8-radio 0.2.0 or newer. List: a list of d8-radio, or your own { 'link', 'link' }.
+    Music = { List = 'carols', Volume = 0.5, Shuffle = true },
+
+    -- Santa on Christmas Eve (24 December): from this hour of the server's clock, every so many minutes, over every group
+    -- of players. Needs Day8Core 0.7.226 or newer.
+    Santa = {
+        FromHour = 16,
+        EveryMinutes = 40,
+        Height = 38,            -- metres above the ground
+        Speed = 24,             -- metres a second
+        Presents = 2,           -- presents he drops for each player there
+    },
+}

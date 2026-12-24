@@ -1,0 +1,16 @@
+-- d8-christmas content: in the season Santa's sleigh brings the game's own air drop. The plane keeps its name, its way,
+-- its times and its loot, only its looks and its sound change; the crate is a big present that hangs on the parachute.
+--
+-- The game reads this once, when the server starts. So after the season the plane is back at the first start of the
+-- server, and it changes nothing in a world: take this resource away and everything is as it was.
+local season = Config.Season or {}
+if not Config.Parts or Config.Parts.airdrop ~= false then
+    if D8Xmas.Active(season, D8Xmas.Now(season), Config.Force) then
+        local bundle = Asset('data/d8christmas.unity3d', 'Resources/d8christmas.unity3d')
+        local function mesh(class, prefab)
+            PatchXml('entityclasses.xml', 'set', "/entity_classes/entity_class[@name='" .. class .. "']/property[@name='Mesh']/@value", bundle .. '?' .. prefab)
+        end
+        mesh('supplyPlane', 'SleighTeamDrop')
+        mesh('sc_General', 'PresentCrate')
+    end
+end
