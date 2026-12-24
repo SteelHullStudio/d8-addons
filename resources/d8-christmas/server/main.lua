@@ -22,7 +22,8 @@ function Xmas.once(key, text)
     Xmas.log(text)
 end
 
--- Registers a part. missing() may give a reason why it cannot run on this server.
+-- Registers a part. missing() may give a reason why it cannot run on this server; with = 'd8-weather' names the resource
+-- that does the work: when that one starts again, the part is asked for again.
 function Xmas.part(id, def) parts[id] = def end
 
 function Xmas.wanted(id)
@@ -186,8 +187,18 @@ end)
 -- ---------------------------------------------------------------------------------------------------------------
 -- Start and stop
 -- ---------------------------------------------------------------------------------------------------------------
+-- A resource that does the work of a part started (again) or stopped: it knows nothing of what we asked before.
+local function neighbour(name, isBack)
+    local any = false
+    for id, p in pairs(parts) do
+        if p.with == name then running[id] = nil any = true end
+    end
+    -- a moment later, so that it is done with its own start
+    if any and isBack then SetTimeout(1000, function() Xmas.refresh() end) end
+end
+
 AddEventHandler('onResourceStart', function(name)
-    if name ~= RES then return end
+    if name ~= RES then return neighbour(name, true) end
     local kept = GetResourceKvp('choices')
     if type(kept) == 'table' then saved = kept end
     Xmas.refresh()
@@ -195,7 +206,7 @@ AddEventHandler('onResourceStart', function(name)
 end)
 
 AddEventHandler('onResourceStop', function(name)
-    if name ~= RES then return end
+    if name ~= RES then return neighbour(name, false) end
     for id in pairs(running) do call(id, 'stop') end
     running = {}
 end)

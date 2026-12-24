@@ -27,7 +27,7 @@ Day8: no mod to install, no texture pack.
 - **Some zombies wear a Santa hat.** Only a picture in each player's game: nothing about the zombie changes.
 - **A welcome** on the screen, **friendly lines** in the chat now and then (never during a fight or a blood moon) and **short
   tunes** of our own. A player who wants none of it types `/christmas quiet`.
-- **Hot chocolate, gingerbread and candy canes** to cook at a campfire. They keep the cold out for a while.
+- **Hot chocolate and gingerbread** to cook at a campfire, and candy canes from the presents. They keep the cold out for a while.
 
 With [d8-weather](https://github.com/SteelHullStudio/d8-weather) there is snow as well, and with d8-radio 0.2.0 the
 speakers in the world play carols. Without them everything else just works.
@@ -86,4 +86,4 @@ Another resource can ask: `exports['d8-christmas']:IsChristmas()` and `:GetPhase
 
 ## Made by us
 
-The models, icons and tunes are our own, made by the scripts in `tools/christmas`. MIT, like all our add-ons. Fonts: Saira Stencil One and Barlow Condensed (SIL Open Font License).
+The models, icons and tunes are our own, made in `tools/christmas`. MIT, like all our add-ons. Fonts: Saira Stencil One and Barlow Condensed (SIL Open Font License).

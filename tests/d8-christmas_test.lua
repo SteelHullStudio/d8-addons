@@ -328,6 +328,22 @@ calls = {}; start(); Config.Snow.Falling = false; go(); check(calls[1] == 'cover
 calls = {}; resources['d8-weather'].Aurora = function(_, on, o) calls[#calls + 1] = 'aurora ' .. tostring(on) .. ' ' .. tostring(o.owner) return true end
 start(); go(); check(calls[2] == 'aurora true d8-christmas', 'northern lights on Christmas Eve')
 set(12, 25, 12); clock = 0; for _, t in ipairs(threads) do t.at = 0 end; run(120000); check(table.concat(calls, ','):find('aurora false d8-christmas', 1, true) ~= nil, 'and not the day after'); set(12, 24, 12)
+-- d8-christmas starts before them, and either may be reloaded later: then it must be asked again
+do
+    local w, r = resources['d8-weather'], resources['d8-radio']
+    resources['d8-weather'], resources['d8-radio'] = nil, nil
+    calls = {}; start(); go(); check(#calls == 0 and not Xmas.on('snow'), 'nothing to ask while they are not there')
+    resources['d8-weather'] = w; raise('onResourceStart', 'd8-weather'); check(#calls == 0, 'their own start goes first')
+    run(2000); check(calls[1] == 'snow true' and Xmas.on('snow'), 'snow as soon as d8-weather runs, not a minute later')
+    resources['d8-radio'] = r; raise('onResourceStart', 'd8-radio'); run(2000); check(Xmas.on('music'), 'and carols as soon as d8-radio runs')
+    calls = {}; raise('onResourceStop', 'd8-weather'); raise('onResourceStart', 'd8-weather'); run(2000)
+    check(table.concat(calls, ','):find('snow true', 1, true) ~= nil and not table.concat(calls, ','):find('play', 1, true), 'a reloaded d8-weather gets the snow again, and the carols play on')
+    calls = {}; raise('onResourceStop', 'd8-tv'); raise('onResourceStart', 'd8-tv'); run(2000); check(#calls == 0, 'another resource changes nothing')
+    resources['d8-weather'] = { WhiteChristmas = function() error('broken') end }; start(); go()
+    local told = false; for _, l in ipairs(logs) do if tostring(l):find('snow, d8%-weather') then told = true end end
+    check(told, 'a call that goes wrong is in the log')
+    resources['d8-weather'] = w
+end
 resources['d8-weather'] = {}; start(); go(); check(Xmas.missing('snow') == 'needs a newer d8-weather', 'an older d8-weather is told apart')
 resources = {}
 

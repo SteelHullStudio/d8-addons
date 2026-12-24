@@ -45,7 +45,15 @@ local function sky()
     lights((Config.Snow or {}).NorthernLights ~= false and (Xmas.phase == 'eve' or Xmas.phase == 'lastday'))
 end
 
+-- Calls f and says in the log when it goes wrong, instead of a part that is silently off.
+local function ask(what, f, ...)
+    local ok, result = f(...)
+    if not ok then Xmas.once('ask ' .. what, ('%s: %s'):format(what, tostring(result))) end
+    return ok, result
+end
+
 Xmas.part('snow', {
+    with = 'd8-weather',
     missing = function()
         if not started('d8-weather') then return 'needs d8-weather' end
         if not snow() then return 'needs a newer d8-weather' end
@@ -53,7 +61,7 @@ Xmas.part('snow', {
     start = function()
         local f, c = snow(), Config.Snow or {}
         if f then
-            f(true, { amount = tonumber(c.Amount) or 1, melt = tonumber(c.Melt) or 120, heavy = tonumber(c.Heavy) or 0.6, owner = GetCurrentResourceName() })
+            ask('snow, d8-weather', f, true, { amount = tonumber(c.Amount) or 1, melt = tonumber(c.Melt) or 120, heavy = tonumber(c.Heavy) or 0.6, owner = GetCurrentResourceName() })
         end
         sky()
     end,
@@ -75,7 +83,7 @@ local function play()
     local m = Config.Music or {}
     if not f then return end
     local newYear = (Xmas.phase == 'newyear') and (m.NewYear or 'newyear')
-    local ok, id = f({
+    local ok, id = ask('music, d8-radio', f, {
         list = newYear or m.List or 'christmas', volume = tonumber(m.Volume) or 0.5, shuffle = m.Shuffle ~= false,
         from = m.From, to = m.To, resource = GetCurrentResourceName(), id = 'd8-christmas',
     })
@@ -83,6 +91,7 @@ local function play()
 end
 
 Xmas.part('music', {
+    with = 'd8-radio',
     missing = function()
         if not started('d8-radio') then return 'needs d8-radio' end
         if not export('d8-radio', 'PlayOnSpeakers') then return 'needs d8-radio 0.2.0' end
