@@ -22,6 +22,7 @@ Config = {
         decorations = true, -- the block to decorate with (needs Day8Core 0.7.235)
         squares = true,    -- a tree with a snowman beside every trader and in the parks
         hats = true,       -- some zombies wear a Santa hat
+        cars = true,       -- /christmas car: a look for your vehicle (see Cars below; needs Day8Core 0.7.235 or 0.7.236)
         snow = true,       -- needs d8-weather
         music = true,      -- needs d8-radio 0.2.0
     },
@@ -190,5 +191,20 @@ Config = {
         AfterSeason = 'dark',   -- 'stay' = they keep shining, 'dark' = they stay without light, 'gone' = they are taken away
         -- The string of lights between two hooks (at most 16 metres apart).
         String = { Colors = { '#ffd99a', '#ff3b2a', '#ffd99a', '#2fd45a', '#ffd99a', '#4aa8ff' }, Pattern = 'steady', Spacing = 0.3, Bulb = 0.06, Sag = 0.07 },
+    },
+
+    -- Christmas cars: /christmas car dresses the vehicle you sit in or look at (yours, or unlocked for you), each time in
+    -- the next look; /christmas car off takes it off. Admins: /christmas cars dresses every vehicle, /christmas cars off
+    -- takes it all off. A pattern needs Day8Core 0.7.236, the lights 0.7.235; what is not there is left out.
+    Cars = {
+        Who = 'everyone',       -- who may dress their vehicle: 'everyone', 'admins', or an ace such as 'd8christmas.cars'
+        Looks = nil,            -- nil = all; or a list: { 'snowflakes', 'candy', 'jumper', 'gingerbread', 'giftpaper', 'frost' }
+        Cost = nil,             -- nil = free; or { item = 'casinoCoin', count = 25 } (admins never pay)
+        Lights = true,          -- strings of lights along the sills and the roof, a wreath of light on the front
+        Tree = true,            -- the small tree on the roof
+        RealLight = false,      -- true: the lamps also light up what is around them (more work for the graphics card)
+        MaxLit = 120,           -- at most this many vehicles with lights at once; the others wear only their pattern
+        AfterSeason = 'gone',   -- 'gone' = every look comes off when the season is over, 'stay' = they keep it
+        Shapes = {},            -- your own places for the lights per vehicle class, as D8Xmas.CarShapes in shared/cars.lua
     },
 }

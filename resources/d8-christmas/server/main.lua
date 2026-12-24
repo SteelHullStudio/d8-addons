@@ -162,6 +162,7 @@ end)
 RegisterCommand('christmas', function(src, args)
     local word = tostring(args and args[1] or ''):lower()
     if word == 'give' and Xmas.giveCommand then return Xmas.giveCommand(src, args) end
+    if (word == 'car' or word == 'cars') and Xmas.carCommand then return Xmas.carCommand(src, args) end
     if src == 0 then
         Xmas.refresh()
         Xmas.log(('%s, %s'):format(Xmas.active and 'on' or 'off', Xmas.phase))

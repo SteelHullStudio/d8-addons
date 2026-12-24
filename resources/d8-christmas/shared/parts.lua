@@ -16,6 +16,7 @@ D8Xmas.Parts = {
     { id = 'squares', title = 'Trees in town', text = 'A tall lit tree with a snowman and presents beside every trader and in the parks.' },
     { id = 'hats', title = 'Zombies in Santa hats', text = 'About one zombie in three wears a Santa hat. Only a picture: nothing about them changes.' },
     { id = 'snow', title = 'Snow', text = 'Snowfall and snow on the ground everywhere, by d8-weather.' },
+    { id = 'cars', title = 'Christmas cars', text = 'Players dress their vehicle with /christmas car: a pattern over the body, lights along the sills and the roof, a wreath on the front and a small tree on the roof. Admins dress them all with /christmas cars.', try = 'Dress my vehicle' },
     { id = 'music', title = 'Carols', text = 'Our own carols from the speakers in the world, by d8-radio.' },
 }
 

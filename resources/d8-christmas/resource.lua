@@ -15,6 +15,7 @@ files {
     'html/style.css',
     'html/app.js',
     'html/fonts/*',
+    'data/cars/*.png',
 }
 
 -- What the game loads at the start of the server: the present, its loot, and the sleigh in place of the plane.
@@ -29,6 +30,7 @@ shared_scripts {
     'shared/parts.lua',
     'shared/decorations.lua',
     'shared/streets.lua',
+    'shared/cars.lua',
 }
 
 server_scripts {
@@ -43,6 +45,7 @@ server_scripts {
     'server/streets.lua',
     'server/squares.lua',
     'server/hats.lua',
+    'server/cars.lua',
 }
 
 client_scripts {
@@ -51,4 +54,5 @@ client_scripts {
     'client/decorations.lua',
     'client/streets.lua',
     'client/hats.lua',
+    'client/cars.lua',
 }
