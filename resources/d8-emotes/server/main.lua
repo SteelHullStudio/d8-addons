@@ -10,6 +10,7 @@ local activeByPlayer = {} -- source -> emote name
 local deadPlayers = {}    -- source -> true from dying until back in the world
 local downedPlayers = {}  -- source -> true while the emote of a player who goes down is ended
 local favCache = {}      -- source -> { slots = { [1..6] = name|false }, starred = { [name] = true } }
+local hasList = {}       -- source -> true once their game was sent the emote list
 
 local function cfg(key, default)
     local v = Config and Config[key]
@@ -138,6 +139,7 @@ local sendZombies   -- the emotes zombies are doing now, for a player who joins 
 
 local function syncClient(source)
     if not source then return end
+    hasList[source] = true
     local favs = loadPlayerFavourites(source)
     TriggerClientEvent('d8-emotes:sync', source, {
         emotes = catalog,
@@ -230,8 +232,10 @@ end
 
 -- The end of an emote: standing up straight for a moment, so the body is not left with an arm or the head in front of
 -- the first-person camera (see restoreCamera in client/main.lua). It takes the place of the emote and blends out itself.
-local function straighten(player)
-    local ok, played = pcall(PlayAnimation, player.entityId, RES_NAME .. ':anims/stand.json#stand', { loop = true, duration = 0.4 })
+-- After an upper-body emote the legs are left alone: the player may be walking.
+local function straighten(player, emote)
+    local ok, played = pcall(PlayAnimation, player.entityId, RES_NAME .. ':anims/stand.json#stand',
+        { loop = true, duration = 0.4, upperBody = emote.upperBody == true })
     return ok and played ~= false
 end
 
@@ -262,7 +266,7 @@ function stopFor(source, quiet)
     if emote and player and player.entityId then
         -- not over the downed pose or a dead body; then only the emote's own clip ends and anything else stays
         local down = quiet or deadPlayers[source] or downedPlayers[source] or isDown(source)
-        if down or not straighten(player) then
+        if down or not straighten(player, emote) then
             pcall(StopAnimation, player.entityId, RES_NAME .. ':' .. anim)
         end
     end
@@ -285,7 +289,7 @@ local function refusal(source, emote)
     if vehicle and not cfg('AllowInVehicle', false) and vehicle(source) then return 'not in a vehicle' end
     if prone and prone(source) then return 'not while you are prone' end
     -- on a seat or bed only the upper body can move, so a dance or push-up would look broken
-    if not emote.upperBody and pose and pose(source) then return 'stand up first' end
+    if (emote.partner or not emote.upperBody) and pose and pose(source) then return 'stand up first' end
     return nil
 end
 
@@ -301,13 +305,19 @@ local function playVoice(source, me, voice)
     pcall(play, source, (woman and 'player2' or 'player1') .. voice, { nearby = true })
 end
 
--- An emote's sounds, at their moment in the clip, for every player near enough to hear them
+local lastSound = {}      -- source -> { serial, at (ms) } of the last sound of their emotes
+
+-- An emote's sounds, at their moment in the clip, for every player near enough to hear them. Somebody who starts one
+-- emote after another is heard once a second at most.
 local function playSounds(source, emote, serial)
     if not emote.sounds or not cfg('Sounds', true) then return end
     for _, sound in ipairs(emote.sounds) do
         SetTimeout(math.floor(sound.at * 1000), function()
             local me = playSerial[source] == serial and GetPlayer(source) or nil
             if not me or not me.entityId then return end
+            local t, before = GetGameTimer(), lastSound[source]
+            if before and before.serial ~= serial and t - before.at < 1000 then return end
+            lastSound[source] = { serial = serial, at = t }
             if sound.game then return playVoice(source, me, sound.game) end
             local file, range = sound.files[math.random(#sound.files)], tonumber(cfg('SoundRange', 18)) or 18
             for _, src in ipairs(GetPlayers()) do
@@ -362,13 +372,13 @@ local function start(source, player, emote, anim, silent, asked)
                 pairOf[source] = nil
                 removeProp(source)
                 local p = GetPlayer(source)
-                if p and p.entityId then straighten(p) end
+                if p and p.entityId then straighten(p, emote) end
                 TriggerClientEvent('d8-emotes:state', source, false)
             end
         end)
     end
     if not silent then playSounds(source, emote, serial) end
-    TriggerClientEvent('d8-emotes:state', source, emote.name)
+    TriggerClientEvent('d8-emotes:state', source, emote.name, false, anim)
     return true
 end
 
@@ -378,7 +388,7 @@ end
 local askedBy = {}      -- target -> { from, emote, id } the question they can still answer
 local asking = {}       -- source -> the target of their open question
 local lastAsk = {}      -- source -> when they last asked (ms)
-local refusedUntil = {} -- 'from:target' -> until when that player is not asked again (ms)
+local leftAlone = {}    -- 'from:target' -> { till (ms), why }: that player is not asked again yet
 local placing = {}      -- source -> id while the two are being put in place
 local askId = 0
 local SETTLE_MS = 700   -- a teleport reaches the player's own game and comes back
@@ -393,6 +403,10 @@ local function nameOf(source)
     local get = native('GetPlayerName')
     local ok, n = pcall(get or function() end, source)
     return ok and type(n) == 'string' and n ~= '' and n:sub(1, 40) or 'Someone'
+end
+
+local function leaveAlone(from, target, seconds, why)
+    leftAlone[from .. ':' .. target] = { till = now() + seconds * 1000, why = why }
 end
 
 local function dropAsk(target)
@@ -511,9 +525,10 @@ local function askNearest(source, emote)
             local d = flat(me.position, p.position)
             if d <= range and math.abs(me.position.y - p.position.y) <= 2 then
                 local spot, no = spotFor(me.position, p.position, emote)
+                local rest = leftAlone[source .. ':' .. src]
                 if refusal(src, emote) or placing[src] or pairOf[src] then no = nameOf(src) .. ' cannot do that now'
                 elseif askedBy[src] and askedBy[src].from ~= source then no = nameOf(src) .. ' is already being asked'
-                elseif (refusedUntil[source .. ':' .. src] or 0) > t then no = nameOf(src) .. ' said no'
+                elseif rest and rest.till > t then no = nameOf(src) .. ' ' .. rest.why
                 elseif spot and (not best or d < bestDist) then best, bestDist = src, d end
                 reason = reason or no
             end
@@ -527,7 +542,8 @@ local function askNearest(source, emote)
         dropAsk(source)
         return together(best, source, emote)
     end
-    if asking[source] then dropAsk(asking[source]) end
+    -- one question at a time: it stays on the other player's screen until it is answered or its time is over
+    if asking[source] then return false, nameOf(asking[source]) .. ' has not answered yet' end
     askId = askId + 1
     local id, seconds = askId, math.max(3, math.min(30, tonumber(cfg('TogetherAskSeconds', 12)) or 12))
     askedBy[best] = { from = source, emote = emote.name, id = id }
@@ -537,6 +553,7 @@ local function askNearest(source, emote)
     SetTimeout(seconds * 1000, function()
         if askedBy[best] and askedBy[best].id == id then
             dropAsk(best)
+            leaveAlone(source, best, 10, 'did not answer')
             tell(source, nameOf(best) .. ' did not answer')
         end
     end)
@@ -554,7 +571,7 @@ RegisterNetEvent('d8-emotes:answer', {
     if not ask then return end
     local emote = byName[ask.emote]
     if not yes then
-        refusedUntil[ask.from .. ':' .. source] = now() + 20000
+        leaveAlone(ask.from, source, 20, 'said no')
         return tell(ask.from, nameOf(source) .. ' said no')
     end
     local ok, why = together(ask.from, source, emote)
@@ -593,11 +610,25 @@ RegisterNetEvent('d8-emotes:play', {
     local source = source
     local ok, why = playFor(source, name, true)
     if ok then return end
-    -- refused: what the player's game started already stops, for everyone
+    -- an emote for two was only asked for: what the player is doing goes on
+    local emote = byName[D8Emotes.NormalizeName(name) or '']
+    if emote and emote.partner then return tell(source, emote.label .. ': ' .. why) end
+    -- refused: what the player's game started already stops, for everyone, and a looping emote from before goes on
+    local was = byName[activeByPlayer[source] or '']
+    if was and not was.loop then
+        stopFor(source)
+        was = nil
+    end
     local player = GetPlayer(source)
-    local clip = player and player.entityId and shownClip(player)
-    if clip and clip:sub(1, #RES_NAME + 1) == RES_NAME .. ':' then pcall(StopAnimation, player.entityId, clip) end
-    TriggerClientEvent('d8-emotes:state', source, false, why)
+    if player and player.entityId then
+        local clip, own = shownClip(player), RES_NAME .. ':'
+        if was then
+            if clip ~= own .. activeAnim[source] then pcall(PlayAnimation, player.entityId, own .. activeAnim[source], D8Emotes.PlayOptions(was)) end
+        elseif clip and clip:sub(1, #own) == own and not clip:find('#stand$') then
+            pcall(StopAnimation, player.entityId, clip)
+        end
+    end
+    TriggerClientEvent('d8-emotes:state', source, was and was.name or false, why, was and activeAnim[source] or nil)
 end)
 
 RegisterNetEvent('d8-emotes:stop', {
@@ -747,10 +778,10 @@ loadEmoteCatalog()
 
 AddEventHandler('playerSpawned', function(player)
     local src = type(player) == 'table' and player.source or player
-    if src then
-        deadPlayers[src] = nil
-        syncClient(src)
-    end
+    if not src then return end
+    deadPlayers[src] = nil
+    -- a respawn and every teleport raise this too (an emote for two moves both players): the list goes over once
+    if hasList[src] then TriggerClientEvent('d8-emotes:down', src, isDown(src)) else syncClient(src) end
 end)
 
 AddEventHandler('playerDropped', function(player)
@@ -759,11 +790,11 @@ AddEventHandler('playerDropped', function(player)
         forgetAsks(src)
         stopFor(src, true)
         lastAsk[src] = nil
-        for k in pairs(refusedUntil) do
+        for k in pairs(leftAlone) do
             local a, b = k:match('^(%d+):(%d+)$')
-            if tonumber(a) == src or tonumber(b) == src then refusedUntil[k] = nil end
+            if tonumber(a) == src or tonumber(b) == src then leftAlone[k] = nil end
         end
-        favCache[src] = nil
+        favCache[src], hasList[src], lastSound[src] = nil, nil, nil
         deadPlayers[src] = nil
         playSerial[src] = nil
     end
@@ -811,7 +842,7 @@ AddEventHandler('playerProneChanged', function(player, prone)
 end)
 
 AddEventHandler('playerPoseChanged', function(src, pose)
-    local emote = pose and activeByPlayer[src] and byName[activeByPlayer[src]]
+    local emote = pose and pose ~= 'none' and activeByPlayer[src] and byName[activeByPlayer[src]]
     if emote and not emote.upperBody then stopFor(src) end
 end)
 

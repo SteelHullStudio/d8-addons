@@ -12,7 +12,7 @@ local function world(files, server, client)
         env.handlers, env.commands = {}, {}
         env.RegisterNetEvent = function(n, o, f) env.handlers[n] = type(o) == 'function' and o or f end
         env.AddEventHandler = function(n, f) env.handlers[n] = f end
-        env.print = function() end; env.exports = function() end; env.Notify = function() end
+        env.print = function() end; env.exported = {}; env.exports = function(n, f) env.exported[n] = f end; env.Notify = function() end
         env.pcall, env.rawget = pcall, rawget
         env.threads = {}; env.Wait = coroutine.yield
         env.CreateThread = function(f) env.threads[#env.threads + 1] = coroutine.create(f) end; env.SetTimeout = function() end; env.RegisterKeyMapping = function() end; env.RegisterCommand = function() end
@@ -131,6 +131,9 @@ do
     local R = 'resources/d8-emotes/'
     local entry = { name = 'wave', label = 'Wave', category = 'x', anim = 'anims/emotes.json#wave', length = 2, loop = false, upperBody = true }
     local dance = { name = 'dance', label = 'Dance', category = 'x', anim = 'anims/emotes.json#dance', length = 0, loop = true }
+    local arms = { name = 'arms', label = 'Cross Arms', category = 'x', anim = 'anims/emotes.json#arms', length = 0, loop = true, upperBody = true }
+    local hug = { name = 'hug2', label = 'Hug', category = 'x', anim = 'anims/two.json#hug', length = 5, partner = { anim = 'anims/two.json#hug_other', distance = 1 } }
+    local ARMS, DANCE, OTHER = 'd8-emotes:' .. arms.anim, 'd8-emotes:' .. dance.anim, 'd8-emotes:' .. hug.partner.anim
     local WAVE = 'd8-emotes:' .. entry.anim
     local loaded, mine, server, starts, requested = { [WAVE] = true }, nil, nil, 0, {}
     local isDown = false
@@ -139,7 +142,7 @@ do
     local s, c = world({ server = { R .. 'config.default.lua', R .. 'shared/util.lua', R .. 'server/main.lua' },
                          client = { R .. 'config.default.lua', R .. 'shared/util.lua', R .. 'client/main.lua' } }, {
         GetCurrentResourceName = function() return 'd8-emotes' end,
-        LoadResourceFile = function() return 'x' end, json = { decode = function() return { emotes = { entry, dance } } end },
+        LoadResourceFile = function() return 'x' end, json = { decode = function() return { emotes = { entry, dance, arms, hug } } end },
         GetPlayer = function() return { entityId = 171, position = { x = 0, y = 0, z = 0 } } end,
         GetPlayerData = function() return { slots = { 'wave' } } end,
         PlayAnimation = function(_, id) if not over(id) then starts = starts + 1 end server = id; down[#down + 1] = function() mine = id end return true end,
@@ -175,6 +178,25 @@ do
     c.PlayEmote('wave'); check(mine == nil, 'd8-emotes: downed: nothing shows'); trip(); trip()
     isDown = false; s.handlers.playerRevived({ source = 1 }); trip()
     c.PlayEmote('wave'); check(mine == WAVE, 'd8-emotes: and after that it does'); trip(); trip()
+    c.StopEmote(); trip(); trip()
+    -- in a vehicle and while crawling the server refuses every emote: nothing flashes up first
+    c.GetPlayerVehicle = function() return {} end
+    c.PlayEmote('wave'); check(over(mine), 'd8-emotes: in a vehicle nothing shows'); trip(); trip(); c.StopEmote(); trip(); trip()
+    c.GetPlayerVehicle = function() return nil end; c.IsProne = function() return true end
+    c.PlayEmote('wave'); check(over(mine), 'd8-emotes: nor while crawling'); trip(); trip(); c.StopEmote(); trip(); trip(); c.IsProne = nil
+    -- a dance refused on a seat, with folded arms before it: the arms are folded again, and the key still ends them
+    loaded[ARMS], loaded[DANCE] = true, true
+    s.GetPlayerPose = function() return { pose = 'sit' } end
+    c.PlayEmote('arms'); trip(); trip(); check(mine == ARMS, 'd8-emotes: folded arms on a seat')
+    c.PlayEmote('dance'); check(mine == DANCE, 'd8-emotes: the dance shows'); trip(); trip()
+    check(mine == ARMS and server == ARMS and c.exported.GetActiveEmote().name == 'arms', 'd8-emotes: refused: back to the folded arms, here and for everyone')
+    c.StopEmote(); check(mine == nil, 'd8-emotes: which stop in the frame of the key'); trip(); trip(); check(over(server) and over(mine), 'd8-emotes: for everyone')
+    s.GetPlayerPose = nil
+    -- the other player of an emote for two: their own clip stops at once
+    c.PlayEmote('hug2'); check(over(mine) and c.exported.GetActiveEmote() == nil, 'd8-emotes: an emote for two waits for the other player'); trip(); trip()
+    mine, server = OTHER, OTHER
+    c.handlers['d8-emotes:state']('hug2', false, hug.partner.anim)
+    c.StopEmote(); check(mine == nil, 'd8-emotes: and stops in the frame of the key for the other player too'); trip(); trip()
     s.handlers.playerDropped({ source = 1 })
 end
 

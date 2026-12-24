@@ -11,6 +11,7 @@ local maxSlots = D8Emotes.MAX_SLOTS
 local favourites = D8Emotes.EmptyFavourites(maxSlots)
 
 local activeEmote = nil
+local activeAnim = nil         -- its clip on this player: in an emote for two the other one has a clip of their own
 local activeStartPos = nil
 local activeLastPos = nil
 local activeLastSampleAt = nil
@@ -122,7 +123,7 @@ local function clearActive()
     restoreCamera()
     setScreen(nil)
     takeItemBack()
-    activeEmote = nil
+    activeEmote, activeAnim = nil, nil
     activeStartPos = nil
     activeLastPos = nil
     activeLastSampleAt = nil
@@ -131,12 +132,21 @@ end
 
 local function clipOf(emote) return RES_NAME .. ':' .. emote.anim end
 
+-- ends the clip in this game at once; the server does it for everyone
+local function stopClip(anim)
+    if type(anim) == 'string' and type(rawget(_G, 'StopAnimation')) == 'function' then pcall(StopAnimation, PlayerPedId(), RES_NAME .. ':' .. anim) end
+end
+
 -- The emote starts at once in the player's own game when it has the clip (Day8Core plays it for everyone through the
 -- server); the server leaves it running when it agrees and stops it when it does not. Without the clip, as with an
 -- emote played for the first time, it starts with the server's answer, which brings the clip.
 local function showEmote(emote)
     local loaded = rawget(_G, 'HasAnimationLoaded')
     if down or type(loaded) ~= 'function' or type(emote.anim) ~= 'string' or not loaded(clipOf(emote)) then return end
+    -- where the server refuses every emote, none flashes up first
+    local vehicle, prone = rawget(_G, 'GetPlayerVehicle'), rawget(_G, 'IsProne')
+    if type(vehicle) == 'function' and not cfg('AllowInVehicle', false) and vehicle() then return end
+    if type(prone) == 'function' and prone() then return end
     pcall(PlayAnimation, PlayerPedId(), clipOf(emote), D8Emotes.PlayOptions(emote))
 end
 
@@ -152,11 +162,10 @@ end
 
 -- The server plays the emote on this player for everyone (Day8Core PlayAnimation) and puts the prop in hand.
 function StopEmote()
-    local was = activeEmote
-    local wasActive = was ~= nil
+    local wasActive, anim = activeEmote ~= nil, activeAnim
     clearActive()
     if wasActive then
-        if type(was.anim) == 'string' and type(rawget(_G, 'StopAnimation')) == 'function' then pcall(StopAnimation, PlayerPedId(), clipOf(was)) end
+        stopClip(anim)
         TriggerServerEvent('d8-emotes:stop')
         sendActiveUpdate()
     end
@@ -219,7 +228,7 @@ function PlayEmote(name)
         return true
     end
 
-    activeEmote = emote
+    activeEmote, activeAnim = emote, emote.anim
     local pos = copyPos(GetEntityCoords(PlayerPedId()))
     activeStartPos = pos
     activeLastPos = pos
@@ -434,8 +443,9 @@ RegisterNetEvent('d8-emotes:zombie', function(entityId, anim, loop)
     end
 end)
 
--- What the server did: name = the emote now playing (also one a server script started), false = none
-RegisterNetEvent('d8-emotes:state', function(name, why)
+-- What the server did: name = the emote now playing (also one a server script started, or the one from before when the
+-- new one was refused) and its clip, false = none; why = what it refused
+RegisterNetEvent('d8-emotes:state', function(name, why, anim)
     if type(name) == 'string' then
         local emote = byName[name]
         if emote and activeEmote ~= emote then
@@ -447,16 +457,17 @@ RegisterNetEvent('d8-emotes:state', function(name, why)
         end
         -- only now: the server may have refused it
         if emote then
+            activeAnim = type(anim) == 'string' and anim or emote.anim
             showInThirdPerson(emote)
             putItemAway(emote)
             setScreen(emote)
         end
     else
-        local was = activeEmote
+        local clip = activeAnim
         clearActive()
-        if was and type(was.anim) == 'string' and why then pcall(StopAnimation, PlayerPedId(), clipOf(was)) end
-        if type(why) == 'string' and why ~= '' then notifyLocal(why, false) end
+        if why then stopClip(clip) end
     end
+    if type(why) == 'string' and why ~= '' then notifyLocal(why, false) end
     sendActiveUpdate()
 end)
 

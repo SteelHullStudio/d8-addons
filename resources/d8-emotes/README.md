@@ -13,7 +13,8 @@ Needs Day8Core **0.7.194** or newer (the animation natives `PlayAnimation` / `St
   move the whole body. On a chair or bed (d8-sit) only the upper body moves.
 - **Emotes for two**: a high five, handshake, fist bump, hug, slap, frisk, dance or rock paper scissors asks the nearest player. When they accept, both are
   put in front of each other and their clips start together. When one stops, the other stops too.
-  With rock paper scissors the server draws a hand for each of the two.
+  With rock paper scissors the server draws a hand for each of the two. One question at a time: after a no that player is
+  left alone for 20 seconds, without an answer for 10.
 - **Emotes for zombies**: zombies have the same skeleton, so `/zombies zombiedance` makes the zombies near you dance. A
   full-body emote holds them where they are, an upper-body one (`zombiearms`) lets them walk on. A killed zombie falls
   as usual. For admins and the ace `d8-emotes.zombies`, and for other resources through exports.
