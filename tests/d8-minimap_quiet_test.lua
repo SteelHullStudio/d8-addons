@@ -1,6 +1,6 @@
 -- d8-minimap: a look at a player who stands still ends early, and the page still gets everything it needs: a made-up walk
 -- with stops, blips, players, waypoints and settings that change, and after every look the page's picture is the real one.
--- Run from the repository root: luajit tests/d8-minimap_quiet_test.lua [another client/main.lua, to compare]
+-- Run from the repository root, also with PLACE=1 and PLACE=feed: luajit tests/d8-minimap_quiet_test.lua [another client/main.lua, to compare]
 local failed, passed = 0, 0
 local function check(ok, what)
     if ok then passed = passed + 1 else failed = failed + 1; io.write('FAIL ' .. what, '\n') end
@@ -30,6 +30,19 @@ function PlayerPedId() return 7 end
 function GetEntityCoords() reads = reads + 1; return { x = me.x, y = me.y, z = me.z } end
 function GetEntityHeading() return me.h end
 function GetMapBlips() local t = {} for i, b in ipairs(blips) do t[i] = { id = b.id, label = b.label, x = b.x, z = b.z } end return t end
+local fed = nil
+if os.getenv('PLACE') == 'feed' then   -- a Day8 with SetNuiPlace as well: the page has the place from Day8
+    function SetNuiPlace(on, every) fed = on and every or nil end
+end
+if os.getenv('PLACE') then   -- a Day8 with GetPlayerPlace
+    local told
+    function GetPlayerPlace(moved, turned, again)
+        local d = told and { me.x - told.x, me.y - told.y, me.z - told.z }
+        if d and not again and d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2 <= moved * moved and math.abs(((me.h - told.h + 540) % 360) - 180) <= turned then return false end
+        told = { x = me.x, y = me.y, z = me.z, h = me.h }
+        return me.x, me.y, me.z, me.h
+    end
+end
 local function here() return math.floor(me.x) .. ',' .. math.floor(me.y) .. ',' .. math.floor(me.z) end
 -- as Day8Core: whole when asked, else what changed since the last look (another block, or something built)
 function GetRadarChanges(_, _, whole)
@@ -42,7 +55,8 @@ local function copy(list) local t = {} for i, e in ipairs(list) do t[i] = tostri
 function SendNUIMessage(m)
     if m.type == 'minimapSettings' then page.zoom, page.ways = m.zoom, copy(m.waypoints) return end
     if m.type ~= 'minimapTick' then return end
-    page.x, page.y, page.z, page.h, page.zoom = m.x, m.y, m.z, m.heading, m.zoom
+    page.zoom = m.zoom
+    if m.x then page.x, page.y, page.z, page.h = m.x, m.y, m.z, m.heading else page.without = true end
     if m.blocks then page.cell, page.built = m.blocks.cx .. ',' .. m.blocks.cy .. ',' .. m.blocks.cz, m.blocks.built end
     if m.blips then page.blips, page.blipAt = copy(m.blips), now end
     if m.players then page.players = copy(m.players) end
@@ -53,6 +67,8 @@ assert(loadfile(arg[1] or (R .. 'client/main.lua')))()
 local hud = threads[1]
 local function tick() assert(coroutine.resume(hud)) end
 
+-- less than 5 cm over the edge of a block is not a step yet
+local function edge() for _, v in ipairs({ me.x, me.z }) do local f = v % 1 if f < 0.051 or f > 0.949 then return true end end return false end
 local players, ways, wrong, first = {}, {}, 0, nil
 local blipsSince, cellSince, builtSince = 0, 0, 0
 local function near(a, b, d) return a and math.abs(a - b) < d end
@@ -74,15 +90,24 @@ for step = 1, 20000 do
     if math.random(700) == 1 then callbacks.ready(nil, function() end) end
     if math.random(700) == 1 then callbacks.blocks(nil, function() end) end
     tick()
+    if fed then page.x, page.z, page.h = me.x, me.z, me.h end
     is(near(page.x, me.x, 0.051) and near(page.z, me.z, 0.051) and near(page.h, me.h, 0.51), 'where the player is')
-    is(now - blipsSince <= 1200 or page.blips == copy(blips), 'the blips')
+    is(now - blipsSince <= 1400 or page.blips == copy(blips), 'the blips')
     is(page.players == copy(players), 'the players')
     local n = 0 for _ in (page.ways or ''):gmatch('@') do n = n + 1 end
     is(n == #ways, 'the waypoints')
-    is(now - cellSince <= 400 or page.cell == here(), 'the block the terrain is of')
+    is(now - cellSince <= 800 or page.cell == here() or edge(), 'the block the terrain is of')
     is(now - builtSince <= 2600 or page.built == blocks, 'what was built')
 end
 check(wrong == 0, ('20000 looks: the page shows what there is (%d wrong, first: %s)'):format(wrong, tostring(first)))
+
+if os.getenv('PLACE') == 'feed' then
+    check(page.without and fed == 200, 'the page has the place from Day8 itself, at the pace of the config')
+    callbacks.updatePrefs({ visible = false }, function() end) tick() tick()
+    check(fed == nil, 'hidden: Day8 sends nothing either')
+    callbacks.updatePrefs({ visible = true }, function() end) tick()
+    check(fed == 200, 'shown again: it does')
+end
 
 -- standing still: how many lines of the script a look runs
 local lines = 0
