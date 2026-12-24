@@ -267,15 +267,16 @@ end
 
 -- The iron arm on a post, as a figure of wires around the middle of the pole. out: 1 or -1, the side it reaches to.
 local function bracket(thick, out, far, hooks)
+    local k = thick > 0.2 and 1.8 or 1            -- heavier on a heavy pole
     local strokes = {
-        { kind = 'wire', color = IRON, width = 0.035, points = { { 0, 0, 0 }, { out * far, 0, 0 } } },
-        { kind = 'wire', color = IRON, width = 0.025, points = { { 0, 0.35, 0 }, { out * (thick + (far - thick) * 0.6), 0, 0 } } },
+        { kind = 'wire', color = IRON, width = 0.035 * k, points = { { 0, 0, 0 }, { out * far, 0, 0 } } },
+        { kind = 'wire', color = IRON, width = 0.025 * k, points = { { 0, 0.35, 0 }, { out * (thick + (far - thick) * 0.6), 0, 0 } } },
         -- a band around the pole
-        { kind = 'wire', color = IRON, width = 0.04, closed = true, points = {
+        { kind = 'wire', color = IRON, width = 0.04 * k, closed = true, points = {
             { -thick - 0.01, 0, -thick - 0.01 }, { thick + 0.01, 0, -thick - 0.01 }, { thick + 0.01, 0, thick + 0.01 }, { -thick - 0.01, 0, thick + 0.01 } } },
     }
     for _, h in ipairs(hooks) do
-        strokes[#strokes + 1] = { kind = 'wire', color = IRON, width = 0.018, points = { { h[1], 0, 0 }, { h[1], h[2], 0 } } }
+        strokes[#strokes + 1] = { kind = 'wire', color = IRON, width = 0.018 * k, points = { { h[1], 0, 0 }, { h[1], h[2], 0 } } }
     end
     return { strokes = strokes }
 end

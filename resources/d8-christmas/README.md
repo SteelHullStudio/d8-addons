@@ -52,6 +52,19 @@ presents, the chance per kind of container, and what is in a present.
 | `Lights` | The street lights: from what hour to what hour, how far you see them, and the most around one player |
 | `Santa` | From what hour on Christmas Eve, how often, how high and how fast |
 
+## Lamp posts
+
+These are the lamp posts of the game that take part. A figure hangs on an iron arm with hooks, close to the pole; how
+large it is and how high it hangs is measured per post (`shared/streets.lua`, `D8Xmas.StreetPosts`).
+
+| Block | What it is | Garland tied at | Figure |
+|---|---|---|---|
+| `streetLight01` to `streetLight04` | Tall pole with one to four arms | Head of the pole | Full size, 2 metres under the lamp |
+| `streetLightBroken`, `streetLightBrokenDestroyed` | The same, broken | Head of the pole | Some of its lamps are dead or flicker |
+| `streetLightClassic` | Old lantern post, 5 metres | Just under the lantern | About half the size, under the lantern |
+
+Lamps that are mounted lying down on a wall are left alone, and so are lamps on houses and ceilings and traffic lights.
+
 ## Good to know
 
 - **It works together with loot resources.** It only adds a present to a container that was just filled, whoever filled it.
