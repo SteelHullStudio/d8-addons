@@ -297,8 +297,8 @@ def unwrap(o, margin=0.004, angle=66):
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def bake(o, name, size, ao=0.7, ao_samples=24, ao_dist=0.35):
-    unwrap(o)
+def bake(o, name, size, ao=0.7, ao_samples=24, ao_dist=0.35, unwrapped=False):
+    if not unwrapped: unwrap(o)
     cycles(1)
     mats = [m for m in o.data.materials if m]
     def run(kind, tag, samples, non_color):

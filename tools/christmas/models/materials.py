@@ -134,6 +134,57 @@ def sugar(c): return lambda n: n.done(c, 0.35, 0.0, n.noise(220, 3), 0.08, 0.000
 MAKERS['icing'] = sugar((0.90, 0.87, 0.82)); MAKERS['icing_red'] = sugar((0.52, 0.02, 0.022)); MAKERS['icing_green'] = sugar((0.03, 0.23, 0.07)); MAKERS['icing_dark'] = sugar((0.035, 0.016, 0.010))
 
 
+# ------------------------------------------------------------------ for the decorations
+def glass(c, c2, rough=0.10): return lambda n: n.done(n.mix(n.math('MULTIPLY', n.ramp(n.noise(26, 6), 0.45, 0.75), 0.55), c, c2), n.math('ADD', rough, n.math('MULTIPLY', n.ramp(n.noise(40, 6), 0.45, 0.8), 0.22)), 0.72, n.noise(120, 3), 0.02, 0.0005)
+
+
+MAKERS['ball_red'] = glass((0.42, 0.010, 0.014), (0.20, 0.010, 0.010)); MAKERS['ball_gold'] = glass((0.83, 0.50, 0.12), (0.46, 0.25, 0.06))
+
+
+@maker
+def ball_snow(n):
+    f = n.ramp(n.noise(150, 5), 0.50, 0.60)
+    return n.done(n.mix(f, (0.50, 0.60, 0.72), (0.88, 0.92, 0.96)), n.math('ADD', 0.18, n.math('MULTIPLY', f, 0.5)), 0.35, f, 0.3, 0.0006)
+
+
+@maker
+def berry(n): return n.done(n.mix(n.ramp(n.noise(180, 4), 0.55, 0.70), (0.42, 0.012, 0.014), (0.16, 0.008, 0.008)), 0.22, 0.0, n.noise(260, 3), 0.1, 0.0004)
+
+
+@maker
+def cone_scale(n): return n.done(n.mix(n.edges(0.50, 0.56), n.mix(n.noise(120, 6), (0.075, 0.036, 0.016), (0.17, 0.088, 0.042)), (0.34, 0.215, 0.12)), 0.75, 0.0, n.noise(200, 5), 0.5, 0.0008)
+
+
+@maker
+def cone_core(n): return n.done((0.045, 0.022, 0.010), 0.85)
+
+
+@maker
+def bark(n):
+    g = n.noise(24, 9, (3.2, 3.2, 0.55), 0.7); c = n.mix(n.ramp(g, 0.35, 0.66), (0.038, 0.024, 0.016), (0.175, 0.118, 0.080)); moss = n.ramp(n.noise(9, 6), 0.60, 0.74)
+    return n.done(n.mix(n.math('MULTIPLY', moss, 0.5), c, (0.060, 0.070, 0.030)), 0.92, 0.0, g, 0.9, 0.006)
+
+
+@maker
+def crate_wood(n):
+    g = n.noise(9, 10, (0.8, 14, 14), 0.65); d = n.ramp(n.noise(3.4, 7), 0.36, 0.70); c = n.mix(n.ramp(g, 0.30, 0.72), (0.115, 0.064, 0.034), (0.335, 0.215, 0.125)); c = n.mix(n.math('MULTIPLY', d, 0.55), c, (0.075, 0.050, 0.034))
+    return n.done(n.mix(n.math('MULTIPLY', n.edges(0.51, 0.57), 0.65), c, (0.42, 0.30, 0.19)), 0.80, 0.0, g, 0.55, 0.003)
+
+
+@maker
+def drum(n):
+    rust = n.ramp(n.noise(4.5, 9, None, 0.68), 0.46, 0.60); c = n.mix(n.ramp(n.noise(2.5, 5), 0.3, 0.7), (0.020, 0.095, 0.058), (0.032, 0.135, 0.082)); r = n.mix(n.noise(26, 8), (0.105, 0.036, 0.014), (0.270, 0.105, 0.040)); wear = n.math('MULTIPLY', n.edges(0.505, 0.55), n.ramp(n.noise(14, 6), 0.35, 0.6))
+    f = n.math('MAXIMUM', rust, wear); return n.done(n.mix(f, c, r), n.math('ADD', 0.40, n.math('MULTIPLY', f, 0.45)), n.math('MULTIPLY', n.math('SUBTRACT', 1, f), 0.15), n.math('ADD', n.math('MULTIPLY', rust, 0.7), n.math('MULTIPLY', n.noise(60, 6), 0.5)), 0.4, 0.003)
+
+
+@maker
+def soil(n): g = n.noise(38, 9, None, 0.7); return n.done(n.mix(g, (0.022, 0.014, 0.009), (0.105, 0.070, 0.044)), 0.95, 0.0, g, 1.0, 0.012)
+
+
+@maker
+def cable(n): return n.done((0.012, 0.030, 0.016), 0.55)
+
+
 # Fur of the reindeer: the color is painted on the points of the mesh, the hairs come on top.
 @maker
 def deer_fur(n):

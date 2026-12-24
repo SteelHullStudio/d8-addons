@@ -61,7 +61,7 @@ def needles(all_twigs, rng, per_metre=1250, long=0.0205):
         W = across * w[:, None]; V.append(np.stack([a - W * 0.6, a + W * 0.6, m + W, e + W * 0.25, e - W * 0.25, m - W], 1).reshape(-1, 3))
         # young needles at the tips are lighter; here and there an old brown one
         young = np.clip(1 - (L - t) / (0.05 + 0.25 * L), 0, 1) ** 1.5 * rng.uniform(0.5, 1, n); v = rng.uniform(0.74, 1.18, n)[:, None]
-        c = np.array([0.016, 0.052, 0.022])[None] * (1 - young[:, None]) + np.array([0.070, 0.150, 0.040])[None] * young[:, None]; brown = rng.random(n) < 0.012; c = np.where(brown[:, None], np.array([[0.13, 0.066, 0.022]]), c) * v
+        c = np.array([0.034, 0.094, 0.040])[None] * (1 - young[:, None]) + np.array([0.125, 0.235, 0.070])[None] * young[:, None]; brown = rng.random(n) < 0.012; c = np.where(brown[:, None], np.array([[0.13, 0.066, 0.022]]), c) * v
         c2 = c * 1.25 + 0.006; C.append(np.stack([c * 0.75, c * 0.75, c, c2, c2, c], 1).reshape(-1, 3))
     V = np.concatenate(V); C = np.concatenate(C); n = len(V) // 6
     me = bpy.data.meshes.new('needles'); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel())
@@ -82,7 +82,7 @@ def look(objs, what):
     m = bpy.data.materials.new(what); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); out = t.nodes.new('ShaderNodeOutputMaterial'); em = t.nodes.new('ShaderNodeEmission'); t.links.new(em.outputs[0], out.inputs[0])
     if what == 'color':
         a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Fur'; ao = t.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples = 8; ao.inputs['Distance'].default_value = 0.022
-        pw = t.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 1.25; t.links.new(ao.outputs['AO'], pw.inputs[0])
+        pw = t.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 0.85; t.links.new(ao.outputs['AO'], pw.inputs[0])
         mu = t.nodes.new('ShaderNodeVectorMath'); mu.operation = 'SCALE'; t.links.new(a.outputs['Color'], mu.inputs[0]); t.links.new(pw.outputs[0], mu.inputs['Scale']); t.links.new(mu.outputs[0], em.inputs['Color'])
     else:
         g = t.nodes.new('ShaderNodeNewGeometry'); mu = t.nodes.new('ShaderNodeVectorMath'); mu.operation = 'MULTIPLY_ADD'; mu.inputs[1].default_value = (0.5, 0.5, 0.5); mu.inputs[2].default_value = (0.5, 0.5, 0.5); t.links.new(g.outputs['Normal'], mu.inputs[0]); t.links.new(mu.outputs[0], em.inputs['Color'])
@@ -124,5 +124,6 @@ def picture_of_fir(name='Fir', px=2048, samples=24, seed=5):
     srgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(np.maximum(rgb, 1e-6), 1 / 2.4) - 0.055)
     na = np.clip(n[:, :, 3:], 0, 1); v = fill(np.where(na > 1e-3, n[:, :, :3] / np.maximum(na, 1e-3), 0.5), na) * 2 - 1; v = v * (0.75, 0.75, 1) + (0, 0, 0.45); v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-5)
     save(os.path.join(TEX, name + '_a.png'), np.concatenate([srgb, np.clip(al * 1.15, 0, 1)], 2)); save(os.path.join(TEX, name + '_n.png'), v * 0.5 + 0.5)
+    ms = np.zeros((8, 8, 4), np.float32); ms[:, :, 3] = 0.24; save(os.path.join(TEX, name + '_ms.png'), ms)
     for o in objs + [bpy.data.objects['top']]: bpy.data.objects.remove(o)
     print('fir picture', px, 'covered %.2f' % float(al.mean()), flush=True)
