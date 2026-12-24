@@ -31,7 +31,7 @@ local function world(files, server, client)
 end
 local function run(list) local l = {}; for i, f in ipairs(list) do l[i] = f end; for i = #list, 1, -1 do list[i] = nil end; for _, f in ipairs(l) do f() end end
 local function trip() run(up); run(down) end
-local function frames(env, n) for _ = 1, n do clock = clock + 100; for _, t in ipairs(env.threads) do assert(coroutine.resume(t)) end end end
+local function frames(env, n) for _ = 1, n do clock = clock + 100; for _, t in ipairs(env.threads) do if coroutine.status(t) ~= 'dead' then assert(coroutine.resume(t)) end end end end
 
 -- ---- d8-sit ----
 do
@@ -136,7 +136,7 @@ do
     local ARMS, DANCE, OTHER = 'd8-emotes:' .. arms.anim, 'd8-emotes:' .. dance.anim, 'd8-emotes:' .. hug.partner.anim
     local WAVE = 'd8-emotes:' .. entry.anim
     local loaded, mine, server, starts, requested = { [WAVE] = true }, nil, nil, 0, {}
-    local isDown = false
+    local isDown, at = false, { x = 0, y = 0, z = 0 }
     -- an emote ends with standing up straight for 0.4 s (anims/stand.json), which runs out by itself
     local function over(id) return id == nil or id:find('#stand$') ~= nil end
     local s, c = world({ server = { R .. 'config.default.lua', R .. 'shared/util.lua', R .. 'server/main.lua' },
@@ -151,7 +151,7 @@ do
     }, {
         GetCurrentResourceName = function() return 'd8-emotes' end, SendNUIMessage = function() end, SetNuiFocus = function() end,
         RegisterNUICallback = function() end, PlayerPedId = function() return 171 end,
-        GetEntityCoords = function() return { x = 0, y = 0, z = 0 } end,
+        GetEntityCoords = function() return at end, IsControlPressed = function() return false end,
         HasAnimationLoaded = function(id) return loaded[id] == true end, RequestAnimation = function(id) requested[id] = true end,
         -- Day8Core: shows here at once, and the server plays it for everyone
         PlayAnimation = function(_, id) mine = id; up[#up + 1] = function() if not isDown then server = id end end return true end,
@@ -197,6 +197,10 @@ do
     mine, server = OTHER, OTHER
     c.handlers['d8-emotes:state']('hug2', false, hug.partner.anim)
     c.StopEmote(); check(mine == nil, 'd8-emotes: and stops in the frame of the key for the other player too'); trip(); trip()
+    -- walking ends a dance: looked at while one plays; for a player who just walks nothing runs
+    check(c.handlers.playerLocationChanged == nil, 'd8-emotes: nothing listens to a player who just walks')
+    c.PlayEmote('dance'); trip(); trip(); frames(c, 5); check(mine == DANCE, 'd8-emotes: a dance goes on while they stand')
+    at = { x = 1, y = 0, z = 0 }; frames(c, 3); check(mine == nil, 'd8-emotes: and ends when they walk'); trip(); trip()
     s.handlers.playerDropped({ source = 1 })
 end
 
