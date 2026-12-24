@@ -19,7 +19,14 @@ local function hide()
     end
 end
 
+-- The block looked at: x, y, z, name. A Day8 with GetAimBlock gives just that; an older one a table of everything about it.
+local aimBlock = rawget(_G, 'GetAimBlock')
 local function aimedBlock(distance)
+    if aimBlock then
+        local x, y, z, name = aimBlock(distance)
+        if x then return x, y, z, name end
+        return nil
+    end
     local aimFn = rawget(_G, 'GetAimTarget')
     if type(aimFn) ~= 'function' then return nil end
     local ok, hit = pcall(aimFn, distance)
@@ -73,15 +80,17 @@ AddEventHandler('d8-concrete:preview', function(data)
 end)
 
 CreateThread(function()
+    local interval = math.max(200, tonumber(C.Sub('Tooltip', 'PollIntervalMs', 400)) or 400)
+    local enabled, reach = C.Sub('Tooltip', 'Enabled', true) ~= false, tonumber(C.Sub('Tooltip', 'MaxDistance', 5.0)) or 5.0
     while true do
-        Wait(math.max(200, tonumber(C.Sub('Tooltip', 'PollIntervalMs', 400)) or 400))
-        if GetGameTimer() < previewUntil then
+        Wait(interval)
+        if previewUntil > 0 and GetGameTimer() < previewUntil then
             -- a preview is showing: leave it alone
-        elseif C.Sub('Tooltip', 'Enabled', true) == false or IsNuiFocused() then
+        elseif not enabled or IsNuiFocused() then
             hide()
             lastKey = nil
         else
-            local x, y, z, name = aimedBlock(tonumber(C.Sub('Tooltip', 'MaxDistance', 5.0)) or 5.0)
+            local x, y, z, name = aimedBlock(reach)
             if not x or not (C.IsConcrete(name) or C.IsWetStandIn(name)) then
                 lastKey = nil
                 hide()
