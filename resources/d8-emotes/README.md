@@ -254,7 +254,7 @@ In first person (upper-body emotes without a prop, or `ThirdPerson = false`) you
 - `MenuKey` / `CancelKey` — Default keyboard bindings for opening the menu (`F2`) and cancelling (`X`).
 - `FavouriteKeys` — Default keys for the 6 favourite slots (`NUMPAD1`..`NUMPAD6`).
 - `MaxFavouriteSlots` — Number of quick-slots (1–6, default `6`).
-- `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — automatic cancel rules (position and speed from `GetEntityCoords` / `playerLocationChanged`, and `itemUsed`).
+- `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — automatic cancel rules (position and speed from `GetEntityCoords`, and `itemUsed`).
 - `Together`, `TogetherRange`, `TogetherAskSeconds` — emotes for two: on or off, how near the other player must be (metres, default `3`), and how long they can answer (seconds, default `12`).
 - `AcceptKey` — default key to accept an emote for two (`L`); `CancelKey` refuses it.
 - `Zombies`, `ZombieSeconds` — emotes for zombies: on or off, and how long a looping one goes on (seconds, default `30`).

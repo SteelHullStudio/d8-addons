@@ -509,13 +509,8 @@ end)
 -- Movement / Jump / Item-Use Cancel & Initial Sync
 -- =============================================================================
 -- Day8 client events for movement and item use.
-AddEventHandler('playerLocationChanged', function(loc)
-    if not activeEmote or type(loc) ~= 'table' or type(loc.pos) ~= 'table' then return end
-    if shouldCancelForPosition(loc.pos, GetGameTimer()) then
-        StopEmote()
-    end
-end)
-
+-- Walking and jumping are seen by the loop below, ten times a second while an emote plays. Nothing runs for a player who
+-- just walks.
 AddEventHandler('itemUsed', function()
     if activeEmote and cfg('CancelOnAttack', true) then
         StopEmote()

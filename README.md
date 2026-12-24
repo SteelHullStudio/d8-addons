@@ -6,7 +6,7 @@ Free add-ons for 7 Days to Die servers that run [Day8](https://day8.steelhullstu
 
 Each resource has its own page on the Day8 site: [d8-map](https://day8.steelhullstudio.nl/resources/r/26-d8-map-world-map) · [d8-minimap](https://day8.steelhullstudio.nl/resources/r/13-d8-minimap) · [d8-radar](https://day8.steelhullstudio.nl/resources/r/14-d8-radar) · [d8-sit](https://day8.steelhullstudio.nl/resources/r/9-d8-sit) · [d8-doors](https://day8.steelhullstudio.nl/resources/r/10-d8-doors) · [d8-crops](https://day8.steelhullstudio.nl/resources/r/11-d8-crops) · [d8-autosort](https://day8.steelhullstudio.nl/resources/r/12-d8-autosort) · [d8-radio](https://day8.steelhullstudio.nl/resources/r/21-d8-radio) · [d8-tv](https://day8.steelhullstudio.nl/resources/r/22-d8-tv) · [d8-weight](https://day8.steelhullstudio.nl/resources/r/23-d8-weight) · [d8-concrete](https://day8.steelhullstudio.nl/resources/r/24-d8-concrete) · [d8-buildassist](https://day8.steelhullstudio.nl/resources/r/25-d8-buildassist).
 
-Standalone Day8 resources (Waves 1 to 3) for **7 Days to Die 3.5** running on **Day8Core 0.7.156+**.
+Standalone Day8 resources for **7 Days to Die 3.5**, on the stable **Day8Core 0.7.214** or newer. What a resource does more with a newer Day8Core is in its own line below.
 Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 Minimal Dark**, and works independently with zero framework dependencies.
 
 ## Resources
@@ -31,7 +31,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 
 ## Installation
 
-1. Ensure your server is running **Day8Core 0.7.156** or newer (`d8-radio` and `d8-tv` need **0.7.159** for audio and screens; on older cores they load and tell the player once that playback is unavailable; `d8-concrete` and `d8-buildassist` need Day8Core 0.7.163 or newer and stay off on older cores).
+1. Ensure your server runs **Day8Core 0.7.214** (the stable version) or newer.
 2. Copy any resource folder from `resources/` into your server's `resources/` directory.
 3. Add `ensure d8-sit` (and any other desired resources) to your `day8.cfg`.
 4. Optionally copy `config.default.lua` to `config.lua` inside a resource to customize settings.
