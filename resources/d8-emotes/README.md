@@ -62,7 +62,7 @@ Emotes show on your body in third person and to other players; in first person y
 - `MenuKey` / `CancelKey` — Default keyboard bindings for opening the menu (`F2`) and cancelling (`X`).
 - `FavouriteKeys` — Default keys for the 6 favourite slots (`NUMPAD1`..`NUMPAD6`).
 - `MaxFavouriteSlots` — Number of quick-slots (1–6, default `6`).
-- `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — automatic cancel rules (position and speed from `GetEntityCoords` / `playerLocationChanged`, and `itemUsed`).
+- `CancelOnWalk`, `AllowUpperBodyWalk`, `CancelOnJump`, `CancelOnAttack`, `WalkCancelDistance`, `WalkCancelSpeed`, `JumpCancelHeight` — automatic cancel rules (position and speed from `GetEntityCoords`, and `itemUsed`).
 - `DefaultBlendIn`, `DefaultBlendOut` — blend seconds into and out of an emote; `nil` uses each clip's own.
 
 ## Emote list format
