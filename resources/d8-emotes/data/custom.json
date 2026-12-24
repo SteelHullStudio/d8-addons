@@ -1,0 +1,1382 @@
+[
+  {
+    "name": "wave2",
+    "label": "Wave Both Arms",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#wave2",
+    "length": 3.2,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "bow",
+    "label": "Bow",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#bow",
+    "length": 3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "blowkiss",
+    "label": "Blow a Kiss",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#blowkiss",
+    "length": 2.8,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "beckon",
+    "label": "Come Here",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#beckon",
+    "length": 3.2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "handshake",
+    "label": "Shake Hands",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#handshake",
+    "length": 3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "highfive",
+    "label": "High Five",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#highfive",
+    "length": 1.9,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "fistbump",
+    "label": "Fist Bump",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#fistbump",
+    "length": 1.8,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "hug",
+    "label": "Hug",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#hug",
+    "length": 3,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "point",
+    "label": "Point",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#point",
+    "length": 2.4,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "thumbsdown",
+    "label": "Thumbs Down",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#thumbsdown",
+    "length": 2.2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "stop",
+    "label": "Stop",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#stop",
+    "length": 2.4,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "shhh",
+    "label": "Be Quiet",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#shhh",
+    "length": 2.4,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "peace",
+    "label": "Peace",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#peace",
+    "length": 2.4,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "fingerguns",
+    "label": "Finger Guns",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#fingerguns",
+    "length": 3,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "hitchhike",
+    "label": "Hitchhike",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#hitchhike",
+    "length": 3,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "knock",
+    "label": "Knock",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#knock",
+    "length": 2.1,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "nod",
+    "label": "Nod Yes",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#nod",
+    "length": 1.9,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "shakehead",
+    "label": "Shake No",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#shakehead",
+    "length": 2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "shrug",
+    "label": "Shrug",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#shrug",
+    "length": 2.2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "facepalm",
+    "label": "Facepalm",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#facepalm",
+    "length": 3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "think",
+    "label": "Think",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#think",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "laugh",
+    "label": "Laugh",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#laugh",
+    "length": 5,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "cry",
+    "label": "Cry",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#cry",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "cold",
+    "label": "Shiver",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#cold",
+    "length": 2,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "hurt",
+    "label": "Hold Stomach",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#hurt",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "yawn",
+    "label": "Yawn and Stretch",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#yawn",
+    "length": 4.4,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "headscratch",
+    "label": "Scratch Head",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#headscratch",
+    "length": 3,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "listen",
+    "label": "Listen",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#listen",
+    "length": 3,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "celebrate",
+    "label": "Celebrate",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#celebrate",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "angry",
+    "label": "Shake Fist",
+    "category": "Feelings",
+    "anim": "anims/feelings.json#angry",
+    "length": 2.4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "handsonhips",
+    "label": "Hands on Hips",
+    "category": "Postures",
+    "anim": "anims/postures.json#handsonhips",
+    "length": 5,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "bouncer",
+    "label": "Hands Folded in Front",
+    "category": "Postures",
+    "anim": "anims/postures.json#bouncer",
+    "length": 6,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "atease",
+    "label": "Hands Behind Back",
+    "category": "Postures",
+    "anim": "anims/postures.json#atease",
+    "length": 6,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "surrender",
+    "label": "Hands Up",
+    "category": "Postures",
+    "anim": "anims/postures.json#surrender",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "handsbehindhead",
+    "label": "Hands Behind Head",
+    "category": "Postures",
+    "anim": "anims/postures.json#handsbehindhead",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "pray",
+    "label": "Pray",
+    "category": "Postures",
+    "anim": "anims/postures.json#pray",
+    "length": 5,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "flex",
+    "label": "Flex Muscles",
+    "category": "Postures",
+    "anim": "anims/postures.json#flex",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "checkwatch",
+    "label": "Check Watch",
+    "category": "Postures",
+    "anim": "anims/postures.json#checkwatch",
+    "length": 3.2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "laydown",
+    "label": "Lie Down",
+    "category": "Postures",
+    "anim": "anims/postures.json#laydown",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "sleep",
+    "label": "Sleep",
+    "category": "Postures",
+    "anim": "anims/postures.json#sleep",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "squat",
+    "label": "Squat",
+    "category": "Postures",
+    "anim": "anims/postures.json#squat",
+    "length": 4.5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "sitrelax",
+    "label": "Sit Back",
+    "category": "Postures",
+    "anim": "anims/postures.json#sitrelax",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "meditate",
+    "label": "Meditate",
+    "category": "Postures",
+    "anim": "anims/postures.json#meditate",
+    "length": 6,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "hugknees",
+    "label": "Hug Knees",
+    "category": "Postures",
+    "anim": "anims/postures.json#hugknees",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "kneelsurrender",
+    "label": "Kneel, Hands on Head",
+    "category": "Postures",
+    "anim": "anims/postures.json#kneelsurrender",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "leanbar",
+    "label": "Lean on Counter",
+    "category": "Postures",
+    "anim": "anims/postures.json#leanbar",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "leanside",
+    "label": "Lean Sideways",
+    "category": "Postures",
+    "anim": "anims/postures.json#leanside",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "inspect",
+    "label": "Inspect Ground",
+    "category": "Work",
+    "anim": "anims/work.json#inspect",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "repair",
+    "label": "Work on Engine",
+    "category": "Work",
+    "anim": "anims/work.json#repair",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "undercar",
+    "label": "Work under Car",
+    "category": "Work",
+    "anim": "anims/work.json#undercar",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "cpr",
+    "label": "CPR",
+    "category": "Work",
+    "anim": "anims/work.json#cpr",
+    "length": 4.4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "warmhands",
+    "label": "Warm Hands",
+    "category": "Actions",
+    "anim": "anims/work.json#warmhands",
+    "length": 6.3,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "dig",
+    "label": "Dig",
+    "category": "Work",
+    "anim": "anims/work.json#dig",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "pushups",
+    "label": "Push-ups",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#pushups",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "situps",
+    "label": "Sit-ups",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#situps",
+    "length": 5,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "jumpingjacks",
+    "label": "Jumping Jacks",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#jumpingjacks",
+    "length": 3,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "squats",
+    "label": "Squats",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#squats",
+    "length": 4.8,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "boxing",
+    "label": "Shadow Boxing",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#boxing",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "dance2",
+    "label": "Robot",
+    "category": "Dances",
+    "anim": "anims/dances.json#dance2",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "dance3",
+    "label": "Disco",
+    "category": "Dances",
+    "anim": "anims/dances.json#dance3",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "dance4",
+    "label": "Twist",
+    "category": "Dances",
+    "anim": "anims/dances.json#dance4",
+    "length": 3.2,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "dance5",
+    "label": "Two-Step",
+    "category": "Dances",
+    "anim": "anims/dances.json#dance5",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "headbang",
+    "label": "Headbang",
+    "category": "Dances",
+    "anim": "anims/dances.json#headbang",
+    "length": 3,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "airguitar",
+    "label": "Air Guitar",
+    "category": "Dances",
+    "anim": "anims/dances.json#airguitar",
+    "length": 3.2,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "beer",
+    "label": "Drink Beer",
+    "category": "Props",
+    "anim": "anims/props.json#beer",
+    "length": 6,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Other/Items/Food/masonJarBeerPrefab.prefab",
+      "bone": "RightHand",
+      "offset": [
+        0.088,
+        0.038,
+        0.092
+      ],
+      "rotation": [
+        33.4,
+        84.2,
+        -85.2
+      ]
+    }
+  },
+  {
+    "name": "water",
+    "label": "Drink Water",
+    "category": "Props",
+    "anim": "anims/props.json#water",
+    "length": 6,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Other/Items/Food/masonJarWaterPrefab.prefab",
+      "bone": "RightHand",
+      "offset": [
+        0.088,
+        0.038,
+        0.092
+      ],
+      "rotation": [
+        33.4,
+        84.2,
+        -85.2
+      ]
+    }
+  },
+  {
+    "name": "book",
+    "label": "Read a Book",
+    "category": "Props",
+    "anim": "anims/props.json#book",
+    "length": 6,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Other/Items/Misc/bookPrefab.prefab",
+      "bone": "LeftHand",
+      "offset": [
+        -0.149,
+        -0.033,
+        -0.046
+      ],
+      "rotation": [
+        9.7,
+        -57.4,
+        -167.1
+      ]
+    }
+  },
+  {
+    "name": "candle",
+    "label": "Hold Candle",
+    "category": "Props",
+    "anim": "anims/props.json#candle",
+    "length": 5,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Other/Items/Tools/candlePrefab.prefab",
+      "bone": "RightHand",
+      "offset": [
+        0.092,
+        0.036,
+        0.102
+      ],
+      "rotation": [
+        37.2,
+        87.4,
+        -85.0
+      ]
+    }
+  },
+  {
+    "name": "flashlight",
+    "label": "Search with Flashlight",
+    "category": "Props",
+    "anim": "anims/props.json#flashlight",
+    "length": 5,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Other/Items/Tools/flashlight02Prefab.prefab",
+      "bone": "RightHand",
+      "offset": [
+        0.094,
+        0.016,
+        0.022
+      ],
+      "rotation": [
+        35.2,
+        47.3,
+        -142.8
+      ]
+    }
+  },
+  {
+    "name": "box",
+    "label": "Carry Box",
+    "category": "Props",
+    "anim": "anims/props.json#box",
+    "length": 4,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Entities/Industrial/boxCardboardPrefab.prefab",
+      "bone": "RightHand",
+      "offset": [
+        0.212,
+        0.171,
+        -0.008
+      ],
+      "rotation": [
+        14.4,
+        102.5,
+        -66.8
+      ],
+      "scale": 0.42
+    }
+  },
+  {
+    "name": "bucket",
+    "label": "Carry Bucket",
+    "category": "Props",
+    "anim": "anims/props.json#bucket",
+    "length": 4,
+    "loop": true,
+    "upperBody": true,
+    "prop": {
+      "model": "game:Other/Items/Crafting/Metal/IronBucketWaterPrefab.prefab",
+      "bone": "RightHand",
+      "offset": [
+        0.342,
+        0.033,
+        0.036
+      ],
+      "rotation": [
+        83.9,
+        125.2,
+        -139.0
+      ]
+    }
+  },
+  {
+    "name": "laptop",
+    "label": "Work on Laptop",
+    "category": "Props",
+    "anim": "anims/props.json#laptop",
+    "length": 4,
+    "loop": true,
+    "upperBody": false,
+    "prop": {
+      "model": "game:Entities/Commercial/laptopOpenPrefab.prefab",
+      "bone": "LeftHand",
+      "offset": [
+        -0.166,
+        -0.071,
+        0.065
+      ],
+      "rotation": [
+        9.2,
+        74.5,
+        9.1
+      ],
+      "scale": 0.62
+    }
+  },
+  {
+    "name": "middlefinger",
+    "label": "Middle Finger",
+    "category": "Funny",
+    "anim": "anims/funny.json#middlefinger",
+    "length": 2.8,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "doublefinger",
+    "label": "Double Middle Finger",
+    "category": "Funny",
+    "anim": "anims/funny.json#doublefinger",
+    "length": 3.4,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "crankfinger",
+    "label": "Crank Up the Finger",
+    "category": "Funny",
+    "anim": "anims/funny.json#crankfinger",
+    "length": 4.3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "upyours",
+    "label": "Up Yours",
+    "category": "Funny",
+    "anim": "anims/funny.json#upyours",
+    "length": 2.8,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "burp",
+    "label": "Burp",
+    "category": "Funny",
+    "anim": "anims/funny.json#burp",
+    "length": 4.6,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 1.58,
+        "files": [
+          "audio/burp1.wav",
+          "audio/burp2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "nosepick",
+    "label": "Pick Nose",
+    "category": "Funny",
+    "anim": "anims/funny.json#nosepick",
+    "length": 6.2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "armpit",
+    "label": "Smell Armpit",
+    "category": "Funny",
+    "anim": "anims/funny.json#armpit",
+    "length": 4.8,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 1.15,
+        "files": [
+          "audio/sniff.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "spit",
+    "label": "Spit",
+    "category": "Funny",
+    "anim": "anims/funny.json#spit",
+    "length": 3.8,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 0.55,
+        "files": [
+          "audio/spit.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "loser",
+    "label": "Loser",
+    "category": "Funny",
+    "anim": "anims/funny.json#loser",
+    "length": 3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "nahnah",
+    "label": "Nyah Nyah",
+    "category": "Funny",
+    "anim": "anims/funny.json#nahnah",
+    "length": 3.36,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "blahblah",
+    "label": "Blah Blah Blah",
+    "category": "Funny",
+    "anim": "anims/funny.json#blahblah",
+    "length": 2.88,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "fart",
+    "label": "Fart",
+    "category": "Funny",
+    "anim": "anims/funny.json#fart",
+    "length": 5.6,
+    "loop": false,
+    "upperBody": false,
+    "sounds": [
+      {
+        "at": 1.35,
+        "files": [
+          "audio/fart1.wav",
+          "audio/fart2.wav",
+          "audio/fart3.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "buttscratch",
+    "label": "Scratch and Sniff",
+    "category": "Funny",
+    "anim": "anims/funny.json#buttscratch",
+    "length": 6.4,
+    "loop": false,
+    "upperBody": false,
+    "sounds": [
+      {
+        "at": 3.3,
+        "files": [
+          "audio/sniff.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "wedgie",
+    "label": "Pick Wedgie",
+    "category": "Funny",
+    "anim": "anims/funny.json#wedgie",
+    "length": 4.4,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "vomit",
+    "label": "Throw Up",
+    "category": "Funny",
+    "anim": "anims/funny.json#vomit",
+    "length": 7,
+    "loop": false,
+    "upperBody": false,
+    "sounds": [
+      {
+        "at": 2.6,
+        "game": "vomit"
+      }
+    ]
+  },
+  {
+    "name": "drunk",
+    "label": "Drunk",
+    "category": "Funny",
+    "anim": "anims/funny.json#drunk",
+    "length": 8,
+    "loop": true,
+    "upperBody": false,
+    "screen": {
+      "effect": "Drunk",
+      "strength": 0.6
+    }
+  },
+  {
+    "name": "tipsy",
+    "label": "Tipsy",
+    "category": "Funny",
+    "anim": "anims/funny.json#tipsy",
+    "length": 7,
+    "loop": true,
+    "upperBody": true,
+    "screen": {
+      "effect": "Drunk",
+      "strength": 0.35
+    }
+  },
+  {
+    "name": "needtoilet",
+    "label": "Need the Toilet",
+    "category": "Funny",
+    "anim": "anims/funny.json#needtoilet",
+    "length": 4.8,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "squatpush",
+    "label": "Squat and Push",
+    "category": "Funny",
+    "anim": "anims/funny.json#squatpush",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "chicken",
+    "label": "Chicken",
+    "category": "Funny",
+    "anim": "anims/funny.json#chicken",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "pointlaugh",
+    "label": "Point and Laugh",
+    "category": "Funny",
+    "anim": "anims/funny.json#pointlaugh",
+    "length": 3.2,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "sneeze",
+    "label": "Sneeze",
+    "category": "Funny",
+    "anim": "anims/funny.json#sneeze",
+    "length": 3.9,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 1.0,
+        "files": [
+          "audio/sneeze.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "hiccup",
+    "label": "Hiccups",
+    "category": "Funny",
+    "anim": "anims/funny.json#hiccup",
+    "length": 4.6,
+    "loop": false,
+    "upperBody": true,
+    "sounds": [
+      {
+        "at": 0.42,
+        "files": [
+          "audio/hiccup.wav"
+        ]
+      },
+      {
+        "at": 1.72,
+        "files": [
+          "audio/hiccup.wav"
+        ]
+      },
+      {
+        "at": 3.02,
+        "files": [
+          "audio/hiccup.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "slowclap",
+    "label": "Slow Clap",
+    "category": "Funny",
+    "anim": "anims/funny.json#slowclap",
+    "length": 4.8,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "mindblown",
+    "label": "Mind Blown",
+    "category": "Funny",
+    "anim": "anims/funny.json#mindblown",
+    "length": 3,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "dab",
+    "label": "Dab",
+    "category": "Funny",
+    "anim": "anims/funny.json#dab",
+    "length": 2.2,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "highfive2",
+    "label": "High Five",
+    "category": "Together",
+    "anim": "anims/together.json#highfive2",
+    "length": 2.3,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#highfive2",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 0.8,
+        "files": [
+          "audio/slap1.wav",
+          "audio/slap2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "handshake2",
+    "label": "Shake Hands",
+    "category": "Together",
+    "anim": "anims/together.json#handshake2",
+    "length": 3.4,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#handshake2",
+      "distance": 1.0
+    }
+  },
+  {
+    "name": "fistbump2",
+    "label": "Fist Bump",
+    "category": "Together",
+    "anim": "anims/together.json#fistbump2",
+    "length": 2.2,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#fistbump2",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 0.75,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "hug2",
+    "label": "Hug",
+    "category": "Together",
+    "anim": "anims/together.json#hug2",
+    "length": 5.7,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#hug2",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 2.14,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 2.5,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 2.86,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "slap2",
+    "label": "Slap",
+    "category": "Together",
+    "anim": "anims/together.json#slap2",
+    "length": 3.6,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#slap2_other",
+      "distance": 1.0
+    },
+    "sounds": [
+      {
+        "at": 0.8,
+        "files": [
+          "audio/slap1.wav",
+          "audio/slap2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "callme",
+    "label": "Call Me",
+    "category": "Greetings",
+    "anim": "anims/gestures.json#callme",
+    "length": 3.0,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "photo",
+    "label": "Take a Photo",
+    "category": "Actions",
+    "anim": "anims/work.json#photo",
+    "length": 3.8,
+    "loop": false,
+    "upperBody": true
+  },
+  {
+    "name": "airdrums",
+    "label": "Air Drums",
+    "category": "Dances",
+    "anim": "anims/dances.json#airdrums",
+    "length": 4,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "slowmo",
+    "label": "Slow Motion Run",
+    "category": "Funny",
+    "anim": "anims/funny.json#slowmo",
+    "length": 4.8,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "slip",
+    "label": "Slip and Fall",
+    "category": "Funny",
+    "anim": "anims/funny.json#slip",
+    "length": 5.8,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "faint",
+    "label": "Faint",
+    "category": "Funny",
+    "anim": "anims/funny.json#faint",
+    "length": 7.4,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "doorbump",
+    "label": "Walk into a Door",
+    "category": "Funny",
+    "anim": "anims/funny.json#doorbump",
+    "length": 3.7,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "backflip",
+    "label": "Backflip",
+    "category": "Exercise",
+    "anim": "anims/exercise.json#backflip",
+    "length": 2.3,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "frisk2",
+    "label": "Frisk",
+    "category": "Together",
+    "anim": "anims/together.json#frisk2",
+    "length": 5.6,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#frisk2_other",
+      "distance": 1.0
+    }
+  },
+  {
+    "name": "rps2",
+    "label": "Rock Paper Scissors",
+    "category": "Together",
+    "anim": "anims/together.json#rps2_rock",
+    "length": 4.7,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#rps2_rock",
+      "distance": 1.0,
+      "random": [
+        "anims/together.json#rps2_rock",
+        "anims/together.json#rps2_paper",
+        "anims/together.json#rps2_scissors"
+      ]
+    },
+    "sounds": [
+      {
+        "at": 0.68,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 1.16,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      },
+      {
+        "at": 1.64,
+        "files": [
+          "audio/pat1.wav",
+          "audio/pat2.wav"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "dancepair2",
+    "label": "Dance Together",
+    "category": "Together",
+    "anim": "anims/together.json#dancepair2",
+    "length": 8.0,
+    "loop": false,
+    "upperBody": false,
+    "partner": {
+      "anim": "anims/together.json#dancepair2_other",
+      "distance": 1.0
+    }
+  },
+  {
+    "name": "zombie",
+    "label": "Zombie",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombie",
+    "length": 8,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "zombiearms",
+    "label": "Zombie Arms",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombiearms",
+    "length": 4,
+    "loop": true,
+    "upperBody": true
+  },
+  {
+    "name": "zombieeat",
+    "label": "Zombie Feast",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombieeat",
+    "length": 7,
+    "loop": true,
+    "upperBody": false
+  },
+  {
+    "name": "zombierise",
+    "label": "Rise from the Grave",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombierise",
+    "length": 7.9,
+    "loop": false,
+    "upperBody": false
+  },
+  {
+    "name": "zombiedance",
+    "label": "Zombie Dance",
+    "category": "Zombie",
+    "anim": "anims/zombie.json#zombiedance",
+    "length": 6,
+    "loop": true,
+    "upperBody": false
+  }
+]

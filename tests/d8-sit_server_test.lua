@@ -31,7 +31,15 @@ function GetPlayerPose(src)
              lean = keepsLean and p.options and p.options.lean or nil }
 end
 function GetCurrentResourceName() return 'd8-sit' end
-function exports() end
+local own, threads, buffs = {}, {}, {}
+function exports(name, fn) own[name] = fn end
+function CreateThread(fn) threads[#threads + 1] = coroutine.create(fn) end
+function Wait(ms) coroutine.yield(ms) end
+function GetPlayerBuffs(src) return buffs[src] or {} end
+local plays = {}
+function PlayAnimation(e, anim, opts) plays[#plays + 1] = { e, anim, opts }; return true end
+function RemovePlayerBuff(src, name) for i, b in ipairs(buffs[src]) do if b.name == name then table.remove(buffs[src], i) return true end end end
+local function tick() for _, t in ipairs(threads) do assert(coroutine.resume(t)) end end
 function SendChatMessage() end
 local realPrint = print
 print = function(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring(select(i, ...)) end printed[#printed + 1] = table.concat(t, ' ') end
@@ -50,7 +58,7 @@ end
 blocks['-1:1:1'], blocks['0:1:1'], blocks['1:1:1'] = 'couchUglyLargeBrown', 'couchUglyLargeBrown', 'couchUglyLargeBrown'
 blocks['0:0:1'], blocks['0:0:2'] = 'bunkBedMade', 'bunkBedMade'
 players[1] = { position = { x = 0.5, y = 1, z = -0.6 } }
-players[2] = { position = { x = 1.5, y = 1, z = -0.6 } }
+players[2] = { position = { x = 1.5, y = 1, z = -0.6 }, entityId = 42 }
 local couch = { rot = 2, cx = 0.5, cz = 1.5, floor = 1, sx = 3, sy = 1, sz = 1, px = 0, py = 1, pz = 1, mminy = 1.0 }
 local bunk = { rot = 2, cx = 0.5, cz = 2.0, floor = 0, sx = 1, sy = 1, sz = 2, px = 0, py = 0, pz = 1, mminy = -0.08 }
 
@@ -65,11 +73,31 @@ for _, line in ipairs(printed) do if line:find('older than 0.7.189', 1, true) th
 check(warned == 1, 'an older core is reported once in the server log (' .. warned .. ')')
 check(toClient[#toClient] and toClient[#toClient].name == 'd8-sit:poseState' and toClient[#toClient].data.active, 'the client hears it is seated')
 
+Config.UseNextFreeSeat = false
 -- the same seat for a second player: refused; the next seat of the sofa: fine
 call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 0, 1, 1, 0, nil, couch)
 check(poses[2] == nil and notes[#notes]:find('already using', 1, true), 'a taken seat is refused')
 call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 1, 1, 1, 0, nil, couch)
 check(poses[2] and near(poses[2].pos.x, 1.5) and near(poses[2].yaw, 180), 'the next seat of the sofa is free')
+
+-- UseNextFreeSeat: aiming at the taken seat gives the nearest free one
+Config.UseNextFreeSeat = true
+call('d8-sit:requestStand', 2)
+call('d8-sit:requestPose', 2, 'couchUglyLargeBrown', 0, 1, 1, 0, nil, couch)
+check(poses[2] and not near(poses[2].pos.x, 0.5), 'with UseNextFreeSeat the second player gets a free seat next to it')
+
+-- changing seats: past the taken one, by number, and back where they first stood
+local first = poses[2].pos.x
+call('d8-sit:changeSeat', 2, 0)
+check(poses[2] and not near(poses[2].pos.x, first) and not near(poses[2].pos.x, 0.5), '/seat: the next free seat, past the taken one')
+call('d8-sit:changeSeat', 2, 7)
+check(poses[2] and notes[#notes]:find('no seat with that number', 1, true), '/seat 7 on a sofa of three: refused, still seated')
+local set, moves = SetPlayerPose, {}
+SetPlayerPose = function(src, pose, pos, ...) moves[#moves + 1] = pos; return set(src, pose, pos, ...) end
+call('d8-sit:requestStand', 2)
+check(plays[#plays] and plays[#plays][1] == 42 and plays[#plays][2] == 'd8-sit:anims/stand.json#stand', 'and straight, so the look-at keys keep working')
+check(poses[2] == nil and moves[#moves] and near(moves[#moves].x, 1.5) and near(moves[#moves].z, -0.6), 'standing up: back beside the sofa where they stood')
+SetPlayerPose = set
 
 -- a shape that does not fit the block is ignored (no rotation trusted): the middle of the block, facing back
 call('d8-sit:requestStand', 2)
@@ -109,6 +137,35 @@ p = poses[1]
 check(p and p.pose == 'lie' and near(p.pos.x, 0.5) and near(p.pos.y, 0.65) and near(p.pos.z, 2.0) and near(p.yaw, 0) and p.options.floor == 0,
     'lying on the bunk bed: the middle of the bed, head to the pillow (north)')
 check(#printed == 0, 'nothing about old cores on a 0.7.189 core')
+
+-- resting heals a sprain sooner; the time left comes from the client, the rest is counted here
+local realTime, clock = os.time, 1000000
+os.time = function() return clock end
+call('d8-sit:requestStand', 1)
+call('d8-sit:requestPoseAt', 1, 0, 0, 1, 0, 'lie', bunk)
+buffs[1] = { { name = 'bufflegsprained', label = 'Sprained Leg', kind = 'injury' }, { name = 'buffbrokenlimbstatus', kind = 'injury' }, { name = 'buffflu', kind = 'illness', secondsLeft = 3 } }
+tick() -- to their first Wait
+call('d8-sit:injuries', 1, 18, 0)
+tick()
+check(#buffs[1] == 3, 'no healing before Rest.Delay')
+clock = clock + 20
+tick(); tick(); tick()
+check(#buffs[1] == 3, 'fifteen seconds gained of eighteen: the sprain is still there')
+tick()
+check(#buffs[1] == 2 and buffs[1][1].name == 'buffbrokenlimbstatus' and notes[#notes]:find('Sprained Leg has healed', 1, true), 'twenty: healed, and only the sprain')
+buffs[1] = { { name = 'bufflegsprained', kind = 'injury' } }
+call('d8-sit:injuries', 1, -5, 1e300)
+tick(); tick()
+check(#buffs[1] == 1, 'nonsense from the client heals nothing')
+os.time = realTime
+
+-- the bed is taken away: nobody stays lying in the air
+check(poses[1] ~= nil, 'still lying')
+blocks['0:0:1'], blocks['0:0:2'] = nil, nil
+tick()
+check(poses[1] == nil, 'the furniture is gone: the player stands up')
+blocks['0:0:1'], blocks['0:0:2'] = 'bunkBedMade', 'bunkBedMade'
+call('d8-sit:requestPoseAt', 1, 0, 0, 1, 0, 'lie', bunk)
 
 -- the resource stops: everyone seated is released
 local cleared = 0

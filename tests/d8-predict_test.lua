@@ -5,6 +5,7 @@ local failed, passed = 0, 0
 local function check(ok, what) if ok then passed = passed + 1 else failed = failed + 1; print('FAIL ' .. what) end end
 
 local up, down                                    -- messages on their way
+local clock = 0
 local function world(files, server, client)
     local function side(extra)
         local env = setmetatable({}, { __index = _G }); env._G = env
@@ -13,7 +14,8 @@ local function world(files, server, client)
         env.AddEventHandler = function(n, f) env.handlers[n] = f end
         env.print = function() end; env.exports = function() end; env.Notify = function() end
         env.pcall, env.rawget = pcall, rawget
-        env.CreateThread = function() end; env.SetTimeout = function() end; env.RegisterKeyMapping = function() end
+        env.CreateThread = function() end; env.SetTimeout = function() end; env.RegisterKeyMapping = function() end; env.RegisterCommand = function() end
+        env.GetGameTimer = function() return clock end; env.GetPlayers = function() return { 1 } end
         for k, v in pairs(extra) do env[k] = v end
         return env
     end
@@ -88,18 +90,20 @@ do
     local WAVE = 'd8-emotes:' .. entry.anim
     local loaded, mine, server, starts, requested = { [WAVE] = true }, nil, nil, 0, {}
     local isDown = false
+    -- an emote ends with standing up straight for 0.4 s (anims/stand.json), which runs out by itself
+    local function over(id) return id == nil or id:find('#stand$') ~= nil end
     local s, c = world({ server = { R .. 'config.default.lua', R .. 'shared/util.lua', R .. 'server/main.lua' },
                          client = { R .. 'config.default.lua', R .. 'shared/util.lua', R .. 'client/main.lua' } }, {
         GetCurrentResourceName = function() return 'd8-emotes' end,
         LoadResourceFile = function() return 'x' end, json = { decode = function() return { emotes = { entry, dance } } end },
         GetPlayer = function() return { entityId = 171, position = { x = 0, y = 0, z = 0 } } end,
         GetPlayerData = function() return { slots = { 'wave' } } end,
-        PlayAnimation = function(_, id) starts = starts + 1; server = id; down[#down + 1] = function() mine = id end return true end,
+        PlayAnimation = function(_, id) if not over(id) then starts = starts + 1 end server = id; down[#down + 1] = function() mine = id end return true end,
         StopAnimation = function(_, id) if server == id then server = nil; down[#down + 1] = function() if mine == id then mine = nil end end end return true end,
         GetPlayingAnimation = function() return server end, IsPlayerDowned = function() return isDown end,
     }, {
         GetCurrentResourceName = function() return 'd8-emotes' end, SendNUIMessage = function() end, SetNuiFocus = function() end,
-        RegisterNUICallback = function() end, GetGameTimer = function() return 0 end, PlayerPedId = function() return 171 end,
+        RegisterNUICallback = function() end, PlayerPedId = function() return 171 end,
         GetEntityCoords = function() return { x = 0, y = 0, z = 0 } end,
         HasAnimationLoaded = function(id) return loaded[id] == true end, RequestAnimation = function(id) requested[id] = true end,
         -- Day8Core: shows here at once, and the server plays it for everyone
@@ -112,8 +116,8 @@ do
     check(mine == WAVE, 'd8-emotes: it starts in the frame of the key')
     trip(); trip()
     check(server == WAVE and starts == 0, 'd8-emotes: the server leaves it running, it does not start twice')
-    c.StopEmote(); check(mine == nil, 'd8-emotes: stops in the frame of the key'); trip(); trip(); check(server == nil, 'd8-emotes: for everyone')
-    c.PlayEmote('dance'); check(mine == nil, 'd8-emotes: without the clip it waits for the server, as before'); trip(); trip()
+    c.StopEmote(); check(mine == nil, 'd8-emotes: stops in the frame of the key'); trip(); trip(); check(over(server) and over(mine), 'd8-emotes: for everyone')
+    c.PlayEmote('dance'); check(over(mine), 'd8-emotes: without the clip it waits for the server, as before'); trip(); trip()
     check(mine and mine:find('dance') and starts == 1, 'd8-emotes: which starts it'); c.StopEmote(); trip(); trip()
     -- refused by the server: it stops, here and for the others
     local get = s.GetPlayer; local nobody = 0
