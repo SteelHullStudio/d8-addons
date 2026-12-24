@@ -68,9 +68,8 @@ local function fly(group, each)
             if pl and pl.position and (pl.position.x - group.x) ^ 2 + (pl.position.z - group.z) ^ 2 < 200 * 200 then
                 for _ = 1, 8 do
                     local b, d = math.random() * math.pi * 2, 4 + math.random() * 14
-                    local x, z = pl.position.x + math.cos(b) * d, pl.position.z + math.sin(b) * d
-                    local gy = Xmas.placeAt(x, z)
-                    if gy then
+                    local x, gy, z = Xmas.placeAt(pl.position.x + math.cos(b) * d, pl.position.z + math.sin(b) * d)
+                    if x then
                         Xmas.addPresent(x, gy, z, { minutes = 10, owner = src, from = { x = x, y = y - 2, z = z } })
                         break
                     end

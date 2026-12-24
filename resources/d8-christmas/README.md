@@ -1,0 +1,64 @@
+# d8-christmas
+
+Christmas for everybody on your server. One line in `day8.cfg` is enough:
+
+```
+ensure d8-christmas
+```
+
+It starts by itself on 1 December, ends by itself after 6 January, and comes back every year. Players need nothing but
+Day8: no mod to install, no texture pack.
+
+## What your players get
+
+- **Santa's sleigh brings the air drop.** At the game's own times, with the game's own loot: only the plane is now a sleigh
+  with eight reindeer and bells, and the crate is a big present on the parachute.
+- **Presents to find.** They lie in the open, near where players are. Small bells tell you that one is close.
+- **Presents between the loot.** Now and then a mailbox, a coffin or a safe holds a present. An air drop always holds three.
+- **A present is a surprise:** gingerbread, hot chocolate, candy canes, casino coins, ammo, bandages, a Santa hat... or coal.
+- **Santa flies over on Christmas Eve**, low over every group of players, and drops presents with their name on it.
+- **A welcome** on the screen, **friendly lines** in the chat now and then (never during a fight or a blood moon) and **short
+  tunes** of our own. A player who wants none of it types `/christmas quiet`.
+- **Hot chocolate, gingerbread and candy canes** to cook at a campfire. They keep the cold out for a while.
+
+With [d8-weather](https://github.com/SteelHullStudio/d8-weather) there is snow as well, and with d8-radio 0.2.0 the
+speakers in the world play carols. Without them everything else just works.
+
+## For admins
+
+`/christmas` opens a page where every part can be switched on or off, and tried at once: put a present next to you, call
+Santa, see the welcome. It counts immediately and is kept after a restart. Admins of the game may open it, and players
+with the ace `d8christmas.admin`.
+
+Everything else is in `config.lua` (made from `config.default.lua` at the first start): the dates, the texts, how many
+presents, the chance per kind of container, and what is in a present.
+
+| Setting | What it does |
+|---|---|
+| `Season` | First and last day as month-day, and `Hours` for a server in another time zone |
+| `Force` | `auto` by date, `on` always, `off` never |
+| `Parts` | Every part on or off |
+| `Welcome`, `Chat`, `Jingles` | The texts, how often, and the tunes |
+| `Presents` | How often, how many, how near, and how long they stay |
+| `Loot` | The chance in percent for each kind of container |
+| `Gifts` | What can be in a present |
+| `Santa` | From what hour on Christmas Eve, how often, how high and how fast |
+
+## Good to know
+
+- **It works together with loot resources.** It only adds a present to a container that was just filled, whoever filled it.
+- **The sleigh for the air drop** is set when the server starts. After the season the plane is back at the first restart.
+- **Nothing stays behind.** It places no blocks and changes no world. Take it out and only the presents, mugs and
+  gingerbread that players kept become unknown items; let them use those first, or keep the resource and set
+  `Force = 'off'`.
+- **It is light.** The server looks at the date once a minute and at presents every 15 seconds. In a player's game no script
+  runs by itself.
+- Needs Day8Core 0.7.214 or newer. Santa's own flight and presents that fall from his sleigh need 0.7.226.
+
+Another resource can ask: `exports['d8-christmas']:IsChristmas()` and `:GetPhase()` (`advent`, `eve`, `christmas`,
+`holidays`, `lastday`, `newyear`, `after`), and hears `d8-christmas:presentFound (source, x, y, z)`.
+
+## Made by us
+
+The models, icons and tunes are our own, made by the scripts in `tools/christmas`. The carols are old songs in the public
+domain. MIT, like all our add-ons. Fonts: Saira Stencil One and Barlow Condensed (SIL Open Font License).

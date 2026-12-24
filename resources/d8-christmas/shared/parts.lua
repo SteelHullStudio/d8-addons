@@ -1,5 +1,6 @@
 -- d8-christmas: the parts of Christmas, in the order of the admin page. Each can be switched off by itself, in config.lua
--- (Parts) or on the page /christmas. A part that needs something this server does not have stays off and says so.
+-- (Parts) or on the page /christmas. A part that needs something this server does not have stays off and says so. A fixed
+-- part is read by the game when the server starts, so it is set in config.lua only.
 D8Xmas = D8Xmas or {}
 
 D8Xmas.Parts = {
@@ -8,7 +9,7 @@ D8Xmas.Parts = {
     { id = 'jingles', title = 'Jingles', text = 'Short tunes: on joining, when a present is found, when the sleigh is near, on the hour.', try = 'Play one' },
     { id = 'presents', title = 'Presents to find', text = 'Presents lie around in the open, near where players are. Listen for the bells.', try = 'Put one near me' },
     { id = 'loot', title = 'Presents in containers', text = 'Now and then there is a present between the loot.' },
-    { id = 'airdrop', title = 'Air drop by sleigh', text = 'Santa\'s sleigh brings the air drop instead of the plane, and the crate is a big present. A change counts after the next start of the server.' },
+    { id = 'airdrop', title = 'Air drop by sleigh', text = 'Santa\'s sleigh brings the air drop instead of the plane, and the crate is a big present. See it now with spawnairdrop in the console (F1).', fixed = true },
     { id = 'santa', title = 'Santa flies over', text = 'On Christmas Eve Santa comes low over every group of players and drops presents.', try = 'Call Santa' },
     { id = 'snow', title = 'Snow', text = 'Snowfall and snow on the ground everywhere, by d8-weather.' },
     { id = 'music', title = 'Carols', text = 'Our own carols from the speakers in the world, by d8-radio.' },

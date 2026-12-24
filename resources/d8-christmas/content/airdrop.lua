@@ -12,5 +12,6 @@ if not Config.Parts or Config.Parts.airdrop ~= false then
         end
         mesh('supplyPlane', 'SleighTeamDrop')
         mesh('sc_General', 'PresentCrate')
+        PatchXml('sounds.xml', 'set', "/Sounds/SoundDataNode[@name='Supply_Crate_Plane_lp']/AudioClip/@ClipName", bundle .. '?SleighBells')
     end
 end

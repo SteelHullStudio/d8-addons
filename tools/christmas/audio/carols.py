@@ -350,6 +350,19 @@ def sleigh_loop():
     return master(wet, .8)
 
 
+def present_bells():
+    """Six seconds of tiny bells that move in the wind, for a present that lies somewhere near."""
+    n = 6 * SR
+    out = np.zeros(n + 2 * SR)
+    notes = (84, 88, 91, 96, 91, 88, 93, 96, 100, 91)
+    for i, (at, m) in enumerate(zip((.10, .62, .80, 1.55, 2.60, 2.78, 3.42, 4.05, 4.20, 5.10), notes)):
+        add(out, at + rng.normal(0, .02), musicbox(m, .8), .30 + .12 * (i % 3))
+        add(out, at + .02, bells(.35, i % 7), .20)
+    out[:2 * SR] += out[n:n + 2 * SR]
+    out = out[:n]
+    return master(reverb(np.concatenate([out, out]), 1.8, .30)[n:2 * n], .7)
+
+
 def chime(notes, gap=.09, tail=2.2):
     out = np.zeros(int((len(notes) * gap + tail) * SR))
     for i, nn in enumerate(notes):
@@ -479,7 +492,7 @@ def whoosh():
 
 
 SFX = {
-    'sleigh_loop': sleigh_loop, 'present_open': present_open, 'snow_hit': snow_hit, 'rocket': rocket,
+    'sleigh_loop': sleigh_loop, 'present_bells': present_bells, 'present_open': present_open, 'snow_hit': snow_hit, 'rocket': rocket,
     'bang_1': lambda: bang(1), 'bang_2': lambda: bang(2, .8, True), 'bang_3': lambda: bang(3, 1.25),
     'midnight': midnight, 'tick': tick, 'whoosh': whoosh,
     'door_open': lambda: chime(['C6', 'G6', 'E6', 'C7'], .075, 1.6),

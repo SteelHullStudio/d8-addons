@@ -59,7 +59,7 @@ Item('d8xmasCocoa', {
     },
     effects = effects({ water = 22, food = 4, stamina = 10 }),
 })
-Recipe('d8xmasCocoa', { count = 1, craft_area = 'campfire', craft_tool = 'toolCookingPot', craft_time = 8, tags = 'learnable,perkMasterChef', ingredients = { { 'drinkJarBoiledWater', 1 }, { 'foodCornMeal', 1 }, { 'foodHoney', 1 } } })
+Recipe('d8xmasCocoa', { count = 1, craft_area = 'campfire', craft_tool = 'toolCookingPot', craft_time = 8, tags = 'perkMasterChef,cookingPotFood', ingredients = { { 'drinkJarBoiledWater', 1 }, { 'foodCornMeal', 1 }, { 'foodHoney', 1 } } })
 
 Item('d8xmasGingerbread', {
     tags = 'food,foodSkill,fitness',
@@ -74,7 +74,7 @@ Item('d8xmasGingerbread', {
     },
     effects = effects({ food = 18, health = 8, stamina = 10 }),
 })
-Recipe('d8xmasGingerbread', { count = 2, craft_area = 'campfire', craft_tool = 'toolCookingGrill', craft_time = 12, ingredients = { { 'foodCornMeal', 2 }, { 'foodHoney', 1 }, { 'foodEgg', 1 } } })
+Recipe('d8xmasGingerbread', { count = 2, craft_area = 'campfire', craft_tool = 'toolCookingGrill', craft_time = 12, tags = 'perkMasterChef', ingredients = { { 'foodCornMeal', 2 }, { 'foodHoney', 1 }, { 'foodEgg', 1 } } })
 
 Item('d8xmasCandyCane', {
     tags = 'food,foodSkill,fitness',

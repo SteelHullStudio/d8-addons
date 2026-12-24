@@ -27,7 +27,7 @@ function Xmas.part(id, def) parts[id] = def end
 
 function Xmas.wanted(id)
     local own = saved.parts and saved.parts[id]
-    if own ~= nil then return own == true end
+    if own ~= nil and not D8Xmas.PartOf(id).fixed then return own == true end
     return not (Config.Parts and Config.Parts[id] == false)
 end
 
@@ -77,6 +77,9 @@ function Xmas.refresh()
     end
 end
 
+-- The game itself does the work here: content/airdrop.lua changed the looks when the server started.
+Xmas.part('airdrop', {})
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Who wants no chat lines and tunes, kept per player
 -- ---------------------------------------------------------------------------------------------------------------
@@ -115,7 +118,7 @@ local function state()
         local why = Xmas.missing(p.id)
         list[#list + 1] = {
             id = p.id, title = p.title, text = p.text, on = Xmas.wanted(p.id), running = running[p.id] == true,
-            missing = why, try = why == nil and p.try or nil,
+            missing = why, try = why == nil and p.try or nil, fixed = p.fixed,
         }
     end
     local s, now = Config.Season or {}, Xmas.now
@@ -135,7 +138,8 @@ RegisterNetEvent('d8-christmas:set', { rate = 6, burst = 12, args = { { type = '
         if value ~= 'auto' and value ~= 'on' and value ~= 'off' then return end
         saved.force = value
     else
-        if not D8Xmas.PartOf(what) then return end
+        local p = D8Xmas.PartOf(what)
+        if not p or p.fixed then return end
         saved.parts = saved.parts or {}
         saved.parts[what] = value == 'on'
     end
