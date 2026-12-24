@@ -26,6 +26,7 @@ end
 local function showState(s)
     return {
         id = s.id,
+        n = s.n,
         list = s.list,
         stations = s.stations,
         volume = s.volume,
@@ -40,7 +41,7 @@ end
 local function allShows()
     local out = {}
     for _, s in pairs(shows) do out[#out + 1] = showState(s) end
-    table.sort(out, function(a, b) return a.id < b.id end)
+    table.sort(out, function(a, b) return a.n < b.n end)   -- oldest first: the last one is the newest
     return out
 end
 
@@ -104,6 +105,8 @@ end
 --   shuffle true for a mixed order (the same for everybody)
 --   from/to hours of the game's day it plays (from 18, to 2 = evening and night); leave out for always
 --   near    { x, y, z, radius }: only the speakers in that sphere; leave out for all
+--   resource GetCurrentResourceName() of the caller: its shows stop when it stops (a show from the config or an
+--           admin has none and stays); id: a fixed id replaces that show instead of adding one
 -- A newer show plays over an older one where both reach; stopping it lets the older one play on.
 local function playOnSpeakers(opts)
     if type(opts) ~= 'table' then opts = { list = opts } end
@@ -137,7 +140,10 @@ local function playOnSpeakers(opts)
         from = tonumber(opts.from),
         to = tonumber(opts.to),
         near = near,
-        by = GetInvokingResource and GetInvokingResource() or nil,
+        n = nextShow,
+        -- the resource that started it: its shows stop with it (pass resource = GetCurrentResourceName())
+        by = (type(opts.resource) == 'string' and opts.resource)
+            or (type(rawget(_G, 'GetInvokingResource')) == 'function' and GetInvokingResource()) or nil,
     }
     sendShows()
     return id
@@ -242,6 +248,16 @@ AddEventHandler('onResourceStart', function(name)
             if type(s) == 'table' then playOnSpeakers(s) end
         end
     end
+end)
+
+-- a resource that stops takes its shows with it (sent once)
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then return end
+    local gone = false
+    for id, s in pairs(shows) do
+        if s.by == name then shows[id] = nil; gone = true end
+    end
+    if gone then sendShows() end
 end)
 
 CreateThread(function()

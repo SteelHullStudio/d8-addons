@@ -10,6 +10,7 @@ local playing = {}       -- "x y z" -> { id, url, entry, show, target, vol }
 local muted = false
 local silent = {}         -- station address -> time until it is tried again (it did not answer)
 local nextStream = 0
+local lastStation = nil  -- the station last named to this player
 
 local function spk()
     return (Config and Config.Speakers) or {}
@@ -103,6 +104,11 @@ local function startOne(key, p, s, entry, offset)
     if entry.kind == 'file' then opts.startAt = math.max(0, offset) end
     local ok, made = pcall(CreateAudioStream, id, opts)
     if not ok or made == false then return end
+    -- the station gets the credit: one short line when it begins here
+    if entry.kind == 'stream' and entry.title and lastStation ~= entry.url then
+        lastStation = entry.url
+        notify('On the speakers: ' .. entry.title)
+    end
     local e = { id = id, url = entry.url, show = s.id, vol = 0, started = GetGameTimer() }
     playing[key] = e
     -- a quiet fade in; a file that starts at its beginning fades in itself

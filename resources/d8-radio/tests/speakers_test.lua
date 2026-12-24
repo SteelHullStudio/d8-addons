@@ -99,6 +99,21 @@ local showsMsg
 for _, m in ipairs(sent) do if m.n == 'd8-radio:shows' then showsMsg = m.args[1] end end
 check(id and showsMsg and #showsMsg == 1 and showsMsg[1].id == id and #showsMsg[1].list == 2, 'server: PlayOnSpeakers sends the show to everybody')
 check(exportsT.StopOnSpeakers(id) == true and exportsT.StopOnSpeakers('nope') == false, 'server: StopOnSpeakers')
+-- the newest show comes last, also past nine and with an own id
+exportsT.StopOnSpeakers()
+local lastId
+for i = 1, 12 do lastId = exportsT.PlayOnSpeakers({ list = 'carols' }) end
+local function lastShows() local m for _, x in ipairs(sent) do if x.n == 'd8-radio:shows' then m = x.args[1] end end return m end
+check(lastShows()[#lastShows()].id == lastId, 'server: of twelve shows the twelfth is the newest (' .. tostring(lastShows()[#lastShows()].id) .. ')')
+exportsT.StopOnSpeakers()
+exportsT.PlayOnSpeakers({ list = 'carols' })
+exportsT.PlayOnSpeakers({ list = 'carols', id = 'christmas', resource = 'd8-christmas' })
+check(lastShows()[#lastShows()].id == 'christmas', 'server: a show with its own id started later is the newest')
+-- a stopping resource takes its shows along, a config or admin show stays
+local before = #sent
+for _, fn in ipairs(handlers['onResourceStop']) do fn('d8-christmas') end
+check(#lastShows() == 1 and lastShows()[1].id ~= 'christmas' and #sent == before + 1, 'server: the shows of a stopping resource go, sent once')
+exportsT.StopOnSpeakers()
 
 -- client
 threads = {}
@@ -134,6 +149,25 @@ C.GetAudioStreamState = function() return { state = 'playing' } end
 handlers['cmd:speakers'][1]()
 step(3000)
 check(next(streams) == nil, 'client: /speakers turns them off (with a fade)')
+
+-- every music file named in music.lua and songs.lua is in audio/ and in resource.lua's files
+do
+    D8Radio.Music = nil
+    dofile(dir .. '/shared/music.lua')
+    dofile(dir .. '/shared/songs.lua')
+    local manifest = io.open(dir .. '/resource.lua'):read('*a')
+    local listed = manifest:find("'audio/*.ogg'", 1, true) ~= nil
+    local n, missing = 0, {}
+    for _, group in ipairs({ D8Radio.Music.carols, D8Radio.Music.jingles }) do
+        for _, t in ipairs(group) do
+            n = n + 1
+            local f = io.open(dir .. '/' .. t.file, 'rb')
+            if f then f:close() else missing[#missing + 1] = t.file end
+            if not listed and not manifest:find("'" .. t.file .. "'", 1, true) then missing[#missing + 1] = t.file .. ' (not in files)' end
+        end
+    end
+    check(n >= 20 and #missing == 0, ('music: all %d named files are there and listed (%s)'):format(n, table.concat(missing, ', ')))
+end
 
 print(('%d passed, %d failed'):format(passes, failures))
 os.exit(failures == 0 and 0 or 1)
