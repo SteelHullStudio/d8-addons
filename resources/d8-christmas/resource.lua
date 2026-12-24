@@ -1,5 +1,5 @@
 name 'd8-christmas'
-version '0.1.2'
+version '0.1.4'
 author 'Steel Hull Studio'
 description 'Christmas for the whole server: presents to find and in containers, Santa\'s sleigh in place of the air drop plane, a welcome, friendly chat lines and jingles. Starts and ends by itself, every year.'
 min_core_version '0.7.214'
@@ -41,6 +41,8 @@ server_scripts {
     'server/neighbours.lua',
     'server/decorations.lua',
     'server/streets.lua',
+    'server/squares.lua',
+    'server/hats.lua',
 }
 
 client_scripts {
@@ -48,4 +50,5 @@ client_scripts {
     'client/presents.lua',
     'client/decorations.lua',
     'client/streets.lua',
+    'client/hats.lua',
 }

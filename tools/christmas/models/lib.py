@@ -363,6 +363,57 @@ def bake_down(high, low, name, size, dist=0.03, ao=0.75, ao_samples=20, ao_dist=
     write_maps(name, size, res, occ, ao)
 
 
+# The same for something made of many parts: each light part gets only what belongs to it, and no pixel stays empty.
+# parts = [(light, [fine ones], reach in metres, room on the picture)]; a light part with the layer "Own" keeps that unwrapping.
+def bake_parts(parts, name, size, ao=0.8, ao_samples=24, ao_dist=0.12, margin=0.003):
+    import time; T = time.time(); lows = [p[0] for p in parts]
+    for o, _, _, room in parts:
+        me = o.data
+        if 'Own' in me.uv_layers:
+            for l in [x.name for x in me.uv_layers if x.name != 'Own']: me.uv_layers.remove(me.uv_layers[l])
+            me.uv_layers['Own'].name = 'UVMap'; flat = None
+        else:                                                                 # unwrap a smooth copy of the shape: large pieces
+            flat = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', flat); s = o.modifiers.new('s', 'SMOOTH'); s.iterations = 12; s.factor = 0.5; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); c = np.empty(len(me.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', c); o.modifiers.remove(s); me.vertices.foreach_set('co', c); me.update()
+        active(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        if flat is not None: bpy.ops.uv.smart_project(angle_limit=math.radians(78), island_margin=0.001)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        if flat is not None: me.vertices.foreach_set('co', flat); me.update()
+        n = len(me.loops); uv = np.empty(n * 2, np.float32); lay = me.uv_layers.active.data; lay.foreach_get('uv', uv); uv = uv.reshape(-1, 2); me.calc_loop_triangles()      # as many pixels a metre everywhere, times its room
+        t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', t); a, b, c = uv[t[0::3]], uv[t[1::3]], uv[t[2::3]]; au = np.abs((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]).sum() / 2; aw = sum(p.area for p in me.polygons)
+        uv *= math.sqrt(aw * room / max(au, 1e-9)); lay.foreach_set('uv', uv.ravel())
+    for o in bpy.data.objects: o.select_set(False)
+    for o in lows: o.select_set(True)
+    bpy.context.view_layer.objects.active = lows[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, shape_method='AABB', margin_method='ADD', margin=margin * 0.4); bpy.ops.object.mode_set(mode='OBJECT')
+    print('packed', round(time.time() - T, 1), flush=True); cycles(1); m = bpy.data.materials.new('low'); m.use_nodes = True; node = m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active = node
+    for o in lows:
+        o.data.materials.clear(); o.data.materials.append(m); o.hide_render = True
+        for p in o.data.polygons: p.material_index = 0
+    mats = {x.name for _, h, _, _ in parts for y in h for x in y.data.materials if x}; b = bpy.context.scene.render.bake; b.use_selected_to_active = True; res = {}
+    if bpy.context.scene.world is None: bpy.context.scene.world = bpy.data.worlds.new('w')
+    bpy.context.scene.world.light_settings.distance = ao_dist
+    for tag, kind, samples in (('color', 'EMIT', 1), ('rough', 'EMIT', 1), ('metal', 'EMIT', 1), ('normal', 'NORMAL', 1), ('ao', 'AO', ao_samples)):
+        for x in mats: show(x, tag if kind == 'EMIT' else 'pbr')
+        img = bpy.data.images.new(name + tag, size, size, alpha=False, float_buffer=True); img.colorspace_settings.name = 'Non-Color'; node.image = img; bpy.context.scene.cycles.samples = samples
+        for i, (o, high, reach, _) in enumerate(parts):
+            o.hide_render = False; active(o, high); kw = dict(type=kind, margin=0, use_clear=i == 0, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 3)
+            if kind == 'NORMAL': kw['normal_space'] = 'TANGENT'
+            bpy.ops.object.bake(**kw); o.hide_render = True
+        print(tag, round(time.time() - T, 1), flush=True)
+        a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); res[tag] = a.reshape(size, size, 4)[:, :, :3].copy(); node.image = None; bpy.data.images.remove(img)
+    b.use_selected_to_active = False
+    for o in lows: o.hide_render = False
+    got = res['rough'][:, :, 0] > 0.004; print('filled', name, round(float(got.mean()), 3), flush=True)
+    res['normal'][~got] = (0.5, 0.5, 1.0); res = {k: v if k == 'normal' else fill(v, got) for k, v in res.items()}; write_maps(name, size, res, np.clip(res['ao'][:, :, :1], 0, 1), ao)
+
+
+def fill(a, got):              # empty pixels take the average of what is near
+    w = got[:, :, None].astype(np.float32); levels = [(a * w, w)]
+    while levels[-1][0].shape[0] > 1: x, y = levels[-1]; f = lambda q: q.reshape(q.shape[0] // 2, 2, q.shape[1] // 2, 2, -1).mean((1, 3)); levels.append((f(x), f(y)))
+    out = levels[-1][0] / np.maximum(levels[-1][1], 1e-9)
+    for x, y in reversed(levels[:-1]): up = out.repeat(2, 0).repeat(2, 1); out = np.where(y > 1e-6, x / np.maximum(y, 1e-9), up)
+    return out
+
+
 def save(path, a):
     h, w, c = a.shape
     rgba = np.ones((h, w, 4), dtype=np.float32); rgba[:, :, :c] = np.clip(a, 0, 1)

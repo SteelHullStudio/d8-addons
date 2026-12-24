@@ -6,7 +6,7 @@ import numpy as np
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
-from lib import apply, ball, bake_down, box, curve, join, MAKERS, melt, obj, ring, sheet, tris, tube, use_baked
+from lib import apply, ball, bake_parts, box, curve, join, MAKERS, melt, obj, ring, sheet, tris, tube, use_baked
 from deco import displaced
 from patterns import along
 
@@ -84,13 +84,17 @@ def folds(o, joints):
 def hit(o, a, d): ok, at, n, _ = o.ray_cast(Vector(a), Vector(d).normalized()); return (at, n) if ok else (None, None)
 
 
+LIGHT = {}                   # the light shape of each lock
+
+
 # One lock of hair: starts at p, goes along d, falls, and curls at its end.
 def lock(p, d, length, w, rnd, fall=0.5, curl=0.5, mat='santa_beard', flat=0.55, seg=9, n=13):
     p = np.array(p, float); d = np.array(d, float); d /= np.linalg.norm(d); side = np.cross(d, (0, 0, 1.0)); side /= max(1e-6, np.linalg.norm(side)); pts = [p.copy()]; ph = rnd.uniform(0, 6.28); amp = rnd.uniform(0.6, 1.3) * curl
     for i in range(n - 1):
         t = i / (n - 1); v = d * (1 - fall * t) + np.array((0, 0, -1.0)) * fall * t * 1.5 + side * math.sin(ph + t * 6.5) * amp * (0.25 + 0.9 * t) * 0.55; v /= np.linalg.norm(v); p = p + v * length / (n - 1); pts.append(p.copy())
     r = [w * (0.62 + 0.75 * math.sin(math.pi * min(1, (i / (n - 1)) * 0.78 + 0.16))) * (1 - (i / (n - 1)) ** 3.2) + 0.0006 for i in range(n)]
-    return along(tube([tuple(q) for q in pts], [(q, q * flat) for q in r], mat, seg, up=(0.1, 0.9, 0.35)), seg, 0.30, 1)
+    o = along(tube([tuple(q) for q in pts], [(q, q * flat) for q in r], mat, seg, up=(0.1, 0.9, 0.35)), seg, 0.30, 1); LIGHT[o.name] = ([tuple(pts[i]) for i in np.linspace(0, n - 1, 5).astype(int)], [(r[i] * 1.12, r[i] * flat * 1.12) for i in np.linspace(0, n - 1, 5).astype(int)])
+    return o
 
 
 def head(rnd):
@@ -194,28 +198,47 @@ def fine():
     return out
 
 
-# The light one: every part with as many triangles as it earns.
-BUDGET = dict(body=2600, belt=0, buckle=170, fur=1700, skirt=700, boots=360, hands=760, head=980, eyes=150, hair=2500, cap=460, band=420, glasses=330)
+# The light one: every part with as many triangles as it earns, how far it looks for its fine shape, and its room on the picture.
+PARTS = dict(body=(2600, 0.010, 0.7), belt=(700, 0.006, 0.7), buckle=(170, 0.003, 1.0), skirt=(620, 0.012, 0.7), fur=(1700, 0.012, 0.8), boots=(420, 0.004, 0.5), hands=(1100, 0.005, 1.3), head=(1500, 0.004, 5.0), eyes=(240, 0.002, 9.0), hair=(0, 0.004, 0.9), cap=(500, 0.008, 0.8), band=(480, 0.010, 1.0), glasses=(2000, 0.0015, 1.0))
 
 
 def santa(size=2048):
-    f = fine(); low, high = [], []
+    f = fine(); parts = []
     for part, objs in f.items():
-        objs = objs if isinstance(objs, list) else [objs]
-        if part == 'belt': l = objs[0].copy(); l.data = objs[0].data.copy(); bpy.context.collection.objects.link(l); apply(l, 'DECIMATE', ratio=0.30); low.append(l)
-        elif part == 'hair':                                                  # one shell round all locks
-            c = []
-            for o in objs: q = o.copy(); q.data = o.data.copy(); bpy.context.collection.objects.link(q); c.append(q)
-            l = melt(c, 0.0055, BUDGET[part], 'shell', 0); low.append(l)
-        else:
-            n = sum(tris(o) for o in objs)
-            for o in objs: q = o.copy(); q.data = o.data.copy(); bpy.context.collection.objects.link(q); apply(q, 'DECIMATE', ratio=min(1, BUDGET[part] / n)); low.append(q)
-        high += objs
-    for l in low:
-        if 'Own' in l.data.uv_layers: l.data.uv_layers.remove(l.data.uv_layers['Own'])
-        for p in l.data.polygons: p.use_smooth = True
-    low = join(low, 'Santa'); high = join(high, 'fine'); print('santa', tris(high), 'fine', tris(low), 'light', flush=True)
-    bake_down([high], low, 'Santa', size, 0.010, 0.85, 28, 0.10, 0.003); bpy.data.objects.remove(high); use_baked(low, 'Santa')
+        objs = objs if isinstance(objs, list) else [objs]; budget, reach, room = PARTS[part]; low = []; n = sum(tris(o) for o in objs)
+        if part == 'belt': n = tris(objs[0])
+        for o in objs[:1] if part == 'belt' else objs:
+            if part == 'hair': p, r = LIGHT[o.name]; q = along(tube(p, r, 'santa_beard', 4, up=(0.1, 0.9, 0.35)), 4, 0.30, 1)
+            else:
+                q = o.copy(); q.data = o.data.copy(); bpy.context.collection.objects.link(q); apply(q, 'DECIMATE', ratio=min(1, budget / n))
+                if 'Own' in q.data.uv_layers: q.data.uv_layers.remove(q.data.uv_layers['Own'])
+            for p in q.data.polygons: p.use_smooth = True
+            low.append(q)
+        parts.append((join(low, 'low_' + part), [join(objs, 'fine_' + part)], reach, room))
+    print('santa', {p[0].name[4:]: tris(p[0]) for p in parts}, sum(tris(p[0]) for p in parts), flush=True); bake_parts(parts, 'Santa', size, 0.48, 24, 0.07)
+    for _, objs, _, _ in parts:
+        for o in objs: bpy.data.objects.remove(o)
+    low = join([p[0] for p in parts], 'Santa'); use_baked(low, 'Santa')
+    return low
+
+
+# His hat by itself, for zombies: its zero is the crown of the head.
+def hat(size=512):
+    f = fine(); keep = {k: f[k] for k in ('cap', 'band')}; parts = []
+    for k, v in f.items():
+        if k not in keep:
+            for o in (v if isinstance(v, list) else [v]): bpy.data.objects.remove(o)
+    for k, objs in keep.items():
+        low, n = [], sum(tris(o) for o in objs)
+        for o in objs:
+            q = o.copy(); q.data = o.data.copy(); bpy.context.collection.objects.link(q); apply(q, 'DECIMATE', ratio=360 / n)
+            for p in q.data.polygons: p.use_smooth = True
+            low.append(q)
+        parts.append((join(low, 'low_' + k), [join(objs, 'fine_' + k)], PARTS[k][1], 1.0))
+    bake_parts(parts, 'SantaHat', size, 0.48, 16, 0.07)
+    for _, objs, _, _ in parts:
+        for o in objs: bpy.data.objects.remove(o)
+    low = join([p[0] for p in parts], 'SantaHat'); use_baked(low, 'SantaHat'); put(low, vertices(low) - np.array((0, 0.012, 1.901)))
     return low
 
 

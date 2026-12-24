@@ -20,6 +20,8 @@ Config = {
         santa = true,      -- Santa flies over on Christmas Eve
         lights = true,     -- garlands and figures on the lamp posts of the towns (needs Day8Core 0.7.235)
         decorations = true, -- the block to decorate with (needs Day8Core 0.7.235)
+        squares = true,    -- a tree with a snowman beside every trader and in the parks
+        hats = true,       -- some zombies wear a Santa hat
         snow = true,       -- needs d8-weather
         music = true,      -- needs d8-radio 0.2.0
     },
@@ -144,6 +146,16 @@ Config = {
 
     -- Snow on the ground, by d8-weather. Amount: 0 to 1. Melt: seconds to come and to go.
     Snow = { Amount = 1, Melt = 120 },
+
+    -- Zombies in Santa hats: how many of a hundred wear one, and how many hats a player's game shows at the same time.
+    Hats = { Percent = 35, Most = 12 },
+
+    -- The trees in town. They are not part of the world: switched off, they are gone.
+    Squares = {
+        Traders = true,         -- beside every trader
+        Parks = true,           -- in the parks and plazas of the towns
+        Most = 40,              -- places at the most, traders first
+    },
 
     -- Santa on Christmas Eve (24 December): from this hour of the server's clock, every so many minutes, over every group
     -- of players. Needs Day8Core 0.7.226 or newer.
