@@ -225,7 +225,8 @@ For two players. The nearest player gets a question and accepts with `L` or `/e 
 | `zombierise` | Rise from the Grave | full body, once |
 | `zombiedance` | Zombie Dance | full body, loops |
 
-The clips are in `anims/`, authored for this resource against the player skeleton.
+The clips are in `anims/`, authored for this resource against the player skeleton. Each has a file of its own: the server
+reads a whole file the first time a clip in it is played, and a file with many clips makes it pause for a moment.
 
 ## Installation
 

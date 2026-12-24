@@ -3,7 +3,7 @@
     "name": "wave2",
     "label": "Wave Both Arms",
     "category": "Greetings",
-    "anim": "anims/gestures.json#wave2",
+    "anim": "anims/gestures/wave2.json#wave2",
     "length": 3.2,
     "loop": true,
     "upperBody": true
@@ -12,7 +12,7 @@
     "name": "bow",
     "label": "Bow",
     "category": "Greetings",
-    "anim": "anims/gestures.json#bow",
+    "anim": "anims/gestures/bow.json#bow",
     "length": 3,
     "loop": false,
     "upperBody": true
@@ -21,7 +21,7 @@
     "name": "blowkiss",
     "label": "Blow a Kiss",
     "category": "Greetings",
-    "anim": "anims/gestures.json#blowkiss",
+    "anim": "anims/gestures/blowkiss.json#blowkiss",
     "length": 2.8,
     "loop": false,
     "upperBody": true
@@ -30,7 +30,7 @@
     "name": "beckon",
     "label": "Come Here",
     "category": "Greetings",
-    "anim": "anims/gestures.json#beckon",
+    "anim": "anims/gestures/beckon.json#beckon",
     "length": 3.2,
     "loop": false,
     "upperBody": true
@@ -39,7 +39,7 @@
     "name": "handshake",
     "label": "Shake Hands",
     "category": "Greetings",
-    "anim": "anims/gestures.json#handshake",
+    "anim": "anims/gestures/handshake.json#handshake",
     "length": 3,
     "loop": false,
     "upperBody": true
@@ -48,7 +48,7 @@
     "name": "highfive",
     "label": "High Five",
     "category": "Greetings",
-    "anim": "anims/gestures.json#highfive",
+    "anim": "anims/gestures/highfive.json#highfive",
     "length": 1.9,
     "loop": false,
     "upperBody": true
@@ -57,7 +57,7 @@
     "name": "fistbump",
     "label": "Fist Bump",
     "category": "Greetings",
-    "anim": "anims/gestures.json#fistbump",
+    "anim": "anims/gestures/fistbump.json#fistbump",
     "length": 1.8,
     "loop": false,
     "upperBody": true
@@ -66,7 +66,7 @@
     "name": "hug",
     "label": "Hug",
     "category": "Greetings",
-    "anim": "anims/gestures.json#hug",
+    "anim": "anims/gestures/hug.json#hug",
     "length": 3,
     "loop": true,
     "upperBody": true
@@ -75,7 +75,7 @@
     "name": "point",
     "label": "Point",
     "category": "Greetings",
-    "anim": "anims/gestures.json#point",
+    "anim": "anims/gestures/point.json#point",
     "length": 2.4,
     "loop": false,
     "upperBody": true
@@ -84,7 +84,7 @@
     "name": "thumbsdown",
     "label": "Thumbs Down",
     "category": "Greetings",
-    "anim": "anims/gestures.json#thumbsdown",
+    "anim": "anims/gestures/thumbsdown.json#thumbsdown",
     "length": 2.2,
     "loop": false,
     "upperBody": true
@@ -93,7 +93,7 @@
     "name": "stop",
     "label": "Stop",
     "category": "Greetings",
-    "anim": "anims/gestures.json#stop",
+    "anim": "anims/gestures/stop.json#stop",
     "length": 2.4,
     "loop": false,
     "upperBody": true
@@ -102,7 +102,7 @@
     "name": "shhh",
     "label": "Be Quiet",
     "category": "Greetings",
-    "anim": "anims/gestures.json#shhh",
+    "anim": "anims/gestures/shhh.json#shhh",
     "length": 2.4,
     "loop": false,
     "upperBody": true
@@ -111,7 +111,7 @@
     "name": "peace",
     "label": "Peace",
     "category": "Greetings",
-    "anim": "anims/gestures.json#peace",
+    "anim": "anims/gestures/peace.json#peace",
     "length": 2.4,
     "loop": false,
     "upperBody": true
@@ -120,7 +120,7 @@
     "name": "fingerguns",
     "label": "Finger Guns",
     "category": "Greetings",
-    "anim": "anims/gestures.json#fingerguns",
+    "anim": "anims/gestures/fingerguns.json#fingerguns",
     "length": 3,
     "loop": true,
     "upperBody": true
@@ -129,7 +129,7 @@
     "name": "hitchhike",
     "label": "Hitchhike",
     "category": "Greetings",
-    "anim": "anims/gestures.json#hitchhike",
+    "anim": "anims/gestures/hitchhike.json#hitchhike",
     "length": 3,
     "loop": true,
     "upperBody": true
@@ -138,7 +138,7 @@
     "name": "knock",
     "label": "Knock",
     "category": "Greetings",
-    "anim": "anims/gestures.json#knock",
+    "anim": "anims/gestures/knock.json#knock",
     "length": 2.1,
     "loop": true,
     "upperBody": true
@@ -147,7 +147,7 @@
     "name": "nod",
     "label": "Nod Yes",
     "category": "Greetings",
-    "anim": "anims/gestures.json#nod",
+    "anim": "anims/gestures/nod.json#nod",
     "length": 1.9,
     "loop": false,
     "upperBody": true
@@ -156,7 +156,7 @@
     "name": "shakehead",
     "label": "Shake No",
     "category": "Greetings",
-    "anim": "anims/gestures.json#shakehead",
+    "anim": "anims/gestures/shakehead.json#shakehead",
     "length": 2,
     "loop": false,
     "upperBody": true
@@ -165,7 +165,7 @@
     "name": "shrug",
     "label": "Shrug",
     "category": "Feelings",
-    "anim": "anims/feelings.json#shrug",
+    "anim": "anims/feelings/shrug.json#shrug",
     "length": 2.2,
     "loop": false,
     "upperBody": true
@@ -174,7 +174,7 @@
     "name": "facepalm",
     "label": "Facepalm",
     "category": "Feelings",
-    "anim": "anims/feelings.json#facepalm",
+    "anim": "anims/feelings/facepalm.json#facepalm",
     "length": 3,
     "loop": false,
     "upperBody": true
@@ -183,7 +183,7 @@
     "name": "think",
     "label": "Think",
     "category": "Feelings",
-    "anim": "anims/feelings.json#think",
+    "anim": "anims/feelings/think.json#think",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -192,7 +192,7 @@
     "name": "laugh",
     "label": "Laugh",
     "category": "Feelings",
-    "anim": "anims/feelings.json#laugh",
+    "anim": "anims/feelings/laugh.json#laugh",
     "length": 5,
     "loop": true,
     "upperBody": true
@@ -201,7 +201,7 @@
     "name": "cry",
     "label": "Cry",
     "category": "Feelings",
-    "anim": "anims/feelings.json#cry",
+    "anim": "anims/feelings/cry.json#cry",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -210,7 +210,7 @@
     "name": "cold",
     "label": "Shiver",
     "category": "Feelings",
-    "anim": "anims/feelings.json#cold",
+    "anim": "anims/feelings/cold.json#cold",
     "length": 2,
     "loop": true,
     "upperBody": true
@@ -219,7 +219,7 @@
     "name": "hurt",
     "label": "Hold Stomach",
     "category": "Feelings",
-    "anim": "anims/feelings.json#hurt",
+    "anim": "anims/feelings/hurt.json#hurt",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -228,7 +228,7 @@
     "name": "yawn",
     "label": "Yawn and Stretch",
     "category": "Feelings",
-    "anim": "anims/feelings.json#yawn",
+    "anim": "anims/feelings/yawn.json#yawn",
     "length": 4.4,
     "loop": false,
     "upperBody": true
@@ -237,7 +237,7 @@
     "name": "headscratch",
     "label": "Scratch Head",
     "category": "Feelings",
-    "anim": "anims/feelings.json#headscratch",
+    "anim": "anims/feelings/headscratch.json#headscratch",
     "length": 3,
     "loop": true,
     "upperBody": true
@@ -246,7 +246,7 @@
     "name": "listen",
     "label": "Listen",
     "category": "Feelings",
-    "anim": "anims/feelings.json#listen",
+    "anim": "anims/feelings/listen.json#listen",
     "length": 3,
     "loop": true,
     "upperBody": true
@@ -255,7 +255,7 @@
     "name": "celebrate",
     "label": "Celebrate",
     "category": "Feelings",
-    "anim": "anims/feelings.json#celebrate",
+    "anim": "anims/feelings/celebrate.json#celebrate",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -264,7 +264,7 @@
     "name": "angry",
     "label": "Shake Fist",
     "category": "Feelings",
-    "anim": "anims/feelings.json#angry",
+    "anim": "anims/feelings/angry.json#angry",
     "length": 2.4,
     "loop": true,
     "upperBody": true
@@ -273,7 +273,7 @@
     "name": "handsonhips",
     "label": "Hands on Hips",
     "category": "Postures",
-    "anim": "anims/postures.json#handsonhips",
+    "anim": "anims/postures/handsonhips.json#handsonhips",
     "length": 5,
     "loop": true,
     "upperBody": true
@@ -282,7 +282,7 @@
     "name": "bouncer",
     "label": "Hands Folded in Front",
     "category": "Postures",
-    "anim": "anims/postures.json#bouncer",
+    "anim": "anims/postures/bouncer.json#bouncer",
     "length": 6,
     "loop": true,
     "upperBody": true
@@ -291,7 +291,7 @@
     "name": "atease",
     "label": "Hands Behind Back",
     "category": "Postures",
-    "anim": "anims/postures.json#atease",
+    "anim": "anims/postures/atease.json#atease",
     "length": 6,
     "loop": true,
     "upperBody": true
@@ -300,7 +300,7 @@
     "name": "surrender",
     "label": "Hands Up",
     "category": "Postures",
-    "anim": "anims/postures.json#surrender",
+    "anim": "anims/postures/surrender.json#surrender",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -309,7 +309,7 @@
     "name": "handsbehindhead",
     "label": "Hands Behind Head",
     "category": "Postures",
-    "anim": "anims/postures.json#handsbehindhead",
+    "anim": "anims/postures/handsbehindhead.json#handsbehindhead",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -318,7 +318,7 @@
     "name": "pray",
     "label": "Pray",
     "category": "Postures",
-    "anim": "anims/postures.json#pray",
+    "anim": "anims/postures/pray.json#pray",
     "length": 5,
     "loop": true,
     "upperBody": true
@@ -327,7 +327,7 @@
     "name": "flex",
     "label": "Flex Muscles",
     "category": "Postures",
-    "anim": "anims/postures.json#flex",
+    "anim": "anims/postures/flex.json#flex",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -336,7 +336,7 @@
     "name": "checkwatch",
     "label": "Check Watch",
     "category": "Postures",
-    "anim": "anims/postures.json#checkwatch",
+    "anim": "anims/postures/checkwatch.json#checkwatch",
     "length": 3.2,
     "loop": false,
     "upperBody": true
@@ -345,7 +345,7 @@
     "name": "laydown",
     "label": "Lie Down",
     "category": "Postures",
-    "anim": "anims/postures.json#laydown",
+    "anim": "anims/postures/laydown.json#laydown",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -354,7 +354,7 @@
     "name": "sleep",
     "label": "Sleep",
     "category": "Postures",
-    "anim": "anims/postures.json#sleep",
+    "anim": "anims/postures/sleep.json#sleep",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -363,7 +363,7 @@
     "name": "squat",
     "label": "Squat",
     "category": "Postures",
-    "anim": "anims/postures.json#squat",
+    "anim": "anims/postures/squat.json#squat",
     "length": 4.5,
     "loop": true,
     "upperBody": false
@@ -372,7 +372,7 @@
     "name": "sitrelax",
     "label": "Sit Back",
     "category": "Postures",
-    "anim": "anims/postures.json#sitrelax",
+    "anim": "anims/postures/sitrelax.json#sitrelax",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -381,7 +381,7 @@
     "name": "meditate",
     "label": "Meditate",
     "category": "Postures",
-    "anim": "anims/postures.json#meditate",
+    "anim": "anims/postures/meditate.json#meditate",
     "length": 6,
     "loop": true,
     "upperBody": false
@@ -390,7 +390,7 @@
     "name": "hugknees",
     "label": "Hug Knees",
     "category": "Postures",
-    "anim": "anims/postures.json#hugknees",
+    "anim": "anims/postures/hugknees.json#hugknees",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -399,7 +399,7 @@
     "name": "kneelsurrender",
     "label": "Kneel, Hands on Head",
     "category": "Postures",
-    "anim": "anims/postures.json#kneelsurrender",
+    "anim": "anims/postures/kneelsurrender.json#kneelsurrender",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -408,7 +408,7 @@
     "name": "leanbar",
     "label": "Lean on Counter",
     "category": "Postures",
-    "anim": "anims/postures.json#leanbar",
+    "anim": "anims/postures/leanbar.json#leanbar",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -417,7 +417,7 @@
     "name": "leanside",
     "label": "Lean Sideways",
     "category": "Postures",
-    "anim": "anims/postures.json#leanside",
+    "anim": "anims/postures/leanside.json#leanside",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -426,7 +426,7 @@
     "name": "inspect",
     "label": "Inspect Ground",
     "category": "Work",
-    "anim": "anims/work.json#inspect",
+    "anim": "anims/work/inspect.json#inspect",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -435,7 +435,7 @@
     "name": "repair",
     "label": "Work on Engine",
     "category": "Work",
-    "anim": "anims/work.json#repair",
+    "anim": "anims/work/repair.json#repair",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -444,7 +444,7 @@
     "name": "undercar",
     "label": "Work under Car",
     "category": "Work",
-    "anim": "anims/work.json#undercar",
+    "anim": "anims/work/undercar.json#undercar",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -453,7 +453,7 @@
     "name": "cpr",
     "label": "CPR",
     "category": "Work",
-    "anim": "anims/work.json#cpr",
+    "anim": "anims/work/cpr.json#cpr",
     "length": 4.4,
     "loop": true,
     "upperBody": false
@@ -462,7 +462,7 @@
     "name": "warmhands",
     "label": "Warm Hands",
     "category": "Actions",
-    "anim": "anims/work.json#warmhands",
+    "anim": "anims/work/warmhands.json#warmhands",
     "length": 6.3,
     "loop": true,
     "upperBody": true
@@ -471,7 +471,7 @@
     "name": "dig",
     "label": "Dig",
     "category": "Work",
-    "anim": "anims/work.json#dig",
+    "anim": "anims/work/dig.json#dig",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -480,7 +480,7 @@
     "name": "pushups",
     "label": "Push-ups",
     "category": "Exercise",
-    "anim": "anims/exercise.json#pushups",
+    "anim": "anims/exercise/pushups.json#pushups",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -489,7 +489,7 @@
     "name": "situps",
     "label": "Sit-ups",
     "category": "Exercise",
-    "anim": "anims/exercise.json#situps",
+    "anim": "anims/exercise/situps.json#situps",
     "length": 5,
     "loop": true,
     "upperBody": false
@@ -498,7 +498,7 @@
     "name": "jumpingjacks",
     "label": "Jumping Jacks",
     "category": "Exercise",
-    "anim": "anims/exercise.json#jumpingjacks",
+    "anim": "anims/exercise/jumpingjacks.json#jumpingjacks",
     "length": 3,
     "loop": true,
     "upperBody": false
@@ -507,7 +507,7 @@
     "name": "squats",
     "label": "Squats",
     "category": "Exercise",
-    "anim": "anims/exercise.json#squats",
+    "anim": "anims/exercise/squats.json#squats",
     "length": 4.8,
     "loop": true,
     "upperBody": false
@@ -516,7 +516,7 @@
     "name": "boxing",
     "label": "Shadow Boxing",
     "category": "Exercise",
-    "anim": "anims/exercise.json#boxing",
+    "anim": "anims/exercise/boxing.json#boxing",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -525,7 +525,7 @@
     "name": "dance2",
     "label": "Robot",
     "category": "Dances",
-    "anim": "anims/dances.json#dance2",
+    "anim": "anims/dances/dance2.json#dance2",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -534,7 +534,7 @@
     "name": "dance3",
     "label": "Disco",
     "category": "Dances",
-    "anim": "anims/dances.json#dance3",
+    "anim": "anims/dances/dance3.json#dance3",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -543,7 +543,7 @@
     "name": "dance4",
     "label": "Twist",
     "category": "Dances",
-    "anim": "anims/dances.json#dance4",
+    "anim": "anims/dances/dance4.json#dance4",
     "length": 3.2,
     "loop": true,
     "upperBody": false
@@ -552,7 +552,7 @@
     "name": "dance5",
     "label": "Two-Step",
     "category": "Dances",
-    "anim": "anims/dances.json#dance5",
+    "anim": "anims/dances/dance5.json#dance5",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -561,7 +561,7 @@
     "name": "headbang",
     "label": "Headbang",
     "category": "Dances",
-    "anim": "anims/dances.json#headbang",
+    "anim": "anims/dances/headbang.json#headbang",
     "length": 3,
     "loop": true,
     "upperBody": false
@@ -570,7 +570,7 @@
     "name": "airguitar",
     "label": "Air Guitar",
     "category": "Dances",
-    "anim": "anims/dances.json#airguitar",
+    "anim": "anims/dances/airguitar.json#airguitar",
     "length": 3.2,
     "loop": true,
     "upperBody": false
@@ -579,7 +579,7 @@
     "name": "beer",
     "label": "Drink Beer",
     "category": "Props",
-    "anim": "anims/props.json#beer",
+    "anim": "anims/props/beer.json#beer",
     "length": 6,
     "loop": true,
     "upperBody": true,
@@ -602,7 +602,7 @@
     "name": "water",
     "label": "Drink Water",
     "category": "Props",
-    "anim": "anims/props.json#water",
+    "anim": "anims/props/water.json#water",
     "length": 6,
     "loop": true,
     "upperBody": true,
@@ -625,7 +625,7 @@
     "name": "book",
     "label": "Read a Book",
     "category": "Props",
-    "anim": "anims/props.json#book",
+    "anim": "anims/props/book.json#book",
     "length": 6,
     "loop": true,
     "upperBody": true,
@@ -648,7 +648,7 @@
     "name": "candle",
     "label": "Hold Candle",
     "category": "Props",
-    "anim": "anims/props.json#candle",
+    "anim": "anims/props/candle.json#candle",
     "length": 5,
     "loop": true,
     "upperBody": true,
@@ -671,7 +671,7 @@
     "name": "flashlight",
     "label": "Search with Flashlight",
     "category": "Props",
-    "anim": "anims/props.json#flashlight",
+    "anim": "anims/props/flashlight.json#flashlight",
     "length": 5,
     "loop": true,
     "upperBody": true,
@@ -694,7 +694,7 @@
     "name": "box",
     "label": "Carry Box",
     "category": "Props",
-    "anim": "anims/props.json#box",
+    "anim": "anims/props/box.json#box",
     "length": 4,
     "loop": true,
     "upperBody": true,
@@ -718,7 +718,7 @@
     "name": "bucket",
     "label": "Carry Bucket",
     "category": "Props",
-    "anim": "anims/props.json#bucket",
+    "anim": "anims/props/bucket.json#bucket",
     "length": 4,
     "loop": true,
     "upperBody": true,
@@ -741,7 +741,7 @@
     "name": "laptop",
     "label": "Work on Laptop",
     "category": "Props",
-    "anim": "anims/props.json#laptop",
+    "anim": "anims/props/laptop.json#laptop",
     "length": 4,
     "loop": true,
     "upperBody": false,
@@ -765,7 +765,7 @@
     "name": "middlefinger",
     "label": "Middle Finger",
     "category": "Funny",
-    "anim": "anims/funny.json#middlefinger",
+    "anim": "anims/funny/middlefinger.json#middlefinger",
     "length": 2.8,
     "loop": false,
     "upperBody": true
@@ -774,7 +774,7 @@
     "name": "doublefinger",
     "label": "Double Middle Finger",
     "category": "Funny",
-    "anim": "anims/funny.json#doublefinger",
+    "anim": "anims/funny/doublefinger.json#doublefinger",
     "length": 3.4,
     "loop": false,
     "upperBody": true
@@ -783,7 +783,7 @@
     "name": "crankfinger",
     "label": "Crank Up the Finger",
     "category": "Funny",
-    "anim": "anims/funny.json#crankfinger",
+    "anim": "anims/funny/crankfinger.json#crankfinger",
     "length": 4.3,
     "loop": false,
     "upperBody": true
@@ -792,7 +792,7 @@
     "name": "upyours",
     "label": "Up Yours",
     "category": "Funny",
-    "anim": "anims/funny.json#upyours",
+    "anim": "anims/funny/upyours.json#upyours",
     "length": 2.8,
     "loop": false,
     "upperBody": true
@@ -801,7 +801,7 @@
     "name": "burp",
     "label": "Burp",
     "category": "Funny",
-    "anim": "anims/funny.json#burp",
+    "anim": "anims/funny/burp.json#burp",
     "length": 4.6,
     "loop": false,
     "upperBody": true,
@@ -819,7 +819,7 @@
     "name": "nosepick",
     "label": "Pick Nose",
     "category": "Funny",
-    "anim": "anims/funny.json#nosepick",
+    "anim": "anims/funny/nosepick.json#nosepick",
     "length": 6.2,
     "loop": false,
     "upperBody": true
@@ -828,7 +828,7 @@
     "name": "armpit",
     "label": "Smell Armpit",
     "category": "Funny",
-    "anim": "anims/funny.json#armpit",
+    "anim": "anims/funny/armpit.json#armpit",
     "length": 4.8,
     "loop": false,
     "upperBody": true,
@@ -845,7 +845,7 @@
     "name": "spit",
     "label": "Spit",
     "category": "Funny",
-    "anim": "anims/funny.json#spit",
+    "anim": "anims/funny/spit.json#spit",
     "length": 3.8,
     "loop": false,
     "upperBody": true,
@@ -862,7 +862,7 @@
     "name": "loser",
     "label": "Loser",
     "category": "Funny",
-    "anim": "anims/funny.json#loser",
+    "anim": "anims/funny/loser.json#loser",
     "length": 3,
     "loop": false,
     "upperBody": true
@@ -871,7 +871,7 @@
     "name": "nahnah",
     "label": "Nyah Nyah",
     "category": "Funny",
-    "anim": "anims/funny.json#nahnah",
+    "anim": "anims/funny/nahnah.json#nahnah",
     "length": 3.36,
     "loop": true,
     "upperBody": true
@@ -880,7 +880,7 @@
     "name": "blahblah",
     "label": "Blah Blah Blah",
     "category": "Funny",
-    "anim": "anims/funny.json#blahblah",
+    "anim": "anims/funny/blahblah.json#blahblah",
     "length": 2.88,
     "loop": true,
     "upperBody": true
@@ -889,7 +889,7 @@
     "name": "fart",
     "label": "Fart",
     "category": "Funny",
-    "anim": "anims/funny.json#fart",
+    "anim": "anims/funny/fart.json#fart",
     "length": 5.6,
     "loop": false,
     "upperBody": false,
@@ -908,7 +908,7 @@
     "name": "buttscratch",
     "label": "Scratch and Sniff",
     "category": "Funny",
-    "anim": "anims/funny.json#buttscratch",
+    "anim": "anims/funny/buttscratch.json#buttscratch",
     "length": 6.4,
     "loop": false,
     "upperBody": false,
@@ -925,7 +925,7 @@
     "name": "wedgie",
     "label": "Pick Wedgie",
     "category": "Funny",
-    "anim": "anims/funny.json#wedgie",
+    "anim": "anims/funny/wedgie.json#wedgie",
     "length": 4.4,
     "loop": false,
     "upperBody": false
@@ -934,7 +934,7 @@
     "name": "vomit",
     "label": "Throw Up",
     "category": "Funny",
-    "anim": "anims/funny.json#vomit",
+    "anim": "anims/funny/vomit.json#vomit",
     "length": 7,
     "loop": false,
     "upperBody": false,
@@ -949,7 +949,7 @@
     "name": "drunk",
     "label": "Drunk",
     "category": "Funny",
-    "anim": "anims/funny.json#drunk",
+    "anim": "anims/funny/drunk.json#drunk",
     "length": 8,
     "loop": true,
     "upperBody": false,
@@ -962,7 +962,7 @@
     "name": "tipsy",
     "label": "Tipsy",
     "category": "Funny",
-    "anim": "anims/funny.json#tipsy",
+    "anim": "anims/funny/tipsy.json#tipsy",
     "length": 7,
     "loop": true,
     "upperBody": true,
@@ -975,7 +975,7 @@
     "name": "needtoilet",
     "label": "Need the Toilet",
     "category": "Funny",
-    "anim": "anims/funny.json#needtoilet",
+    "anim": "anims/funny/needtoilet.json#needtoilet",
     "length": 4.8,
     "loop": true,
     "upperBody": false
@@ -984,7 +984,7 @@
     "name": "squatpush",
     "label": "Squat and Push",
     "category": "Funny",
-    "anim": "anims/funny.json#squatpush",
+    "anim": "anims/funny/squatpush.json#squatpush",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -993,7 +993,7 @@
     "name": "chicken",
     "label": "Chicken",
     "category": "Funny",
-    "anim": "anims/funny.json#chicken",
+    "anim": "anims/funny/chicken.json#chicken",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -1002,7 +1002,7 @@
     "name": "pointlaugh",
     "label": "Point and Laugh",
     "category": "Funny",
-    "anim": "anims/funny.json#pointlaugh",
+    "anim": "anims/funny/pointlaugh.json#pointlaugh",
     "length": 3.2,
     "loop": true,
     "upperBody": true
@@ -1011,7 +1011,7 @@
     "name": "sneeze",
     "label": "Sneeze",
     "category": "Funny",
-    "anim": "anims/funny.json#sneeze",
+    "anim": "anims/funny/sneeze.json#sneeze",
     "length": 3.9,
     "loop": false,
     "upperBody": true,
@@ -1028,7 +1028,7 @@
     "name": "hiccup",
     "label": "Hiccups",
     "category": "Funny",
-    "anim": "anims/funny.json#hiccup",
+    "anim": "anims/funny/hiccup.json#hiccup",
     "length": 4.6,
     "loop": false,
     "upperBody": true,
@@ -1057,7 +1057,7 @@
     "name": "slowclap",
     "label": "Slow Clap",
     "category": "Funny",
-    "anim": "anims/funny.json#slowclap",
+    "anim": "anims/funny/slowclap.json#slowclap",
     "length": 4.8,
     "loop": true,
     "upperBody": true
@@ -1066,7 +1066,7 @@
     "name": "mindblown",
     "label": "Mind Blown",
     "category": "Funny",
-    "anim": "anims/funny.json#mindblown",
+    "anim": "anims/funny/mindblown.json#mindblown",
     "length": 3,
     "loop": false,
     "upperBody": true
@@ -1075,7 +1075,7 @@
     "name": "dab",
     "label": "Dab",
     "category": "Funny",
-    "anim": "anims/funny.json#dab",
+    "anim": "anims/funny/dab.json#dab",
     "length": 2.2,
     "loop": false,
     "upperBody": true
@@ -1084,12 +1084,12 @@
     "name": "highfive2",
     "label": "High Five",
     "category": "Together",
-    "anim": "anims/together.json#highfive2",
+    "anim": "anims/together/highfive2.json#highfive2",
     "length": 2.3,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#highfive2",
+      "anim": "anims/together/highfive2.json#highfive2",
       "distance": 1.0
     },
     "sounds": [
@@ -1106,12 +1106,12 @@
     "name": "handshake2",
     "label": "Shake Hands",
     "category": "Together",
-    "anim": "anims/together.json#handshake2",
+    "anim": "anims/together/handshake2.json#handshake2",
     "length": 3.4,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#handshake2",
+      "anim": "anims/together/handshake2.json#handshake2",
       "distance": 1.0
     }
   },
@@ -1119,12 +1119,12 @@
     "name": "fistbump2",
     "label": "Fist Bump",
     "category": "Together",
-    "anim": "anims/together.json#fistbump2",
+    "anim": "anims/together/fistbump2.json#fistbump2",
     "length": 2.2,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#fistbump2",
+      "anim": "anims/together/fistbump2.json#fistbump2",
       "distance": 1.0
     },
     "sounds": [
@@ -1141,12 +1141,12 @@
     "name": "hug2",
     "label": "Hug",
     "category": "Together",
-    "anim": "anims/together.json#hug2",
+    "anim": "anims/together/hug2.json#hug2",
     "length": 5.7,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#hug2",
+      "anim": "anims/together/hug2.json#hug2",
       "distance": 1.0
     },
     "sounds": [
@@ -1177,12 +1177,12 @@
     "name": "slap2",
     "label": "Slap",
     "category": "Together",
-    "anim": "anims/together.json#slap2",
+    "anim": "anims/together/slap2.json#slap2",
     "length": 3.6,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#slap2_other",
+      "anim": "anims/together/slap2_other.json#slap2_other",
       "distance": 1.0
     },
     "sounds": [
@@ -1199,7 +1199,7 @@
     "name": "callme",
     "label": "Call Me",
     "category": "Greetings",
-    "anim": "anims/gestures.json#callme",
+    "anim": "anims/gestures/callme.json#callme",
     "length": 3.0,
     "loop": false,
     "upperBody": true
@@ -1208,7 +1208,7 @@
     "name": "photo",
     "label": "Take a Photo",
     "category": "Actions",
-    "anim": "anims/work.json#photo",
+    "anim": "anims/work/photo.json#photo",
     "length": 3.8,
     "loop": false,
     "upperBody": true
@@ -1217,7 +1217,7 @@
     "name": "airdrums",
     "label": "Air Drums",
     "category": "Dances",
-    "anim": "anims/dances.json#airdrums",
+    "anim": "anims/dances/airdrums.json#airdrums",
     "length": 4,
     "loop": true,
     "upperBody": false
@@ -1226,7 +1226,7 @@
     "name": "slowmo",
     "label": "Slow Motion Run",
     "category": "Funny",
-    "anim": "anims/funny.json#slowmo",
+    "anim": "anims/funny/slowmo.json#slowmo",
     "length": 4.8,
     "loop": true,
     "upperBody": false
@@ -1235,7 +1235,7 @@
     "name": "slip",
     "label": "Slip and Fall",
     "category": "Funny",
-    "anim": "anims/funny.json#slip",
+    "anim": "anims/funny/slip.json#slip",
     "length": 5.8,
     "loop": false,
     "upperBody": false
@@ -1244,7 +1244,7 @@
     "name": "faint",
     "label": "Faint",
     "category": "Funny",
-    "anim": "anims/funny.json#faint",
+    "anim": "anims/funny/faint.json#faint",
     "length": 7.4,
     "loop": false,
     "upperBody": false
@@ -1253,7 +1253,7 @@
     "name": "doorbump",
     "label": "Walk into a Door",
     "category": "Funny",
-    "anim": "anims/funny.json#doorbump",
+    "anim": "anims/funny/doorbump.json#doorbump",
     "length": 3.7,
     "loop": false,
     "upperBody": false
@@ -1262,7 +1262,7 @@
     "name": "backflip",
     "label": "Backflip",
     "category": "Exercise",
-    "anim": "anims/exercise.json#backflip",
+    "anim": "anims/exercise/backflip.json#backflip",
     "length": 2.3,
     "loop": false,
     "upperBody": false
@@ -1271,12 +1271,12 @@
     "name": "frisk2",
     "label": "Frisk",
     "category": "Together",
-    "anim": "anims/together.json#frisk2",
+    "anim": "anims/together/frisk2.json#frisk2",
     "length": 5.6,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#frisk2_other",
+      "anim": "anims/together/frisk2_other.json#frisk2_other",
       "distance": 1.0
     }
   },
@@ -1284,17 +1284,17 @@
     "name": "rps2",
     "label": "Rock Paper Scissors",
     "category": "Together",
-    "anim": "anims/together.json#rps2_rock",
+    "anim": "anims/together/rps2_rock.json#rps2_rock",
     "length": 4.7,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#rps2_rock",
+      "anim": "anims/together/rps2_rock.json#rps2_rock",
       "distance": 1.0,
       "random": [
-        "anims/together.json#rps2_rock",
-        "anims/together.json#rps2_paper",
-        "anims/together.json#rps2_scissors"
+        "anims/together/rps2_rock.json#rps2_rock",
+        "anims/together/rps2_paper.json#rps2_paper",
+        "anims/together/rps2_scissors.json#rps2_scissors"
       ]
     },
     "sounds": [
@@ -1325,12 +1325,12 @@
     "name": "dancepair2",
     "label": "Dance Together",
     "category": "Together",
-    "anim": "anims/together.json#dancepair2",
+    "anim": "anims/together/dancepair2.json#dancepair2",
     "length": 8.0,
     "loop": false,
     "upperBody": false,
     "partner": {
-      "anim": "anims/together.json#dancepair2_other",
+      "anim": "anims/together/dancepair2_other.json#dancepair2_other",
       "distance": 1.0
     }
   },
@@ -1338,7 +1338,7 @@
     "name": "zombie",
     "label": "Zombie",
     "category": "Zombie",
-    "anim": "anims/zombie.json#zombie",
+    "anim": "anims/zombie/zombie.json#zombie",
     "length": 8,
     "loop": true,
     "upperBody": false
@@ -1347,7 +1347,7 @@
     "name": "zombiearms",
     "label": "Zombie Arms",
     "category": "Zombie",
-    "anim": "anims/zombie.json#zombiearms",
+    "anim": "anims/zombie/zombiearms.json#zombiearms",
     "length": 4,
     "loop": true,
     "upperBody": true
@@ -1356,7 +1356,7 @@
     "name": "zombieeat",
     "label": "Zombie Feast",
     "category": "Zombie",
-    "anim": "anims/zombie.json#zombieeat",
+    "anim": "anims/zombie/zombieeat.json#zombieeat",
     "length": 7,
     "loop": true,
     "upperBody": false
@@ -1365,7 +1365,7 @@
     "name": "zombierise",
     "label": "Rise from the Grave",
     "category": "Zombie",
-    "anim": "anims/zombie.json#zombierise",
+    "anim": "anims/zombie/zombierise.json#zombierise",
     "length": 7.9,
     "loop": false,
     "upperBody": false
@@ -1374,7 +1374,7 @@
     "name": "zombiedance",
     "label": "Zombie Dance",
     "category": "Zombie",
-    "anim": "anims/zombie.json#zombiedance",
+    "anim": "anims/zombie/zombiedance.json#zombiedance",
     "length": 6,
     "loop": true,
     "upperBody": false

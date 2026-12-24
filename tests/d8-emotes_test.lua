@@ -134,17 +134,34 @@ for _, e in ipairs(list) do
     end
     if c and (c.loop ~= e.loop or (c.mask == 'upper') ~= e.upperBody or math.abs(c.length - e.length) > 1e-6) then missing[#missing + 1] = e.name .. '(differs)' end
 end
--- Day8Core refuses to send a clip larger than 48 KB
-local big = {}
-for _, dir in ipairs({ 'gestures', 'feelings', 'postures', 'work', 'exercise', 'dances', 'props', 'funny', 'together', 'zombie', 'emotes', 'stand' }) do
-    local text = readFile(ROOT .. 'anims/' .. dir .. '.json')
-    local names, at = {}, {}
-    for name in pairs(decode(text)) do names[#names + 1] = name; at[name] = text:find('"' .. name .. '"%s*:%s*{') or 1 end
-    table.sort(names, function(x, y) return at[x] < at[y] end)
-    for i, name in ipairs(names) do
-        if (names[i + 1] and at[names[i + 1]] or #text) - at[name] > 45000 then big[#big + 1] = name end
+-- Day8Core refuses to send a clip larger than 48 KB, and the server reads a whole file on its main thread the first time
+-- a clip in it is played: a file with thirty clips stopped the server for a fifth of a second. One clip in a file, then.
+-- (anims/emotes.json has the first twelve: scripts play those by that name.)
+local big, shared, seen = {}, {}, {}
+local function clipFile(id)
+    local file, clip = id:match('^(.-)#(.+)$')
+    if seen[id] then return end
+    seen[id] = true
+    local clips = clipsOf(file)
+    if not clips[clip] then missing[#missing + 1] = id return end
+    if file == 'anims/emotes.json' then return end
+    if next(clips, next(clips)) ~= nil then shared[#shared + 1] = file end
+    if #readFile(ROOT .. file) > 45000 then big[#big + 1] = id end
+end
+for _, e in ipairs(list) do
+    clipFile(e.anim)
+    if e.partner then
+        clipFile(e.partner.anim)
+        for _, id in ipairs(e.partner.random or {}) do clipFile(id) end
     end
 end
+do
+    local text, at = readFile(ROOT .. 'anims/emotes.json'), {}
+    for name in pairs(clipsOf('anims/emotes.json')) do at[#at + 1] = { name, text:find('"' .. name .. '"%s*:%s*{') or 1 } end
+    table.sort(at, function(x, y) return x[2] < y[2] end)
+    for k, x in ipairs(at) do if (at[k + 1] and at[k + 1][2] or #text) - x[2] > 45000 then big[#big + 1] = x[1] end end
+end
+check(#shared == 0, 'one clip in a file ' .. table.concat(shared, ','))
 check(#big == 0, 'every clip is small enough to send ' .. table.concat(big, ','))
 check(#missing == 0, 'every emote names a clip that is there, with the same loop, mask and length ' .. table.concat(missing, ','))
 check(#badKeys == 0, 'the keys of every bone are in order and inside the clip ' .. table.concat(badKeys, ','))
@@ -181,7 +198,7 @@ check(calls[#calls][2] == 40 and calls[#calls][3] == 'd8-emotes:anims/stand.json
     'stop: the player stands up straight for a moment in place of the emote, the prop removed, the client told')
 -- standing up straight is the pose the full-body emotes begin and end with: the arms down
 do
-    local stand, fart = decode(readFile(ROOT .. 'anims/stand.json')).stand.bones, decode(readFile(ROOT .. 'anims/funny.json')).fart.bones
+    local stand, fart = decode(readFile(ROOT .. 'anims/stand.json')).stand.bones, decode(readFile(ROOT .. 'anims/funny/fart.json')).fart.bones
     local off = 0
     for bone, track in pairs(fart) do
         local a, b, d = stand[bone].r[1], track.r[#track.r], 0
@@ -376,7 +393,7 @@ check(moved[1] and math.abs(moved[1].pos.x - 6.5) < 1e-6 and math.abs(moved[1].r
 check(#calls == 0, 'the clips wait until both are in place')
 fire(700)
 check(#calls == 2 and calls[1][2] == 40 and calls[1][3]:find('#slap2$') and calls[2][2] == 41 and calls[2][3]:find('#slap2_other$'), 'both clips start together, each their own part')
-check(last('d8-emotes:state').target == 2 and last('d8-emotes:state').args[3] == 'anims/together.json#slap2_other', 'the other one hears which clip is theirs, so stopping works at once')
+check(last('d8-emotes:state').target == 2 and last('d8-emotes:state').args[3] == 'anims/together/slap2_other.json#slap2_other', 'the other one hears which clip is theirs, so stopping works at once')
 local slaps = 0
 toClient = {}
 fire(800)
@@ -468,13 +485,13 @@ end
 check(hands.rock and hands.paper and hands.scissors and not hands['?'], 'rock paper scissors: all three come up')
 check(equal and differ, 'the two draw on their own: a draw and a winner both happen')
 for _, k in ipairs({ 'rock', 'paper', 'scissors' }) do
-    check(clipsOf('anims/together.json')['rps2_' .. k].length == own.GetEmote('rps2').length, k .. ' is as long as the emote')
+    check(clipsOf('anims/together/rps2_' .. k .. '.json')['rps2_' .. k].length == own.GetEmote('rps2').length, k .. ' is as long as the emote')
 end
 
 -- zombies: every game plays the clip, a full-body emote holds the zombie, an upper-body one lets it walk
 fresh()
 local function zombieEvents(target) local t = {} for _, m in ipairs(toClient) do if m.name == 'd8-emotes:zombie' and m.target == target then t[#t + 1] = m.args end end return t end
-check(own.PlayZombieEmote(70, 'zombiedance') == true and frozen[70] and zombieEvents(-1)[1][1] == 70 and zombieEvents(-1)[1][2] == 'anims/zombie.json#zombiedance' and zombieEvents(-1)[1][3] == true,
+check(own.PlayZombieEmote(70, 'zombiedance') == true and frozen[70] and zombieEvents(-1)[1][1] == 70 and zombieEvents(-1)[1][2] == 'anims/zombie/zombiedance.json#zombiedance' and zombieEvents(-1)[1][3] == true,
     'a zombie dances: held, and every game hears it')
 toClient = {}
 call('d8-emotes:requestSync', 3)
