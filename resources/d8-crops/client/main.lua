@@ -100,20 +100,36 @@ RegisterCommand('crophud', function()
     end
 end, false)
 
-CreateThread(function()
-    while true do
-        local interval = (Config and Config.PollIntervalMs) or 450
-        Wait(math.max(200, interval))
+-- With GetAimBlock a player who keeps looking at the same block that is no crop (or at nothing) costs one answer a look.
+local aimBlock = rawget(_G, 'GetAimBlock')
 
-        if GetGameTimer() < previewUntil then
+CreateThread(function()
+    local interval, reach = math.max(200, (Config and Config.PollIntervalMs) or 450), (Config and Config.MaxDistance) or 4.5
+    local seenX, seenY, seenZ, seenName = nil, nil, nil, nil   -- the last block that was no crop
+    while true do
+        Wait(interval)
+
+        if previewUntil > 0 and GetGameTimer() < previewUntil then
             -- a preview is showing: leave it alone
         elseif not hudEnabled or IsNuiFocused() then
             hideTooltip()
         else
-            local aimFn = rawget(_G, 'GetAimTarget')
-            local hit = type(aimFn) == 'function' and aimFn((Config and Config.MaxDistance) or 4.5) or nil
+            local hit, name = nil, nil
+            if aimBlock then
+                local x, y, z, block = aimBlock(reach)
+                if x and x == seenX and y == seenY and z == seenZ and block == seenName then
+                    hit = false   -- still no crop
+                elseif x then
+                    hit, name = { kind = 'block', blockPos = { x = x, y = y, z = z } }, block
+                end
+            else
+                local aimFn = rawget(_G, 'GetAimTarget')
+                hit = type(aimFn) == 'function' and aimFn(reach) or nil
+            end
 
-            if not hit or hit.kind ~= 'block' then
+            if hit == false then
+                if isShowing then hideTooltip() end   -- what a preview left
+            elseif not hit or hit.kind ~= 'block' then
                 lastTargetKey = nil
                 hideTooltip()
             else
@@ -129,6 +145,7 @@ CreateThread(function()
                     if type(localCropFn) == 'function' then ok, info = pcall(localCropFn, bx, by, bz) end
                     if ok and (type(info) ~= 'table' or not info.isCrop) then
                         hideTooltip()                       -- no crop: nothing to ask the server
+                        seenX, seenY, seenZ, seenName = bx, by, bz, name
                     elseif ok and (type(info.nextBlock) ~= 'string' or info.nextBlock == '') then
                         showTooltip({                       -- ripe: complete as it is
                             isCrop = true, x = bx, y = by, z = bz,

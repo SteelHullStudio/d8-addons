@@ -6,8 +6,8 @@ local function check(ok, what)
 end
 local R = 'resources/d8-map/'
 
-local function start(store)
-    local E = { nui = {}, cbs = {}, writes = 0, on = {}, sent = {} }
+local function start(store, day8)   -- day8: one with SetNuiLocation
+    local E = { threads = {}, me = { x = 1, y = 2, z = 3 }, now = 0, nui = {}, cbs = {}, writes = 0, on = {}, sent = {} }
     local env = setmetatable({}, { __index = _G })
     env.print = function() end
     env.AddEventHandler = function(n, fn) E.on[n] = fn end
@@ -22,7 +22,10 @@ local function start(store)
     env.TriggerServerEvent = function(...) E.sent[#E.sent + 1] = { ... } end
     env.Notify = function() end
     env.PlayerPedId = function() return 7 end
-    env.GetEntityCoords = function() return { x = 1, y = 2, z = 3 } end
+    env.GetEntityCoords = function() E.looks = (E.looks or 0) + 1 return E.me end
+    env.CreateThread = function(fn) E.threads[#E.threads + 1] = { co = coroutine.create(fn), at = E.now } end
+    env.Wait = function(ms) coroutine.yield(ms) end
+    if day8 then env.SetNuiLocation = function(on) E.location = on end end
     env.GetEntityHeading = function() return 0 end
     env.SetResourceKvp, env.GetResourceKvp = nil, nil
     if store then
@@ -121,6 +124,37 @@ for _, odd in ipairs({ 'broken', 5, {}, { x = 'a', z = 3 }, { x = 0 / 0, z = 3 }
 end
 local plain = join(nil) plain.cb('setWaypoint', { x = 1, z = 2, label = 'A' })
 check(plain.sent[1][1] == 'd8-map:setWaypoint' and plain.sent[1][2] == 1 and #plain.sent == 1, 'without client storage a waypoint works as before')
+
+-- ==== a Day8 that gives the page the place itself ====
+local function run(s, ms, move)   -- time goes on, in steps of 50 ms
+    for _ = 50, ms, 50 do
+        s.now = s.now + 50
+        if move then s.me = { x = s.me.x + move * 0.05, y = 2, z = s.me.z } end
+        for i = #s.threads, 1, -1 do
+            local t = s.threads[i]
+            if t.at <= s.now then
+                local ok, wait = coroutine.resume(t.co)
+                assert(ok, wait)
+                if coroutine.status(t.co) == 'dead' then table.remove(s.threads, i) else t.at = s.now + wait end
+            end
+        end
+    end
+end
+local st2 = {}
+local n = start(st2, true)
+check(n.on.playerLocationChanged == nil and start({}).on.playerLocationChanged ~= nil, 'it does not listen to the place, with an older Day8 it does')
+check(n.location == nil and #n.threads == 0, 'with the map closed nothing runs')
+n.open() check(n.location == true, 'the page gets the place while the map is open')
+n.cbs['export:CloseMap']() check(n.location == false, 'and no longer when it is closed')
+n.on['d8-map:waypoint'](false) check(#n.threads == 0, 'no waypoint: nothing to watch')
+n.cb('setWaypoint', { x = 2001, z = 21, label = 'Trader' })
+n.on['d8-map:waypoint']({ x = 2001, y = 40, z = 21, label = 'Trader' }) n.on['d8-map:waypoint']({ x = 2001, y = 40, z = 21, label = 'Trader' })
+check(#n.threads == 1, 'a waypoint is watched once')
+run(n, 10000) check(n.looks < 15, 'far away it looks about once a second (' .. n.looks .. ' in 10 s)')
+run(n, 50000, 55.6)   -- past it at 200 km/h, 18 m beside the road: 17 m of road, a third of a second
+check(gives(start(st2)) == 'nothing' and st2['server|waypoint'].x == nil and #n.threads == 0, 'driving past it at 200 km/h reaches it, and the watching stops')
+local cleared = 0 for _, m in ipairs(n.nui) do if m.action == 'waypoint' and m.waypoint == false then cleared = cleared + 1 end end
+check(cleared == 2, 'the page is told')
 
 print(('%d passed, %d failed'):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
