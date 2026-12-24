@@ -119,7 +119,7 @@ local function start(opts)
     assert(loadfile(R .. 'config.default.lua'))()
     for k, v in pairs(opts.cars or {}) do Config.Cars[k] = v end
     for _, f in ipairs({ 'shared/season.lua', 'shared/parts.lua', 'shared/decorations.lua', 'shared/cars.lua', 'server/main.lua', 'server/cars.lua' }) do assert(loadfile(R .. f))() end
-    if opts.tree then D8Xmas.CarTree.ready = true end
+    D8Xmas.CarTree.ready = opts.tree == true   -- both: the model, and the tree of lights without it
     raise('onResourceStart', 'd8-christmas')
     run(10)
 end

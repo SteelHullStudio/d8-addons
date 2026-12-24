@@ -28,7 +28,7 @@ end
 
 -- The small tree on the roof: the model once it is in data/d8christmas.unity3d (then ready = true), until then a tree
 -- of lights.
-D8Xmas.CarTree = { model = 'data/d8christmas.unity3d?Deco_TreeSmall', ready = false, scale = 0.6 }
+D8Xmas.CarTree = { model = 'data/d8christmas.unity3d?Deco_TreeSmall', ready = true, scale = 0.6 }
 
 -- Where things go, from the vehicle's own middle at the ground: x to the right, y up, z to the front, in metres.
 -- side = half the width at the sills (0: one string down the middle, on two wheels), sill = their height, back and
