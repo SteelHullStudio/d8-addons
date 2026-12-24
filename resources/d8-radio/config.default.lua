@@ -132,7 +132,14 @@ Config = {
         -- Christmas radio: internet stations for PlayOnSpeakers({ list = 'radio' }). The first one that answers
         -- plays (for everybody the same station); one that does not answer is skipped, and when none does, our
         -- own carols play, so it is never silent. Name and address, nothing more.
-        Radio = {},
+        -- Checked 2026-12-24 (stations.md says where each one's terms are; they publish these addresses for players
+        -- and forbid only re-broadcasting): replace or add your own, name and address only.
+        Radio = {
+            { name = 'Folk Alley Holiday', url = 'https://freshgrass.streamguys1.com/folkalley-holiday-128mp3' },
+            { name = 'Classical Christmas (Ideastream)', url = 'https://live.ideastream.org/wclvholiday-128' },
+            { name = 'Maine Public Classical Holiday', url = 'https://playerservices.streamtheworld.com/api/livestream-redirect/MAINE_PUBLIC_CLASSICAL_HOLIDAY.mp3' },
+            { name = "Swingin' Sounds of the Season (Ideastream)", url = 'https://live.ideastream.org/jazzholiday-128' },
+        },
         -- Shows that start with the resource, e.g. { list = 'christmas', shuffle = true, from = 17, to = 2 }.
         Autoplay = {},
     },
