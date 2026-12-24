@@ -11,7 +11,13 @@ local pending = {}       -- source -> { serial, roof, req }: a preview waiting f
 local serials = {}       -- source -> the newest request's number
 
 -- ---- work spread over ticks: a coroutine per player, all together at most BudgetMs per tick ----------------
-local clock = (type(os) == 'table' and type(os.clock) == 'function') and function() return os.clock() * 1000 end or function() return GetGameTimer() end
+-- os.clock where the sandbox has it (MoonSharp's first call can give nil), else the game timer (whole milliseconds)
+local hasClock = type(os) == 'table' and type(os.clock) == 'function'
+local function clock()
+    local c = hasClock and os.clock() or nil
+    if c then return c * 1000 end
+    return GetGameTimer()
+end
 local jobs, jobOrder, pumping, sliceEnd, inJob = {}, {}, false, 0, false
 local jobStats = { ticks = 0, maxMs = 0 }
 
@@ -165,7 +171,14 @@ local function compute(src, req, useCache)
         if not outline then outlines[src] = nil; return nil, why end
         outlines[src] = { key = key, outline = outline, at = GetGameTimer() }
     end
-    local f = D8Roof.Footprint(outline, { overhang = o.overhang, courtyards = o.courtyards, courtyardMinCells = Config.CourtyardMinCells })
+    -- the footprint too is kept per wall, for each overhang and courtyard choice
+    local entry = outlines[src]
+    local fkey = tostring(o.overhang) .. '/' .. tostring(o.courtyards)
+    local f = entry and entry.outline == outline and entry.feet and entry.feet[fkey]
+    if not f then
+        f = D8Roof.Footprint(outline, { overhang = o.overhang, courtyards = o.courtyards, courtyardMinCells = Config.CourtyardMinCells })
+        if entry and entry.outline == outline then entry.feet = entry.feet or {}; entry.feet[fkey] = f end
+    end
     local max = tonumber(Config.MaxRoofBlocks) or 1500
     if #f.list > max then return nil, 'TooMany', { count = #f.list, max = max } end
     local low = o.low == 'aimed' and aimedSide(outline, x, z) or o.low
@@ -173,13 +186,15 @@ local function compute(src, req, useCache)
     local y0 = outline.topY + 1
     local pieces = D8Roof.Pieces(f, H, y0, { flat = o.kind.flat == true, fillEnds = o.fillEnds, underlay = o.underlay })
     if #pieces > max then return nil, 'TooMany', { count = #pieces, max = max } end
-    local facing, corner = Config.Facing or {}, Config.CornerFacing or {}
+    local facing, corner, inner = Config.Facing or {}, Config.CornerFacing or {}, Config.InnerFacing or Config.CornerFacing or {}
     local cells = {}
     for i, c in ipairs(pieces) do
         local shape = o.shapes.pieces[c.piece] or 'cube'
         local rot = 0
         if c.piece == 'slope' then rot = facing[c.face] or 0
-        elseif c.piece == 'outer' or c.piece == 'inner' then rot = corner[c.face] or 0 end
+        elseif c.piece == 'inner' then rot = inner[c.face] or 0
+        elseif c.piece == 'outer' then rot = corner[c.face] or 0 end
+        D8Roof.Step()
         cells[i] = { x = c.x, y = c.y, z = c.z, name = o.material.family .. ':' .. shape, rotation = rot, piece = c.piece }
     end
     local stab, falls = nil, 0
@@ -187,19 +202,20 @@ local function compute(src, req, useCache)
     if S.Warn ~= false or S.Refuse then
         -- resting on a wall top (known from the outline, no block read); higher cells only on what the plan holds
         local walls = outline.walls
-        stab, falls = D8Roof.Stability(pieces, function(px, py, pz) return py == y0 and walls[px .. ',' .. pz] == true end, S.Max, S.Step)
+        stab, falls = D8Roof.Stability(pieces, function(px, py, pz) return py == y0 and walls[D8Roof.ColumnKey(px, pz)] == true end, S.Max, S.Step)
     end
     return { cells = cells, stab = stab, falls = falls, layers = top, options = o, outline = outline, footprint = f, low = low }
 end
 
 local function boxesOf(roof, placeable)
     local okSet = {}
-    for _, i in ipairs(placeable or {}) do okSet[i] = true end
-    local good, blocked, falls = {}, {}, {}
+    for _, i in ipairs(placeable or {}) do D8Roof.Step(); okSet[i] = true end
+    local good, blocked, falls, gn, bn, fn = {}, {}, {}, 0, 0, 0
     for i, c in ipairs(roof.cells) do
-        if not okSet[i] then blocked[#blocked + 1] = c
-        elseif roof.stab and not roof.stab[c.x .. ',' .. c.y .. ',' .. c.z] then falls[#falls + 1] = c
-        else good[#good + 1] = c end
+        D8Roof.Step()
+        if not okSet[i] then bn = bn + 1; blocked[bn] = c
+        elseif roof.stab and not roof.stab[D8Roof.CellKey(c.x, c.y, c.z)] then fn = fn + 1; falls[fn] = c
+        else gn = gn + 1; good[gn] = c end
     end
     local max = tonumber(Config.MaxBoxes) or 120
     local b = D8Roof.Boxes(blocked, math.floor(max / 4))

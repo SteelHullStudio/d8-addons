@@ -56,7 +56,7 @@ end
 --- plan = { mode, ops = { { kind, x, y, z, name, rotation, turns, before, item, count } },
 ---          skipped = { reason = n }, costs = { item = n }, template = name }
 function D8BAPlan.Make(act, ctx)
-    local plan = { mode = act.mode, ops = {}, skipped = {}, costs = {} }
+    local plan = { mode = act.mode, ops = {}, n = 0, skipped = {}, costs = {} }
     local template
     if act.mode == 'line' or act.mode == 'fill' then
         local at = act.mode == 'line' and act.origin or act.template
@@ -81,7 +81,7 @@ function D8BAPlan.Make(act, ctx)
                 if not ok then
                     skip(plan, denyReason(why))
                 else
-                    plan.ops[#plan.ops + 1] = {
+                    plan.n = plan.n + 1; plan.ops[plan.n] = {
                         kind = 'place', x = c.x, y = c.y, z = c.z,
                         name = template.name, rotation = template.rotation or 0,
                         before = { name = 'air' }, item = template.item, count = 1,
@@ -107,7 +107,7 @@ function D8BAPlan.Make(act, ctx)
                 local count = math.max(0, math.floor(tonumber(st.upgradeCount) or 0))
                 local item = st.upgradeItem
                 if not item then count = 0 end
-                plan.ops[#plan.ops + 1] = {
+                plan.n = plan.n + 1; plan.ops[plan.n] = {
                     kind = 'upgrade', x = c.x, y = c.y, z = c.z,
                     name = st.upgradeTo, rotation = st.rotation or 0,
                     before = { name = st.name, rotation = st.rotation or 0, damage = st.damage or 0 },
@@ -115,7 +115,7 @@ function D8BAPlan.Make(act, ctx)
                 }
                 addCost(plan, item, count)
             else
-                plan.ops[#plan.ops + 1] = {
+                plan.n = plan.n + 1; plan.ops[plan.n] = {
                     kind = 'rotate', x = c.x, y = c.y, z = c.z,
                     name = st.name, turns = act.turns,
                     before = { name = st.name, rotation = st.rotation or 0 },

@@ -1,6 +1,6 @@
 # d8-autoroof
 
-A roof over your building in one go. Look at one of its walls and press **L** (or type `/roof`): the walls are
+A roof over your building in one go. Look at one of its walls and press **Home** (or type `/roof`): the walls are
 followed by themselves, also around an L, a T or a courtyard, and a menu opens:
 
 - **Kind**: flat, shed, gable, hip or pyramid (or kinds of your own, see below)
@@ -43,16 +43,17 @@ Copy `config.default.lua` to `config.lua`; anything left out keeps its default.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `Key`, `Command` | `'L'`, `'roof'` | the default key (players change it in the game's Controls, Day8 tab) and the chat command; `false` switches either off |
+| `Key`, `Command` | `'HOME'`, `'roof'` | the default key (free in the game, which binds every letter itself; players change it in the game's Controls, Day8 tab) and the chat command; `false` switches either off |
 | `Ace` | `false` | only players with this permission may roof |
 | `MaxDistance` | `8` | how far the wall you point at may be |
 | `MaxWallHeight`, `MaxSize`, `MaxWallCells` | `32`, `48`, `2000` | how far the walls are followed |
 | `MaxRoofBlocks`, `MaxLayers`, `MaxOverhang` | `1500`, `24`, `3` | how big a roof may be |
 | `PerTick`, `TickMs`, `UndoSeconds` | `8`, `100`, `600` | building speed and how long undo works |
 | `CourtyardMinCells` | `16` | the smallest courtyard left open |
+| `BudgetMs`, `MaxJobs`, `OutlineCacheSeconds` | `2`, `3`, `30` | the roof is worked out over several server ticks: this many ms per tick for all players together, this many players at once; the walls found are kept this long while the player stays on that wall |
 | `Stability` | `{ Warn = true, Max = 15, Step = 1, Refuse = false }` | the estimate |
 | `Kinds`, `Pitches`, `Materials`, `ShapeSets` | see the file | what the menu offers |
-| `Facing`, `CornerFacing` | `n=0 e=1 s=2 w=3`, `ne=0 ...` | the block rotation of a slope or corner per side |
+| `Facing`, `InnerFacing`, `CornerFacing` | `s=0 w=1 n=2 e=3`, `sw=0 nw=1 ne=2 se=3` | the block rotation per high side of a slope, an inside corner and an outside corner |
 | `Defaults` | gable, 45 degrees, overhang 1, wood, ramps | what the menu starts with |
 | `Colors`, `Texts` | | the preview colours and every text |
 
@@ -101,5 +102,7 @@ can use them for blocks of its own (see its README).
 
 ## Not yet seen in the game
 
-The rotations of slopes and corners (`Facing`, `CornerFacing`) and which corner shape fits a hip best are set from
-the game's shape list, not checked on screen; if a roof faces the wrong way, turn them in the config.
+The rotations of slopes and inside corners (`Facing`, `InnerFacing`) come from the game's own shape data (the
+slope plane and the closed faces of each shape at rotation 0, turned 90 degrees per step), but were not seen on
+screen. The outside corner's direction (`CornerFacing`) and which corner shape fits a hip best are not in that data
+and are a guess; if hip corners face the wrong way, turn `CornerFacing` in the config.

@@ -226,7 +226,13 @@ end
 -- =============================================================================
 -- Work spread over ticks: a coroutine per job, all jobs together at most BudgetMs per tick
 -- =============================================================================
-local clock = (type(os) == 'table' and type(os.clock) == 'function') and function() return os.clock() * 1000 end or function() return GetGameTimer() end
+-- os.clock where the sandbox has it (MoonSharp's first call can give nil), else the game timer (whole milliseconds)
+local hasClock = type(os) == 'table' and type(os.clock) == 'function'
+local function clock()
+    local c = hasClock and os.clock() or nil
+    if c then return c * 1000 end
+    return GetGameTimer()
+end
 local jobs, jobOrder, pumping, sliceEnd, inJob = {}, {}, false, 0, false
 local jobStats = { ticks = 0, maxMs = 0 }
 
@@ -338,10 +344,10 @@ local function applyOp(source, op)
 end
 
 local function execute(source, plan, paid)
-    local done, refunds = {}, {}
+    local done, refunds, dn = {}, {}, 0
     for _, op in ipairs(plan.ops) do
         if applyOp(source, op) then
-            done[#done + 1] = op
+            dn = dn + 1; done[dn] = op
         elseif paid and op.item and (op.count or 0) > 0 then
             refunds[op.item] = (refunds[op.item] or 0) + op.count
         end
@@ -509,7 +515,7 @@ local function planCells(source, cells, opts, pausing)
     local creative = isCreative(source)
     local ctx = makeCtx(source, creative)
     if not ctx.hasPos then return nil, 'your position is not known yet' end
-    local plan = { mode = tostring(opts.mode or 'cells'), ops = {}, skipped = {}, costs = {}, creative = creative,
+    local plan = { mode = tostring(opts.mode or 'cells'), ops = {}, n = 0, skipped = {}, costs = {}, creative = creative,
         verb = opts.verb and tostring(opts.verb) or nil, tag = opts.tag and tostring(opts.tag) or nil,
         undoSeconds = tonumber(opts.undoSeconds) }
     local types, seen = {}, {}
@@ -547,7 +553,7 @@ local function planCells(source, cells, opts, pausing)
                     D8BAPlan.Skip(plan, D8BAPlan.DenyReason(why))
                 else
                     seen[k] = true
-                    plan.ops[#plan.ops + 1] = { kind = 'place', index = i, planned = true, x = x, y = y, z = z, name = t.name or name,
+                    plan.n = plan.n + 1; plan.ops[plan.n] = { kind = 'place', index = i, planned = true, x = x, y = y, z = z, name = t.name or name,
                         rotation = math.floor(tonumber(c.rotation) or 0) % 28, before = { name = 'air' },
                         item = t.item, count = t.item and 1 or 0 }
                     D8BAPlan.AddCost(plan, t.item, 1)
@@ -562,13 +568,14 @@ end
 
 --- Builds plan.ops perTick at a time, every tickMs; then finishAction.
 local function executeSlow(source, p, plan, paid, perTick, tickMs)
-    local done, refunds, i = {}, {}, 1
+    local done, refunds, i, dn = {}, {}, 1, 0
+    local nOps = #plan.ops
     local function step()
         local n = 0
-        while i <= #plan.ops and n < perTick do
+        while i <= nOps and n < perTick do
             local op = plan.ops[i]
             if applyOp(source, op) then
-                done[#done + 1] = op
+                dn = dn + 1; done[dn] = op
             elseif paid and op.item and (op.count or 0) > 0 then
                 refunds[op.item] = (refunds[op.item] or 0) + op.count
             end
@@ -646,7 +653,7 @@ local function planCellsAsync(source, cells, opts, id, owner)
         if not plan then return done({ ok = false, reason = why }) end
         local s = summary(plan, nil)
         local placeable = {}
-        for _, op in ipairs(plan.ops) do placeable[#placeable + 1] = op.index end
+        for j, op in ipairs(plan.ops) do placeable[j] = op.index end
         s.placeable = placeable
         done(s)
     end, function(err) done({ ok = false, reason = err }) end)
@@ -711,7 +718,7 @@ exports('PlanCells', function(source, cells, opts)
     if not plan then return { ok = false, reason = why } end
     local s = summary(plan, nil)
     local placeable = {}
-    for _, op in ipairs(plan.ops) do placeable[#placeable + 1] = op.index end
+    for j, op in ipairs(plan.ops) do placeable[j] = op.index end
     s.placeable = placeable
     return s
 end)

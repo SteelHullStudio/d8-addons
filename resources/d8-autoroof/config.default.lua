@@ -80,10 +80,14 @@ Config.ShapeSets = {
     { id = 'blocks', label = 'Blocks', pieces = { slope = 'cube', outer = 'cube', inner = 'cube', cap = 'cube', fill = 'cube', flat = 'cube' } },
 }
 
--- The block rotation (0-3) for a slope rising to the north, east, south and west, and for corners. Not yet
--- checked in the game: if roofs face the wrong way, turn these.
-Config.Facing = { n = 0, e = 1, s = 2, w = 3 }
-Config.CornerFacing = { ne = 0, se = 1, sw = 2, nw = 3 }
+-- The block rotation (0-3) per side the slope rises to (its high side). From the game's own data: a ramp at
+-- rotation 0 is high at the south (its slope plane faces up and north, its south face is closed), and each rotation
+-- step turns a block 90 degrees, north to east. The inside corner at rotation 0 is high at the south-west.
+Config.Facing = { s = 0, w = 1, n = 2, e = 3 }
+Config.InnerFacing = { sw = 0, nw = 1, ne = 2, se = 3 }
+-- The outside corner (high at one corner): the game's data does not show its direction; assumed like the inside
+-- corner. Not yet checked in the game: if hip corners face the wrong way, turn these.
+Config.CornerFacing = { sw = 0, nw = 1, ne = 2, se = 3 }
 
 -- What the menu starts with. low = 'aimed': a shed's low side is the wall you point at.
 Config.Defaults = {

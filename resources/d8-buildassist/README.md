@@ -34,9 +34,20 @@ paid all or nothing, built a few per tick and undone with the material back.
 ```lua
 local ba = exports['d8-buildassist']
 local cells = { { x = 10, y = 64, z = 20, name = 'woodShapes:cube' }, { x = 11, y = 64, z = 20, name = 'woodShapes:ramp', rotation = 1 } }
+-- up to 128 cells: the answer at once
 local plan = ba:PlanCells(source, cells, { reach = false })      -- { ok, count, skipped, costs, placeable }
+-- longer lists: checked over several ticks; the answer comes as an event. A newer call with the same tag and
+-- player replaces the one still running.
+ba:PlanCellsAsync(source, cells, { reach = false, tag = 'my-resource' }, 'request-7')
+AddEventHandler('d8-buildassist:cellsPlanned', function(src, id, plan) if id == 'request-7' then print(plan.count) end end)
+-- building: planned over ticks, paid all or nothing, then a few blocks per tick
 local ok, why = ba:BuildCells(source, cells, { reach = false, tag = 'my-resource', verb = 'Built', undoSeconds = 300, perTick = 8, tickMs = 100 })
--- later: ba:Undo(source); events d8-buildassist:cellsBuilt / cellsUndone (source, tag, info)
+-- later: ba:Undo(source); events d8-buildassist:cellsBuilt / cellsUndone / cellsFailed (source, tag, info)
 ```
 
-`MaxCellsPerCall`, `CellsPerTick` and `CellsTickMs` in the config set the limits and the speed.
+A player who leaves while their blocks are being built: the rest is built to the end, and material for blocks that
+could not be placed any more is kept and given back when they join again.
+
+`MaxCellsPerCall`, `CellsPerTick` and `CellsTickMs` set the limits and the speed; `SyncMaxCells` (128) the longest
+list `PlanCells` answers at once, `BudgetMs` (2) the planning time per server tick for all players together and
+`MaxJobs` (3) how many players are planned in the same tick.

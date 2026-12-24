@@ -19,16 +19,28 @@ local DIAG = { ne = { 1, 1, 'n', 'e' }, se = { 1, -1, 's', 'e' }, sw = { -1, -1,
 local DIAG_ORDER = { 'ne', 'se', 'sw', 'nw' }
 D8Roof.Dirs, D8Roof.DirOrder = DIRS, ORDER
 
-local function ck(x, z) return x .. ',' .. z end
+-- Column and cell keys are numbers: the server's Lua engine joins text slowly (a roof has thousands of keys).
+local function ck(x, z) return (x + 32768) * 65536 + (z + 32768) end
+local function xzOf(k) local x = math.floor(k / 65536); return x - 32768, k - x * 65536 - 32768 end
 D8Roof.ColumnKey = ck
+D8Roof.ColumnXZ = xzOf
+--- A key for one cell (x, y, z), as Stability's answer uses.
+local function cellKey(x, y, z) return ((x + 32768) * 1024 + (y + 256)) * 65536 + (z + 32768) end
+D8Roof.CellKey = cellKey
+-- the key of a neighbour is the key plus an offset (keys are linear in x and z)
+local X1 = 65536
+local OFF = { n = 1, e = X1, s = -1, w = -X1 }
+local OFF4 = { 1, X1, -1, -X1 }
+local DX4, DZ4 = { 0, 1, 0, -1 }, { 1, 0, -1, 0 }
+local DOFF = { ne = X1 + 1, se = X1 - 1, sw = -X1 - 1, nw = -X1 + 1 }
 
--- Long loops call step(); every 64 steps D8Roof.Pause() runs when set. The server sets it inside a coroutine to
+-- Long loops call step(); every 8 steps D8Roof.Pause() runs when set. The server sets it inside a coroutine to
 -- yield when its time budget for this tick is spent, so a large roof is worked out over several ticks.
 D8Roof.Pause = nil
 local steps = 0
 local function step()
     steps = steps + 1
-    if steps >= 64 then
+    if steps >= 8 then
         steps = 0
         local p = D8Roof.Pause
         if p then p() end
@@ -58,7 +70,7 @@ function D8Roof.Outline(solid, x, y, z, opts)
     end
     local walls, count = {}, 0
     local minX, maxX, minZ, maxZ = x, x, z, z
-    local queue, head = { { x, z } }, 1
+    local queue, head, qn = { { x, z } }, 1, 1
     walls[ck(x, z)] = true
     count = 1
     while queue[head] do
@@ -81,7 +93,7 @@ function D8Roof.Outline(solid, x, y, z, opts)
                     if nz < minZ then minZ = nz end
                     if nz > maxZ then maxZ = nz end
                     if maxX - minX + 1 > maxSize or maxZ - minZ + 1 > maxSize then return nil, 'toolarge' end
-                    queue[#queue + 1] = { nx, nz }
+                    qn = qn + 1; queue[qn] = { nx, nz }
                 end
             end
         end
@@ -114,34 +126,42 @@ end
 --- How many walls one crosses from outside to reach each cell (0-1 search: leaving a wall costs 1).
 local function crossings(o)
     local x0, x1, z0, z1 = o.minX - 1, o.maxX + 1, o.minZ - 1, o.maxZ + 1
+    local walls = o.walls
     local dist = {}
-    local front, back = { { x0, z0 } }, {}
-    dist[ck(x0, z0)] = 0
+    local fx, fz, fk = { x0 }, { z0 }, { ck(x0, z0) }
+    local bx, bz, bk = {}, {}, {}
+    local fn, bn = 1, 0
+    dist[fk[1]] = 0
     local level = 0
-    while #front > 0 do
+    while fn > 0 do
         local i = 1
-        while front[i] do
+        while fk[i] do
             step()
-            local c = front[i]
+            local x, z, k = fx[i], fz[i], fk[i]
             i = i + 1
-            local k = ck(c[1], c[2])
             if dist[k] == level then
-                local inWall = o.walls[k]
-                for _, d in ipairs(ORDER) do
-                    local nx, nz = c[1] + DIRS[d][1], c[2] + DIRS[d][2]
+                local inWall = walls[k]
+                for d = 1, 4 do
+                    local nx, nz = x + DX4[d], z + DZ4[d]
                     if nx >= x0 and nx <= x1 and nz >= z0 and nz <= z1 then
-                        local nk = ck(nx, nz)
-                        local cost = (inWall and not o.walls[nk]) and 1 or 0
+                        local nk = k + OFF4[d]
+                        local cost = (inWall and not walls[nk]) and 1 or 0
                         local nd = level + cost
-                        if dist[nk] == nil or nd < dist[nk] then
+                        local old = dist[nk]
+                        if old == nil or nd < old then
                             dist[nk] = nd
-                            if cost == 0 then front[#front + 1] = { nx, nz } else back[#back + 1] = { nx, nz } end
+                            if cost == 0 then
+                                fn = fn + 1; fx[fn], fz[fn], fk[fn] = nx, nz, nk
+                            else
+                                bn = bn + 1; bx[bn], bz[bn], bk[bn] = nx, nz, nk
+                            end
                         end
                     end
                 end
             end
         end
-        front, back = back, {}
+        fx, fz, fk, bx, bz, bk = bx, bz, bk, {}, {}, {}
+        fn, bn = bn, 0
         level = level + 1
     end
     return dist
@@ -149,29 +169,34 @@ end
 
 --- The open areas enclosed by walls, as lists of column keys, with how many walls lie between them and the outside.
 local function enclosed(o, dist)
-    local seen, areas = {}, {}
-    for x = o.minX, o.maxX do
-        for z = o.minZ, o.maxZ do
-            local k = ck(x, z)
-            if not o.walls[k] and not seen[k] and (dist[k] or 0) > 0 then
-                local area = { cells = {}, depth = dist[k] }
-                local q, h = { { x, z } }, 1
+    local seen, areas, an = {}, {}, 0
+    local walls = o.walls
+    local minX, maxX, minZ, maxZ = o.minX, o.maxX, o.minZ, o.maxZ
+    for x = minX, maxX do
+        local k = ck(x, minZ) - 1
+        for z = minZ, maxZ do
+            step()
+            k = k + 1
+            if not walls[k] and not seen[k] and (dist[k] or 0) > 0 then
+                local cells, cn = {}, 0
+                local area = { cells = cells, depth = dist[k] }
+                local qx, qz, qk, h, qm = { x }, { z }, { k }, 1, 1
                 seen[k] = true
-                while q[h] do
+                while qk[h] do
                     step()
-                    local c = q[h]
+                    local cx, cz, c = qx[h], qz[h], qk[h]
                     h = h + 1
-                    area.cells[#area.cells + 1] = ck(c[1], c[2])
-                    for _, d in ipairs(ORDER) do
-                        local nx, nz = c[1] + DIRS[d][1], c[2] + DIRS[d][2]
-                        local nk = ck(nx, nz)
-                        if not seen[nk] and not o.walls[nk] and nx >= o.minX and nx <= o.maxX and nz >= o.minZ and nz <= o.maxZ then
+                    cn = cn + 1; cells[cn] = c
+                    for d = 1, 4 do
+                        local nx, nz = cx + DX4[d], cz + DZ4[d]
+                        local nk = c + OFF4[d]
+                        if not seen[nk] and not walls[nk] and nx >= minX and nx <= maxX and nz >= minZ and nz <= maxZ then
                             seen[nk] = true
-                            q[#q + 1] = { nx, nz }
+                            qm = qm + 1; qx[qm], qz[qm], qk[qm] = nx, nz, nk
                         end
                     end
                 end
-                areas[#areas + 1] = area
+                an = an + 1; areas[an] = area
             end
         end
     end
@@ -199,35 +224,31 @@ function D8Roof.Footprint(o, opts)
     end
     local over = math.max(0, math.floor(opts.overhang or 0))
     local minX, maxX, minZ, maxZ = o.minX, o.maxX, o.minZ, o.maxZ
-    local coords = {}
-    for x = o.minX, o.maxX do
-        for z = o.minZ, o.maxZ do if cells[ck(x, z)] then coords[#coords + 1] = { x, z } end end
-    end
+    -- grow by one ring per block of overhang (8 neighbours); the box grows by the same
+    local edge, en = {}, 0
+    for k in pairs(cells) do step(); en = en + 1; edge[en] = k end
     for _ = 1, over do
-        local add = {}
-        for _, c in ipairs(coords) do
+        local add, ad = {}, 0
+        for i = 1, en do
             step()
-            local x, z = c[1], c[2]
-            for dx = -1, 1 do
+            local k = edge[i]
+            for dx = -X1, X1, X1 do
                 for dz = -1, 1 do
-                    local nk = ck(x + dx, z + dz)
-                    if not cells[nk] then add[nk] = { x + dx, z + dz } end
+                    local nk = k + dx + dz
+                    if not cells[nk] then cells[nk] = 'eave'; ad = ad + 1; add[ad] = nk end
                 end
             end
         end
-        for nk, c in pairs(add) do
-            cells[nk] = 'eave'
-            coords[#coords + 1] = c
-            if c[1] < minX then minX = c[1] end
-            if c[1] > maxX then maxX = c[1] end
-            if c[2] < minZ then minZ = c[2] end
-            if c[2] > maxZ then maxZ = c[2] end
-        end
+        edge, en = add, ad
     end
-    local list = {}
+    minX, maxX, minZ, maxZ = minX - over, maxX + over, minZ - over, maxZ + over
+    local list, ln = {}, 0
     for x = minX, maxX do
+        local k = ck(x, minZ) - 1
         for z = minZ, maxZ do
-            if cells[ck(x, z)] then list[#list + 1] = { x, z } end
+            step()
+            k = k + 1
+            if cells[k] then ln = ln + 1; list[ln] = { x, z, k } end
         end
     end
     return { cells = cells, list = list, courtyards = courtyards, minX = minX, maxX = maxX, minZ = minZ, maxZ = maxZ }
@@ -239,27 +260,29 @@ end
 
 --- From the edge: 0 at the cells next to the outside, one more per step inwards (4 neighbours).
 function D8Roof.EdgeDistance(f)
-    local d, q, h = {}, {}, 1
+    local d, q, h, qn = {}, {}, 1, 0
+    local cells = f.cells
     for _, c in ipairs(f.list) do
-        for _, dir in ipairs(ORDER) do
-            if not f.cells[ck(c[1] + DIRS[dir][1], c[2] + DIRS[dir][2])] then
-                d[ck(c[1], c[2])] = 0
-                q[#q + 1] = c
+        step()
+        local k = c[3] or ck(c[1], c[2])
+        for i = 1, 4 do
+            if not cells[k + OFF4[i]] then
+                d[k] = 0
+                qn = qn + 1; q[qn] = k
                 break
             end
         end
     end
     while q[h] do
         step()
-        local c = q[h]
+        local k = q[h]
         h = h + 1
-        local v = d[ck(c[1], c[2])]
-        for _, dir in ipairs(ORDER) do
-            local nx, nz = c[1] + DIRS[dir][1], c[2] + DIRS[dir][2]
-            local nk = ck(nx, nz)
-            if f.cells[nk] and d[nk] == nil then
-                d[nk] = v + 1
-                q[#q + 1] = { nx, nz }
+        local v = d[k] + 1
+        for i = 1, 4 do
+            local nk = k + OFF4[i]
+            if cells[nk] and d[nk] == nil then
+                d[nk] = v
+                qn = qn + 1; q[qn] = nk
             end
         end
     end
@@ -271,27 +294,27 @@ end
 local function runs(f)
     if f.runs then return f.runs end
     local R = {}
-    for _, c in ipairs(f.list) do R[ck(c[1], c[2])] = { 0, 0, 0, 0 } end
+    for _, c in ipairs(f.list) do step(); R[c[3] or ck(c[1], c[2])] = { 0, 0, 0, 0 } end
     for z = f.minZ, f.maxZ do
-        local start = nil
+        local start, k0 = nil, ck(f.minX, z)
         for x = f.minX, f.maxX + 1 do
             step()
-            local r = x <= f.maxX and R[ck(x, z)]
+            local r = x <= f.maxX and R[k0 + (x - f.minX) * X1]
             if r and not start then start = x end
             if not r and start then
-                for sx = start, x - 1 do local q = R[ck(sx, z)]; q[1] = sx - start; q[2] = x - 1 - sx end
+                for sx = start, x - 1 do local q = R[k0 + (sx - f.minX) * X1]; q[1] = sx - start; q[2] = x - 1 - sx end
                 start = nil
             end
         end
     end
     for x = f.minX, f.maxX do
-        local start = nil
+        local start, k0 = nil, ck(x, f.minZ)
         for z = f.minZ, f.maxZ + 1 do
             step()
-            local r = z <= f.maxZ and R[ck(x, z)]
+            local r = z <= f.maxZ and R[k0 + z - f.minZ]
             if r and not start then start = z end
             if not r and start then
-                for sz = start, z - 1 do local q = R[ck(x, sz)]; q[3] = sz - start; q[4] = z - 1 - sz end
+                for sz = start, z - 1 do local q = R[k0 + sz - f.minZ]; q[3] = sz - start; q[4] = z - 1 - sz end
                 start = nil
             end
         end
@@ -321,13 +344,16 @@ end
 
 --- Gable: the ridge runs along the longer side of each wing; the distance is to the eaves across it.
 function D8Roof.Distance.ridge(f, info)
-    return function(x, z)
-        local xa, xb = run(f, x, z, 'x')
-        local za, zb = run(f, x, z, 'z')
-        local along = info.ridge
-        if along ~= 'x' and along ~= 'z' then along = (xa + xb) >= (za + zb) and 'x' or 'z' end
-        if along == 'x' then return math.min(za, zb) end
-        return math.min(xa, xb)
+    local R = runs(f)
+    local along = info.ridge
+    return function(x, z, k)
+        local r = R[k or ck(x, z)]
+        if not r then return 0 end
+        local xa, xb, za, zb = r[1], r[2], r[3], r[4]
+        local ax = along
+        if ax ~= 'x' and ax ~= 'z' then ax = (xa + xb) >= (za + zb) and 'x' or 'z' end
+        if ax == 'x' then return za < zb and za or zb end
+        return xa < xb and xa or xb
     end
 end
 
@@ -373,10 +399,10 @@ function D8Roof.Heights(f, kind, info)
     end
     for _, c in ipairs(f.list) do
         step()
-        local v = math.floor((tonumber(measure(c[1], c[2])) or 0) * pitch + 0.0001)
+        local v = math.floor((tonumber(measure(c[1], c[2], c[3])) or 0) * pitch + 0.0001)
         if v < 0 then v = 0 end
         if v > maxH then v = maxH end
-        H[ck(c[1], c[2])] = v
+        H[c[3] or ck(c[1], c[2])] = v
         if v > top then top = v end
     end
     return H, top
@@ -388,28 +414,30 @@ end
 
 --- What goes on a column with layers h, from its neighbours: 'slope' (face = the higher side), 'inner' (two sides
 --- higher, face between them), 'outer' (only a corner higher), 'cap' (nothing higher), or 'flat' (a flat roof).
-function D8Roof.PieceAt(H, x, z, flat)
-    local h = H[ck(x, z)]
+function D8Roof.PieceAt(H, x, z, flat, k)
     if flat then return 'flat' end
-    local up = {}
-    for _, d in ipairs(ORDER) do
-        local n = H[ck(x + DIRS[d][1], z + DIRS[d][2])]
-        if n and n > h then up[#up + 1] = d end
+    k = k or ck(x, z)
+    local h = H[k]
+    local up1, up2, n = nil, nil, 0
+    for i = 1, 4 do
+        local v = H[k + OFF4[i]]
+        if v and v > h then
+            n = n + 1
+            if n == 1 then up1 = ORDER[i] else up2 = ORDER[i] end
+        end
     end
-    if #up == 1 then return 'slope', up[1] end
-    if #up == 2 then
-        local a, b = up[1], up[2]
+    if n == 1 then return 'slope', up1 end
+    if n == 2 then
         for _, dg in ipairs(DIAG_ORDER) do
             local t = DIAG[dg]
-            if (a == t[3] and b == t[4]) or (a == t[4] and b == t[3]) then return 'inner', dg end
+            if (up1 == t[3] and up2 == t[4]) or (up1 == t[4] and up2 == t[3]) then return 'inner', dg end
         end
         return 'cap'   -- both opposite sides higher: a trough
     end
-    if #up > 2 then return 'cap' end
+    if n > 2 then return 'cap' end
     for _, dg in ipairs(DIAG_ORDER) do
-        local t = DIAG[dg]
-        local n = H[ck(x + t[1], z + t[2])]
-        if n and n > h then return 'outer', dg end
+        local v = H[k + DOFF[dg]]
+        if v and v > h then return 'outer', dg end
     end
     return 'cap'
 end
@@ -420,34 +448,46 @@ end
 --- Returns a list of { x, y, z, piece, face, column = 'wall'|'inside'|'eave' }, sorted from low to high.
 function D8Roof.Pieces(f, H, y0, opts)
     opts = opts or {}
-    local out = {}
+    local out, on = {}, 0
     for _, c in ipairs(f.list) do
         step()
         local x, z = c[1], c[2]
-        local k = ck(x, z)
+        local k = c[3] or ck(x, z)
         local h = H[k]
-        local piece, face = D8Roof.PieceAt(H, x, z, opts.flat)
-        out[#out + 1] = { x = x, y = y0 + h, z = z, piece = piece, face = face, column = f.cells[k] }
+        local piece, face = D8Roof.PieceAt(H, x, z, opts.flat, k)
+        on = on + 1; out[on] = { x = x, y = y0 + h, z = z, piece = piece, face = face, column = f.cells[k] }
         -- below the piece: down to the lowest roof neighbour's layer (steep pitches), the walls' own top for closed
         -- ends, one block when underlaid
         local low = h
-        for _, d in ipairs(ORDER) do
-            local n = H[ck(x + DIRS[d][1], z + DIRS[d][2])]
+        for i = 1, 4 do
+            local n = H[k + OFF4[i]]
             if n and n < low then low = n end
         end
         local from = low + 1
         if opts.fillEnds and f.cells[k] == 'wall' then from = 0 end
         if opts.underlay and h > 0 and from > h - 1 then from = h - 1 end
         for y = from, h - 1 do
-            out[#out + 1] = { x = x, y = y0 + y, z = z, piece = 'fill', column = f.cells[k] }
+            on = on + 1; out[on] = { x = x, y = y0 + y, z = z, piece = 'fill', column = f.cells[k] }
         end
     end
-    table.sort(out, function(a, b)
-        if a.y ~= b.y then return a.y < b.y end
-        if a.x ~= b.x then return a.x < b.x end
-        return a.z < b.z
-    end)
-    return out
+    -- bottom layer first (in the order the columns were made), without a sort: few layers, many cells
+    local byY, ys, nY = {}, {}, {}
+    for i = 1, on do
+        step()
+        local c = out[i]
+        local b = byY[c.y]
+        if not b then b = {}; byY[c.y] = b; nY[c.y] = 0; ys[#ys + 1] = c.y end
+        local m = nY[c.y] + 1
+        nY[c.y] = m
+        b[m] = c
+    end
+    table.sort(ys)
+    local sorted, sn = {}, 0
+    for _, y in ipairs(ys) do
+        local b = byY[y]
+        for i = 1, nY[y] do step(); sn = sn + 1; sorted[sn] = b[i] end
+    end
+    return sorted
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -462,15 +502,17 @@ function D8Roof.Stability(cells, standsOn, max, cost)
     -- number keys: x and z offset into 0..4095, y 0..511
     local function key(x, y, z) return ((x + 2048) * 512 + y) * 4096 + (z + 2048) end
     local at, val, buckets = {}, {}, {}
-    for _, c in ipairs(cells) do at[key(c.x, c.y, c.z)] = c end
+    for _, c in ipairs(cells) do step(); at[key(c.x, c.y, c.z)] = c end
     local function push(k, v)
         if v <= 0 or (val[k] or 0) >= v then return end
         val[k] = v
         local b = buckets[v]
-        if not b then b = {}; buckets[v] = b end
-        b[#b + 1] = k
+        if not b then b = { n = 0 }; buckets[v] = b end
+        local m = b.n + 1
+        b.n = m
+        b[m] = k
     end
-    for k, c in pairs(at) do if standsOn(c.x, c.y, c.z) then push(k, max) end end
+    for k, c in pairs(at) do step(); if standsOn(c.x, c.y, c.z) then push(k, max) end end
     local UP, X, Z = 4096, 512 * 4096, 1
     for v = max, 1, -1 do
         local list = buckets[v]
@@ -492,8 +534,9 @@ function D8Roof.Stability(cells, standsOn, max, cost)
     end
     local out, falls = {}, 0
     for k, c in pairs(at) do
+        step()
         local v = val[k]
-        if v then out[c.x .. ',' .. c.y .. ',' .. c.z] = v else falls = falls + 1 end
+        if v then out[cellKey(c.x, c.y, c.z)] = v else falls = falls + 1 end
     end
     return out, falls
 end
@@ -507,20 +550,22 @@ end
 function D8Roof.Boxes(cells, maxBoxes)
     local layers, ys = {}, {}
     for _, c in ipairs(cells) do
+        step()
         local L = layers[c.y]
         if not L then L = {}; layers[c.y] = L; ys[#ys + 1] = c.y end
-        L[c.x .. ',' .. c.z] = true
+        L[ck(c.x, c.z)] = true
     end
     table.sort(ys)
-    local boxes = {}
+    local boxes, bn = {}, 0
     for _, y in ipairs(ys) do
         local L = layers[y]
         local runs = {}   -- z -> list of { x0, x1 }
         local zs, minX, maxX = {}, math.huge, -math.huge
         for k in pairs(L) do
-            local x, z = k:match('^(-?%d+),(-?%d+)$')
+            step()
+            local x, z = xzOf(k)
             x, z = tonumber(x), tonumber(z)
-            if not runs[z] then runs[z] = {}; zs[#zs + 1] = z end
+            if not runs[z] then runs[z] = { n = 0 }; zs[#zs + 1] = z end
             if x < minX then minX = x end
             if x > maxX then maxX = x end
         end
@@ -529,10 +574,10 @@ function D8Roof.Boxes(cells, maxBoxes)
             step()
             local x = minX
             while x <= maxX do
-                if L[x .. ',' .. z] then
+                if L[ck(x, z)] then
                     local x1 = x
-                    while L[(x1 + 1) .. ',' .. z] do x1 = x1 + 1 end
-                    runs[z][#runs[z] + 1] = { x, x1 }
+                    while L[ck(x1 + 1, z)] do x1 = x1 + 1 end
+                    local rz = runs[z]; rz.n = rz.n + 1; rz[rz.n] = { x, x1 }
                     x = x1 + 1
                 else
                     x = x + 1
@@ -543,13 +588,13 @@ function D8Roof.Boxes(cells, maxBoxes)
         for _, z in ipairs(zs) do
             local now = {}
             for _, r in ipairs(runs[z]) do
-                local key = r[1] .. ',' .. r[2]
+                local key = ck(r[1], r[2])
                 local b = open[key]
                 if b and b.max[3] == z then
                     b.max[3] = z + 1
                 else
                     b = { min = { r[1], y, z }, max = { r[2] + 1, y + 1, z + 1 } }
-                    boxes[#boxes + 1] = b
+                    bn = bn + 1; boxes[bn] = b
                 end
                 now[key] = b
             end
