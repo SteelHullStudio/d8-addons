@@ -179,6 +179,18 @@ check(last('d8-emotes:state').args[1] == 'crossarms', 'the end of an earlier sin
 call('d8-emotes:stop', 1)
 check(calls[#calls][2] == 40 and calls[#calls][3] == 'd8-emotes:anims/stand.json#stand' and calls[#calls][4].duration and calls[#calls][4].upperBody == true and next(objects) == nil and last('d8-emotes:state').args[1] == false,
     'stop: the player stands up straight for a moment in place of the emote, the prop removed, the client told')
+-- standing up straight is the pose the full-body emotes begin and end with: the arms down
+do
+    local stand, fart = decode(readFile(ROOT .. 'anims/stand.json')).stand.bones, decode(readFile(ROOT .. 'anims/funny.json')).fart.bones
+    local off = 0
+    for bone, track in pairs(fart) do
+        local a, b, d = stand[bone].r[1], track.r[#track.r], 0
+        for i = 1, 4 do d = d + a[i] * b[i] end
+        off = math.max(off, 1 - math.abs(d))
+    end
+    check(off < 0.001, 'the clip after an emote is standing with the arms down')
+    check(readFile(ROOT .. 'anims/stand.json') == readFile('resources/d8-sit/anims/stand.json'), 'and the same one after sitting')
+end
 call('d8-emotes:play', 1, 'dance1'); call('d8-emotes:stop', 1)
 check(decode(readFile(ROOT .. 'anims/stand.json')).stand.mask == 'full' and calls[#calls][3]:find('#stand$') and calls[#calls][4].upperBody == false,
     'the clip for that sets the whole body after a full-body emote; after an upper-body one the legs walk on')
