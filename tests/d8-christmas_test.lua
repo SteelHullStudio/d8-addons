@@ -382,6 +382,14 @@ check(D8Xmas.HatFor('zombieSomethingNew') and not D8Xmas.HatFor('animalBear') an
 near = { { entityId = 100, entityClass = 'zombieJoe', x = 0, y = 0, z = 0, isAlive = true } }; run(6000); local one = count(objects)
 net['d8-christmas:hats'].opts(false); check(one == 1 and count(objects) == 0, 'and all hats are gone when the part goes off')
 
+-- The sets for pictures
+start(); D8Xmas = {}
+assert(loadfile(R .. 'client/photos.lua'))()
+net['d8-christmas:photo'].opts('square', { x = 10, y = 61, z = 20 }); check(count(objects) == #D8Xmas.PhotoSets.square and objects[1].pos.y == 61 and objects[1].pos.x == 10.5, 'a set for a picture stands on the ground')
+net['d8-christmas:photo'].opts('flight', { x = 10, y = 61, z = 20 }); check(count(objects) == 1, 'the next set takes the place of the last')
+net['d8-christmas:photo'].opts('nothing', { x = 1, z = 1 }); net['d8-christmas:photo'].opts('square', 'x'); check(count(objects) == 0, 'an unknown set is no set')
+net['d8-christmas:photo'].opts('santa', { x = 10, y = 61, z = 20 }); net['d8-christmas:photoGone'].opts(); check(count(objects) == 0, 'and it goes when the picture is done')
+
 local made = {}
 local function content(m, d, change)
     made = { items = {}, recipes = {}, containers = {}, patches = {}, texts = {}, assets = {} }

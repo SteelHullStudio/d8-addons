@@ -91,7 +91,7 @@ local function build(place)
         local cx, cy, cz = room(x, z)
         if cx then
             place.objects = {}
-            if not put(place, 'Deco_TreeLarge', cx, cy, cz, math.random(0, 359)) then return false end
+            if not put(place, 'Deco_TreeLargeLit', cx, cy, cz, math.random(0, 359)) then return false end
             local turn = math.random(0, 359)
             for _, a in ipairs(AROUND) do
                 local deg = (a[3] + turn) % 360

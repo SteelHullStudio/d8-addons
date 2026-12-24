@@ -38,7 +38,7 @@ if 'presents' in names:
 
 if 'crate' in names:
     fresh(); import presents
-    o = presents.crate(); bake(o, 'PresentCrate', int(1024 * Q)); use_baked(o, 'PresentCrate')
+    o = presents.crate(); bake(o, 'PresentCrate', int(2048 * Q)); use_baked(o, 'PresentCrate')
     write('crate', dict(meshes=[mesh(o, 'PresentCrate')]))
     picture(os.path.join(PIC, 'crate.png'), (1.9, 3.4, 2.1), (0, 0, 0.6), (720, 640), 50)
 
