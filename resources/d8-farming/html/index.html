@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="tray" class="hidden">
+  <header>
+    <div><h1 id="crop"></h1><div id="stage"></div></div>
+    <button id="close" class="x" data-w="close">Close</button>
+  </header>
+  <div class="growth"><div class="bar"><i id="growbar"></i></div><span id="growtext"></span></div>
+  <p id="note"></p>
+  <div id="needs"></div>
+  <div class="row">
+    <section class="box" id="quality"><h2 data-w="quality">Harvest</h2><b></b><p></p></section>
+    <section class="box" id="pump"><h2 data-w="pump">Pump</h2><b></b><p></p></section>
+  </div>
+  <footer>
+    <button data-act="water" data-w="doWater">Water</button>
+    <button data-act="feed" data-w="doFeed">Feed</button>
+    <button data-act="cure" data-w="doCure">Treat</button>
+    <button data-act="pull" data-w="doPull" class="bad">Pull up</button>
+    <span id="locked"></span>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
