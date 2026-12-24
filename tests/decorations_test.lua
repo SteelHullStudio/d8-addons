@@ -16,6 +16,7 @@ local function content(craft)
     local made = { blocks = {}, recipes = {} }
     local env = { D8Xmas = nil, Config = { Decorations = { Craft = craft } }, ipairs = ipairs, pairs = pairs, type = type, table = table, math = math, tostring = tostring, tonumber = tonumber }
     env.Block = function(n, d) made.blocks[#made.blocks + 1] = n; made[n] = d end
+    env.Asset = function(from, to) made.asset = from; return '#@modfolder:' .. to end
     env.Recipe = function(n, d) made.recipes[n] = d end
     load_('shared/decorations.lua', env)
     load_('content/decorations.lua', env)
@@ -24,7 +25,7 @@ end
 local made, shared = content(true)
 local item = made.d8xmasDecoration
 check(item and item.properties.SelectAlternates == true, 'the decoration is a block with variants')
-check(item.properties.PlaceAltBlockValue == 'd8xmasDecoStar,d8xmasDecoComet,d8xmasDecoSnowflake,d8xmasDecoBell,d8xmasDecoSleigh,d8xmasDecoTree,d8xmasDecoSnowman,d8xmasDecoPresent,d8xmasDecoIcicles,d8xmasDecoHook',
+check(item.properties.PlaceAltBlockValue == 'd8xmasDecoStar,d8xmasDecoComet,d8xmasDecoSnowflake,d8xmasDecoBell,d8xmasDecoSleigh,d8xmasDecoTree,d8xmasDecoSnowman,d8xmasDecoPresent,d8xmasDecoIcicles,d8xmasDecoHook,d8xmasModelTreeSmall,d8xmasModelTreeLarge,d8xmasModelSnowman,d8xmasModelCandyCane,d8xmasModelWreath,d8xmasModelStocking,d8xmasModelPresents,d8xmasModelLantern',
     'the order of the choices never changes: an item keeps its choice as a number (only add at the end)')
 for _, d in ipairs(shared.Decorations) do
     check(made[d.block] ~= nil, d.block .. ' is a block')
@@ -32,6 +33,20 @@ for _, d in ipairs(shared.Decorations) do
     check(f ~= nil, d.block .. ' has its icon')
     if f then f:close() end
     for _, lang in ipairs({ 'en', 'nl', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'ru', 'tr', 'ja', 'ko', 'zh', 'zh-tw' }) do check(made[d.block].name[lang], d.block .. ' has a name in ' .. lang) end
+end
+local large, wreath, bell = made.d8xmasModelTreeLarge, made.d8xmasModelWreath, made.d8xmasDecoBell
+check(large.properties.Model == '#@modfolder:Resources/d8christmas.unity3d?Deco_TreeLarge' and made.asset == 'data/d8christmas.unity3d', 'a model comes from our own bundle')
+check(large.properties.MultiBlockDim == '3,5,3' and large.properties.OnlySimpleRotations == true, 'the large tree takes its room, so that the game shows it red where it does not fit')
+check(wreath.properties.HandleFace == 'South' and wreath.properties.ModelOffset == '0,0.5,-0.5' and not wreath.properties.MultiBlockDim, 'a wreath hangs with its back against the wall')
+check(large.extends == 'd8xmasDecoStar' and bell.properties == nil, 'models give the decoration back as well; the lights stay as they were')
+for _, d in ipairs(shared.Decorations) do
+    check((d.figure and 1 or 0) + (d.hook and 1 or 0) + (d.model and 1 or 0) == 1, d.block .. ' is one thing')
+    local size = d.size or { 1, 1, 1 }
+    for _, st in ipairs(d.lamps and d.lamps.strokes or {}) do
+        for _, p in ipairs(st.points) do
+            check(math.abs(p[1]) <= size[1] / 2 + 0.25 and p[2] >= 0 and p[2] <= size[2] and math.abs(p[3]) <= size[3] / 2 + 0.25, d.block .. ': its lamps are on the model')
+        end
+    end
 end
 local pickup, drops = nil, {}
 for _, e in ipairs(made.d8xmasDecoStar.raw) do
@@ -46,7 +61,7 @@ check(content(false).recipes.d8xmasDecoration == nil, 'Craft = false: no recipe'
 check(content({ count = 5, ingredients = { { 'wood', 1 } } }).recipes.d8xmasDecoration.count == 5, 'Craft = a recipe of your own')
 
 -- ---- where the light goes ---------------------------------------------------------------------------------------
-load_('shared/season.lua'); load_('shared/decorations.lua'); load_('shared/parts.lua')
+load_('shared/season.lua'); load_('shared/decorations.lua'); load_('shared/parts.lua'); load_('shared/streets.lua')
 local X = D8Xmas
 local function turn(r) local t = X.TurnOf(r); return t.x .. ' ' .. t.y .. ' ' .. t.z .. ' ' .. t.heading end
 check(turn(0) == '0 1 0 0' and turn(1) == '0 1 0 90' and turn(24) == '0 1 0 45' and turn(27) == '0 1 0 315', 'standing on a floor it looks the way it is turned')
@@ -110,7 +125,9 @@ function SetBlock(bx, by, bz, n) removed[#removed + 1] = bx .. ',' .. by .. ',' 
 exports = function(n, f) exported[n] = f end
 AddLightFigure = function() end
 Config.Force = 'on'
-load_('server/main.lua'); load_('server/decorations.lua')
+local hour = 12
+function GetWorldTime() return 7, hour, 0 end
+load_('server/main.lua'); load_('server/decorations.lua'); local clock_ = waiting[#waiting]; load_('server/streets.lua')
 waiting = {}        -- the clock of the season is not needed here
 Xmas.refresh()
 local function take(t) local s = table.concat(t, ' '); for i = #t, 1, -1 do t[i] = nil end; return s end
@@ -152,6 +169,20 @@ fire('blockDestroyed', 1, { x = 3, y = 50, z = 4, name = 'd8xmasDecoStar' })
 check(#sent == 2 and sent[1][4] == nil, 'and at once when it is taken away')
 
 check(Xmas.decorationMode() == 'lit', 'lit in the season')
+sent, source = {}, 1
+net['d8-christmas:decorationsHello'](); check(sent[1][1] == 'lit' and sent[1][3] == false, 'by day the lamps in the trees are off')
+hour = 21; net['d8-christmas:decorationsHello'](); check(sent[2][3] == true, 'after dusk they are on')
+do
+    local loop, turns = coroutine.create(clock_), 0
+    local wait = Wait
+    Wait = function() coroutine.yield() end
+    sent = {}
+    for _ = 1, 4 do assert(coroutine.resume(loop)) end
+    check(#sent == 1 and sent[1].to == -1 and sent[1][3] == true, 'one message to everybody at dusk, and no more until dawn')
+    hour = 7; for _ = 1, 3 do assert(coroutine.resume(loop)) end
+    check(#sent == 2 and sent[2][3] == false, 'and one at dawn')
+    Wait = wait
+end
 source = 1
 world['3,50,4'] = 'd8xmasDecoStar'; world['5,50,4'] = 'woodShapes:cube'; world['900,50,0'] = 'd8xmasDecoStar'
 net['d8-christmas:decorationsSeen']({ { 3, 50, 4 } })
@@ -192,6 +223,13 @@ end
 local function count() local c = 0; for _ in pairs(lights) do c = c + 1 end; return c end
 list = { { name = 'd8xmasDecoStar', x = 1, y = 50, z = 1, rotation = 8 }, { name = 'd8xmasDecoHook', x = 5, y = 50, z = 1, rotation = 0 }, { name = 'd8xmasDecoHook', x = 12, y = 50, z = 1, rotation = 0 } }
 run(6000); check(count() == 0, 'nothing is drawn before the server told how it is')
+list[4] = { name = 'd8xmasModelTreeLarge', x = 40, y = 50, z = 1, rotation = 1 }; list[5] = { name = 'd8xmasModelSnowman', x = 44, y = 50, z = 1, rotation = 1 }
+net['d8-christmas:decorations']('lit', { Sag = 0.1 }, true); run(600)
+local lamps; for id, o in pairs(lights) do if id:find('TreeLarge', 1, true) then lamps = o end end
+check(count() == 3 and lamps and lamps.pos.x == 40.5 and lamps.pos.y == 50 and lamps.heading == 90, 'at dusk the lamps of a tree go on, in the tree; a snowman has none')
+net['d8-christmas:decorations']('lit', { Sag = 0.1 }, false); run(600)
+check(count() == 2, 'at dawn they go off, the other lights stay')
+list[4], list[5] = nil, nil
 net['d8-christmas:decorations']('lit', { Sag = 0.1 }); run(600)
 check(count() == 2, 'a star, and a string between two hooks')
 local str; for id, o in pairs(lights) do if id:sub(1, 1) == 's' then str = o end end

@@ -24,7 +24,9 @@ function Xmas.decorationMode()
     return after == 'stay' and 'lit' or after == 'gone' and 'gone' or 'dark'
 end
 
-local function tell(src) TriggerClientEvent('d8-christmas:decorations', src, Xmas.decorationMode(), conf().String) end
+-- The lamps in the trees and the candles go on with the lights in the streets, also when that part is off.
+local told = nil
+local function tell(src) TriggerClientEvent('d8-christmas:decorations', src, Xmas.decorationMode(), conf().String, Xmas.night()) end
 
 RegisterNetEvent('d8-christmas:decorationsHello', { rate = 1, burst = 3 }, function() tell(source) end)
 
@@ -155,6 +157,17 @@ RegisterNetEvent('d8-christmas:decorationsSeen', { rate = 1, burst = 3 }, functi
         if x and y and z and math.abs(at.x - x) <= NEAR and math.abs(at.z - z) <= NEAR then
             local b = GetBlock(x, y, z)
             if b and D8Xmas.DecorationOf[b.name] then SetBlock(x, y, z, 'air') end
+        end
+    end
+end)
+
+CreateThread(function()
+    while true do
+        Wait(3000)
+        local night = Xmas.night()
+        if night ~= told then
+            told = night
+            if Xmas.decorationMode() == 'lit' then tell(-1) end
         end
     end
 end)

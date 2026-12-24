@@ -5,7 +5,7 @@ local figure, string_, remove, around = rawget(_G, 'AddLightFigure'), rawget(_G,
 if not figure or not string_ or not remove or not around then return end       -- an older Day8Core
 
 local RADIUS, MOST, HOOKS = 110, 400, 200
-local mode, look = nil, {}
+local mode, look, night = nil, {}, false
 local shown = {}            -- light id -> true
 local fresh = {}            -- 'x,y,z' -> { name, x, y, z, rotation, till }: heard of, maybe not in the list of the game yet
 local gone = {}             -- 'x,y,z' -> till: heard that it was taken away
@@ -108,13 +108,15 @@ local function update()
                 b.id = b.key .. ':' .. b.rotation
                 hooks[#hooks + 1] = b
             end
-        elseif d then
+        elseif d and (d.figure or d.lamps and night) then       -- the lamps of a model: from dusk to dawn
             local id = 'f' .. b.name .. ':' .. b.key .. ':' .. b.rotation
             want[id] = true
             if not shown[id] then
-                local x, y, z, heading = D8Xmas.FigurePlace(d, b.x, b.y, b.z, b.rotation)
+                local x, y, z, heading = nil, nil, nil, nil
+                if d.lamps then x, y, z, heading = D8Xmas.LampsPlace(b.x, b.y, b.z, b.rotation)
+                else x, y, z, heading = D8Xmas.FigurePlace(d, b.x, b.y, b.z, b.rotation) end
                 shown[id] = true
-                pcall(figure, id, { figure = d.figure, pos = { x = x, y = y, z = z }, heading = heading, scale = d.scale })
+                pcall(figure, id, { figure = d.lamps or d.figure, pos = { x = x, y = y, z = z }, heading = heading, scale = d.scale })
                 did(6)
             end
         end
@@ -141,8 +143,8 @@ local function update()
     return ready and 4000 or 1500
 end
 
-RegisterNetEvent('d8-christmas:decorations', function(m, s)
-    mode, look = m, type(s) == 'table' and s or {}
+RegisterNetEvent('d8-christmas:decorations', function(m, s, dark_)
+    mode, look, night = m, type(s) == 'table' and s or {}, dark_ == true
     wake = true
 end)
 

@@ -9,6 +9,27 @@ D8Xmas.DecorationItem = 'd8xmasDecoration'
 
 -- figure: one of Day8's figures of light, drawn scale times as large. low and high: how far the figure reaches below and
 -- above its own zero (metres, before the scale), so that it stands on a floor and hangs under a ceiling.
+--
+-- model: a real model from our own bundle, with the room it takes in blocks (wide, high, deep): the game shows it red
+-- where that does not fit. wall: its back goes against what you point at. lamps: a figure that is lit from dusk to dawn.
+local function round_(height, radius, from, turns, width, spacing, colors)     -- a string of lamps round a fir
+    local points, a = {}, 0
+    local n = turns * 10
+    for i = 0, n do
+        local t = i / n
+        t = t * (1.28 - 0.28 * t)                       -- wider apart below, closer above
+        local y = from + (height * 0.94 - from) * t
+        local r = radius * math.max(0, 1 - (y - from) / (height - from)) ^ 0.86 * 0.96 + 0.02 * height
+        points[#points + 1] = { math.cos(a) * r, y, math.sin(a) * r }
+        a = a + math.pi / 5
+    end
+    return { colors = colors, strokes = {
+        { kind = 'bulbs', color = colors, width = width, spacing = spacing, points = points },
+        { kind = 'bulbs', color = '#ffd99a', width = width * 2.5, points = { { 0, height * 1.02, 0 } } },
+    } }
+end
+local MIXED = { '#ffd99a', '#ff3b2a', '#ffd99a', '#2fd45a', '#ffd99a', '#4aa8ff' }
+
 D8Xmas.Decorations = {
     { block = 'd8xmasDecoStar', figure = 'star', scale = 1, low = -0.65, high = 0.8 },
     { block = 'd8xmasDecoComet', figure = 'comet', scale = 0.7, low = -0.65, high = 0.91 },
@@ -20,6 +41,14 @@ D8Xmas.Decorations = {
     { block = 'd8xmasDecoPresent', figure = 'present', scale = 0.85, low = 0, high = 1.2 },
     { block = 'd8xmasDecoIcicles', figure = 'icicles', scale = 0.97, low = -0.9, high = 0, edge = true },
     { block = 'd8xmasDecoHook', hook = true },
+    { block = 'd8xmasModelTreeSmall', model = 'Deco_TreeSmall', size = { 1, 2, 1 }, lamps = round_(1.77, 0.62, 0.40, 8, 0.028, 0.16, MIXED) },
+    { block = 'd8xmasModelTreeLarge', model = 'Deco_TreeLarge', size = { 3, 5, 3 }, lamps = round_(4.24, 1.42, 0.78, 11, 0.05, 0.30, { '#ffd99a' }) },
+    { block = 'd8xmasModelSnowman', model = 'Deco_Snowman', size = { 1, 2, 1 } },
+    { block = 'd8xmasModelCandyCane', model = 'Deco_CandyCane', size = { 1, 2, 1 } },
+    { block = 'd8xmasModelWreath', model = 'Deco_Wreath', wall = true },
+    { block = 'd8xmasModelStocking', model = 'Deco_Stocking', wall = true },
+    { block = 'd8xmasModelPresents', model = 'Deco_Presents' },
+    { block = 'd8xmasModelLantern', model = 'Deco_Lantern', lamps = { strokes = { { kind = 'bulbs', color = '#ffb35c', width = 0.04, points = { { 0, 0.18, 0 } } } } } },
 }
 
 D8Xmas.DecorationOf = {}
@@ -84,6 +113,9 @@ function D8Xmas.FigurePlace(d, x, y, z, rotation)
     else py = y + 0.98 - high end               -- under a ceiling
     return px, py, pz, t.heading
 end
+
+-- Where the lamps of a model belong: the zero of the model, and its heading. A model with lamps always stands on a floor.
+function D8Xmas.LampsPlace(x, y, z, rotation) return x + 0.5, y, z + 0.5, D8Xmas.TurnOf(rotation).heading end
 
 -- Where the string is tied to a hook.
 function D8Xmas.HookPlace(x, y, z, rotation)

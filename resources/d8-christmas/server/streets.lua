@@ -2,12 +2,15 @@
 -- only says when they go on and off, by the clock of the world.
 local told = nil
 
-local function state()
+function Xmas.night()
     local c = Config.Lights or {}
-    if not Xmas.on('lights') then return 'gone' end
     local _, hour = GetWorldTime()
-    local on = c.Always == true or D8Xmas.StreetNight(tonumber(hour) or 0, tonumber(c.From) or 20, tonumber(c.To) or 6)
-    return on and 'on' or 'off'
+    return c.Always == true or D8Xmas.StreetNight(tonumber(hour) or 0, tonumber(c.From) or 20, tonumber(c.To) or 6)
+end
+
+local function state()
+    if not Xmas.on('lights') then return 'gone' end
+    return Xmas.night() and 'on' or 'off'
 end
 
 -- the last days before Christmas, and Christmas itself: a little more
