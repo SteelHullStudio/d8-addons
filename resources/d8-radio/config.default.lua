@@ -126,7 +126,8 @@ Config = {
         -- or { url = ..., seconds = ..., title = ... }. A video link cannot play (only as sound, which is not allowed):
         -- it is left out with one line in the log.
         Playlists = {
-            christmas = { 'jingle-bells', 'silent-night', 'deck-the-halls', 'o-tannenbaum', 'we-wish-you', 'god-rest-ye', 'joy-to-the-world' },
+            christmas = { 'jingle-bells', 'silent-night', 'deck-the-halls', 'o-tannenbaum', 'we-wish-you', 'god-rest-ye', 'joy-to-the-world',
+                'good-king-wenceslas', 'o-come-all-ye-faithful', 'first-noel', 'angels-we-have-heard' },
             newyear = { 'auld-lang-syne' },
         },
         -- Christmas radio: internet stations for PlayOnSpeakers({ list = 'radio' }). The first one that answers
