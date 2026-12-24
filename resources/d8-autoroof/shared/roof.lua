@@ -22,6 +22,20 @@ D8Roof.Dirs, D8Roof.DirOrder = DIRS, ORDER
 local function ck(x, z) return x .. ',' .. z end
 D8Roof.ColumnKey = ck
 
+-- Long loops call step(); every 64 steps D8Roof.Pause() runs when set. The server sets it inside a coroutine to
+-- yield when its time budget for this tick is spent, so a large roof is worked out over several ticks.
+D8Roof.Pause = nil
+local steps = 0
+local function step()
+    steps = steps + 1
+    if steps >= 64 then
+        steps = 0
+        local p = D8Roof.Pause
+        if p then p() end
+    end
+end
+D8Roof.Step = step
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Outline
 -- ---------------------------------------------------------------------------------------------------------------
@@ -48,6 +62,7 @@ function D8Roof.Outline(solid, x, y, z, opts)
     walls[ck(x, z)] = true
     count = 1
     while queue[head] do
+        step()
         local c = queue[head]
         head = head + 1
         for _, d in ipairs(ORDER) do
@@ -75,6 +90,7 @@ function D8Roof.Outline(solid, x, y, z, opts)
     if opts.scanInside ~= false then
         for sx = minX, maxX do
             for sz = minZ, maxZ do
+                step()
                 local k = ck(sx, sz)
                 if not walls[k] then
                     local s = solid(sx, top, sz)
@@ -105,6 +121,7 @@ local function crossings(o)
     while #front > 0 do
         local i = 1
         while front[i] do
+            step()
             local c = front[i]
             i = i + 1
             local k = ck(c[1], c[2])
@@ -141,6 +158,7 @@ local function enclosed(o, dist)
                 local q, h = { { x, z } }, 1
                 seen[k] = true
                 while q[h] do
+                    step()
                     local c = q[h]
                     h = h + 1
                     area.cells[#area.cells + 1] = ck(c[1], c[2])
@@ -188,6 +206,7 @@ function D8Roof.Footprint(o, opts)
     for _ = 1, over do
         local add = {}
         for _, c in ipairs(coords) do
+            step()
             local x, z = c[1], c[2]
             for dx = -1, 1 do
                 for dz = -1, 1 do
@@ -231,6 +250,7 @@ function D8Roof.EdgeDistance(f)
         end
     end
     while q[h] do
+        step()
         local c = q[h]
         h = h + 1
         local v = d[ck(c[1], c[2])]
@@ -255,6 +275,7 @@ local function runs(f)
     for z = f.minZ, f.maxZ do
         local start = nil
         for x = f.minX, f.maxX + 1 do
+            step()
             local r = x <= f.maxX and R[ck(x, z)]
             if r and not start then start = x end
             if not r and start then
@@ -266,6 +287,7 @@ local function runs(f)
     for x = f.minX, f.maxX do
         local start = nil
         for z = f.minZ, f.maxZ + 1 do
+            step()
             local r = z <= f.maxZ and R[ck(x, z)]
             if r and not start then start = z end
             if not r and start then
@@ -350,6 +372,7 @@ function D8Roof.Heights(f, kind, info)
         measure = make(f, info)
     end
     for _, c in ipairs(f.list) do
+        step()
         local v = math.floor((tonumber(measure(c[1], c[2])) or 0) * pitch + 0.0001)
         if v < 0 then v = 0 end
         if v > maxH then v = maxH end
@@ -399,6 +422,7 @@ function D8Roof.Pieces(f, H, y0, opts)
     opts = opts or {}
     local out = {}
     for _, c in ipairs(f.list) do
+        step()
         local x, z = c[1], c[2]
         local k = ck(x, z)
         local h = H[k]
@@ -433,8 +457,8 @@ end
 --- cells = the roof's cells; standsOn(x, y, z) -> true for a cell resting on something that holds (a wall top).
 --- Straight up keeps the value, a side step costs `step`; a cell at 0 or below would fall.
 --- Returns { "x,y,z" = value } and how many would fall.
-function D8Roof.Stability(cells, standsOn, max, step)
-    max, step = max or 15, step or 1
+function D8Roof.Stability(cells, standsOn, max, cost)
+    max, cost = max or 15, cost or 1
     -- number keys: x and z offset into 0..4095, y 0..511
     local function key(x, y, z) return ((x + 2048) * 512 + y) * 4096 + (z + 2048) end
     local at, val, buckets = {}, {}, {}
@@ -452,11 +476,12 @@ function D8Roof.Stability(cells, standsOn, max, step)
         local list = buckets[v]
         local i = 1
         while list and list[i] do
+            step()
             local k = list[i]
             i = i + 1
             if val[k] == v then
                 if at[k + UP] then push(k + UP, v) end
-                local w = v - step
+                local w = v - cost
                 if at[k - UP] then push(k - UP, w) end
                 if at[k + X] then push(k + X, w) end
                 if at[k - X] then push(k - X, w) end
@@ -501,6 +526,7 @@ function D8Roof.Boxes(cells, maxBoxes)
         end
         table.sort(zs)
         for _, z in ipairs(zs) do
+            step()
             local x = minX
             while x <= maxX do
                 if L[x .. ',' .. z] then

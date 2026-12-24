@@ -5,8 +5,60 @@
 local T = Config.Texts or {}
 local BA = 'd8-buildassist'
 local TAG = 'd8-autoroof'
-local lastPreview = {}   -- source -> GetGameTimer()
 local extraKinds = {}    -- id -> kind, from AddKind
+local outlines = {}      -- source -> { key, outline, at }: the walls last found, while the player stays on that wall
+local pending = {}       -- source -> { serial, roof, req }: a preview waiting for d8-buildassist's plan
+local serials = {}       -- source -> the newest request's number
+
+-- ---- work spread over ticks: a coroutine per player, all together at most BudgetMs per tick ----------------
+local clock = (type(os) == 'table' and type(os.clock) == 'function') and function() return os.clock() * 1000 end or function() return GetGameTimer() end
+local jobs, jobOrder, pumping, sliceEnd, inJob = {}, {}, false, 0, false
+local jobStats = { ticks = 0, maxMs = 0 }
+
+local function pause()
+    if inJob and clock() >= sliceEnd then coroutine.yield() end
+end
+D8Roof.Pause = pause
+
+local pump
+pump = function()
+    pumping = false
+    local start = clock()
+    sliceEnd = start + (tonumber(Config.BudgetMs) or 2)
+    local maxJobs = math.max(1, math.floor(tonumber(Config.MaxJobs) or 3))
+    local active, i = 0, 1
+    while jobOrder[i] and active < maxJobs and clock() < sliceEnd do
+        local id = jobOrder[i]
+        local job = jobs[id]
+        if not job then
+            table.remove(jobOrder, i)
+        else
+            active = active + 1
+            inJob = true
+            local ok, err = coroutine.resume(job.co)
+            inJob = false
+            if coroutine.status(job.co) == 'dead' then
+                jobs[id] = nil
+                table.remove(jobOrder, i)
+                if not ok then print('[d8-autoroof] ' .. tostring(err)); if job.fail then job.fail() end end
+            else
+                i = i + 1
+            end
+        end
+    end
+    local used = clock() - start
+    jobStats.ticks = jobStats.ticks + 1
+    if used > jobStats.maxMs then jobStats.maxMs = used end
+    if #jobOrder > 0 then pumping = true; SetTimeout(0, pump) end
+end
+
+--- Starts a job, or replaces the one with the same id (a newer request of the same player).
+local function startJob(id, fn, fail)
+    if jobs[id] then for i, v in ipairs(jobOrder) do if v == id then table.remove(jobOrder, i) break end end end
+    jobs[id] = { co = coroutine.create(fn), fail = fail }
+    jobOrder[#jobOrder + 1] = id
+    if not pumping then pumping = true; SetTimeout(0, pump) end
+end
 
 local function text(key, values) return D8Roof.Fill(T[key] or key, values) end
 local function tell(src, key, kind, values) Notify(src, text(key, values), { type = kind or 'info', seconds = 5 }) end
@@ -88,8 +140,9 @@ local function aimedSide(o, x, z)
     return dz > 0 and 'n' or 's'
 end
 
---- The whole roof for a request. Returns roof or nil, reason key, values.
-local function compute(src, req)
+--- The whole roof for a request (inside a job: it pauses when the tick's budget is spent). With useCache the walls
+--- found last time are used again while the player points at the same wall. Returns roof or nil, reason key, values.
+local function compute(src, req, useCache)
     local x, y, z = tonumber(req.x), tonumber(req.y), tonumber(req.z)
     if not (x and y and z) then return nil, 'LookAtWall' end
     x, y, z = math.floor(x), math.floor(y), math.floor(z)
@@ -101,9 +154,17 @@ local function compute(src, req)
     if dx * dx + dy * dy + dz * dz > reach * reach then return nil, 'TooFar' end
     local o = choose(req)
     local solid = reader()
-    local outline, why = D8Roof.Outline(solid, x, y, z, { maxWallHeight = Config.MaxWallHeight, maxSize = Config.MaxSize,
-        maxWallCells = Config.MaxWallCells })
-    if not outline then return nil, why end
+    local key = x .. ',' .. y .. ',' .. z
+    local c = outlines[src]
+    local outline, why
+    if useCache and c and c.key == key and GetGameTimer() - c.at < (tonumber(Config.OutlineCacheSeconds) or 30) * 1000 then
+        outline = c.outline
+    else
+        outline, why = D8Roof.Outline(solid, x, y, z, { maxWallHeight = Config.MaxWallHeight, maxSize = Config.MaxSize,
+            maxWallCells = Config.MaxWallCells })
+        if not outline then outlines[src] = nil; return nil, why end
+        outlines[src] = { key = key, outline = outline, at = GetGameTimer() }
+    end
     local f = D8Roof.Footprint(outline, { overhang = o.overhang, courtyards = o.courtyards, courtyardMinCells = Config.CourtyardMinCells })
     local max = tonumber(Config.MaxRoofBlocks) or 1500
     if #f.list > max then return nil, 'TooMany', { count = #f.list, max = max } end
@@ -155,73 +216,103 @@ end
 
 -- ---- preview, build, undo ----------------------------------------------------------------------------------
 
-local function summary(src, req, cb)
-    local e = ba()
-    if not e then return cb(nil, 'NoBuildAssist') end
-    local roof, why, values = compute(src, req)
-    if not roof then return cb(nil, why, values) end
-    local plan = call(e, 'PlanCells', src, roof.cells, { reach = false, maxBlocks = Config.MaxRoofBlocks, mode = 'roof' })
-    if type(plan) ~= 'table' or plan.ok == false then return cb(nil, 'NoBuildAssist') end
-    local s = {
-        ok = true, count = plan.count or 0, total = #roof.cells, layers = roof.layers, falls = roof.falls or 0,
-        courtyards = roof.footprint.courtyards, skipped = plan.skipped or {}, costs = plan.costs or {},
-        creative = plan.creative == true, kind = roof.options.kind.id, low = roof.low,
-        boxes = boxesOf(roof, plan.placeable),
-    }
-    if s.creative or #s.costs == 0 then return cb(s) end
-    local ok = pcall(GetInventory, src, function(items)
-        local have = {}
-        for _, it in ipairs(items or {}) do
-            if type(it) == 'table' and type(it.name) == 'string' then
-                have[it.name:lower()] = (have[it.name:lower()] or 0) + (tonumber(it.count) or 0)
-            end
-        end
-        for _, c in ipairs(s.costs) do
-            c.have = have[tostring(c.item):lower()] or 0
-            c.lack = math.max(0, c.count - c.have)
-        end
-        cb(s)
-    end)
-    if not ok then cb(s) end
+local function sendPreview(src, s)
+    if s.ok and s.falls > 0 and (Config.Stability or {}).Warn ~= false then s.warning = text('Falls', { count = s.falls }) end
+    TriggerClientEvent('d8-autoroof:preview', src, s)
 end
 
-RegisterNetEvent('d8-autoroof:preview', { rate = 4, burst = 8, maxBytes = 512, args = { 'table' } }, function(req)
-    local src = source
-    if not allowed(src) then return tell(src, 'NoAce', 'error') end
-    local now = GetGameTimer()
-    if now - (lastPreview[src] or -1e9) < (tonumber(Config.PreviewCooldownMs) or 300) then return end
-    lastPreview[src] = now
-    summary(src, req, function(s, why, values)
-        if not s then
-            TriggerClientEvent('d8-autoroof:preview', src, { ok = false, reason = text(why or 'Nothing', values) })
-            return
-        end
-        if s.falls > 0 and (Config.Stability or {}).Warn ~= false then s.warning = text('Falls', { count = s.falls }) end
-        TriggerClientEvent('d8-autoroof:preview', src, s)
+local function failPreview(src, why, values)
+    TriggerClientEvent('d8-autoroof:preview', src, { ok = false, reason = text(why or 'Nothing', values) })
+end
+
+--- A preview: the roof in a job of this player (a newer one replaces it), then d8-buildassist plans the cells over
+--- ticks and answers with cellsPlanned; then the boxes and the inventory.
+local function preview(src, req)
+    local e = ba()
+    if not e then return failPreview(src, 'NoBuildAssist') end
+    local n = (serials[src] or 0) + 1
+    serials[src] = n
+    pending[src] = nil
+    startJob('p' .. src, function()
+        local roof, why, values = compute(src, req, true)
+        if serials[src] ~= n then return end
+        if not roof then return failPreview(src, why, values) end
+        pending[src] = { serial = n, roof = roof }
+        local ok = call(e, 'PlanCellsAsync', src, roof.cells, { reach = false, maxBlocks = Config.MaxRoofBlocks, mode = 'roof', tag = TAG }, TAG .. ':' .. n)
+        if not ok then pending[src] = nil; failPreview(src, 'NoBuildAssist') end
+    end, function() failPreview(src, 'Nothing') end)
+end
+
+AddEventHandler('d8-buildassist:cellsPlanned', function(src, id, plan)
+    id = tostring(id or '')
+    local n = id:sub(1, #TAG + 1) == TAG .. ':' and tonumber(id:sub(#TAG + 2)) or nil
+    local job = pending[src]
+    if not n or not job or job.serial ~= n then return end
+    pending[src] = nil
+    if type(plan) ~= 'table' or plan.ok == false then return failPreview(src, 'NoBuildAssist') end
+    local roof = job.roof
+    startJob('p' .. src, function()
+        local s = {
+            ok = true, count = plan.count or 0, total = #roof.cells, layers = roof.layers, falls = roof.falls or 0,
+            courtyards = roof.footprint.courtyards, skipped = plan.skipped or {}, costs = plan.costs or {},
+            creative = plan.creative == true, kind = roof.options.kind.id, low = roof.low,
+            boxes = boxesOf(roof, plan.placeable),
+        }
+        if serials[src] ~= n then return end
+        if s.creative or #s.costs == 0 then return sendPreview(src, s) end
+        local ok = pcall(GetInventory, src, function(items)
+            if serials[src] ~= n then return end
+            local have = {}
+            for _, it in ipairs(items or {}) do
+                if type(it) == 'table' and type(it.name) == 'string' then
+                    have[it.name:lower()] = (have[it.name:lower()] or 0) + (tonumber(it.count) or 0)
+                end
+            end
+            for _, c in ipairs(s.costs) do
+                c.have = have[tostring(c.item):lower()] or 0
+                c.lack = math.max(0, c.count - c.have)
+            end
+            sendPreview(src, s)
+        end)
+        if not ok then sendPreview(src, s) end
     end)
 end)
 
+RegisterNetEvent('d8-autoroof:preview', { rate = 6, burst = 10, maxBytes = 512, args = { 'table' } }, function(req)
+    local src = source
+    if not allowed(src) then return tell(src, 'NoAce', 'error') end
+    preview(src, req)
+end)
+
+--- A build: the walls are looked at again (no cache) in a job, then d8-buildassist plans, pays and builds.
 local function build(src, req)
     local e = ba()
     if not e then return nil, text('NoBuildAssist') end
     if not allowed(src) then return nil, text('NoAce') end
-    local roof, why, values = compute(src, req)
-    if not roof then return nil, text(why, values) end
-    if (roof.falls or 0) > 0 and (Config.Stability or {}).Refuse then return nil, text('Refused') end
-    local ok, err = call(e, 'BuildCells', src, roof.cells, {
-        reach = false, maxBlocks = Config.MaxRoofBlocks, mode = 'roof', verb = 'Roofed', tag = TAG,
-        undoSeconds = Config.UndoSeconds, perTick = Config.PerTick, tickMs = Config.TickMs,
-    })
-    if not ok then return nil, tostring(err or text('Nothing')) end
-    TriggerEvent('d8-autoroof:started', src, { blocks = #roof.cells, kind = roof.options.kind.id, material = roof.options.material.id })
+    serials[src] = (serials[src] or 0) + 1
+    pending[src] = nil
+    local n = serials[src]
+    startJob('p' .. src, function()
+        local roof, why, values = compute(src, req, false)
+        if serials[src] ~= n then return end
+        local function no(msg) Notify(src, msg, { type = 'error', seconds = 5 }); TriggerClientEvent('d8-autoroof:done', src, false) end
+        if not roof then return no(text(why, values)) end
+        if (roof.falls or 0) > 0 and (Config.Stability or {}).Refuse then return no(text('Refused')) end
+        local ok, err = call(e, 'BuildCells', src, roof.cells, {
+            reach = false, maxBlocks = Config.MaxRoofBlocks, mode = 'roof', verb = 'Roofed', tag = TAG,
+            undoSeconds = Config.UndoSeconds, perTick = Config.PerTick, tickMs = Config.TickMs,
+        })
+        if not ok then return no(tostring(err or text('Nothing'))) end
+        TriggerEvent('d8-autoroof:started', src, { blocks = #roof.cells, kind = roof.options.kind.id, material = roof.options.material.id })
+        TriggerClientEvent('d8-autoroof:done', src, true)
+    end)
     return true
 end
 
 RegisterNetEvent('d8-autoroof:build', { rate = 1, burst = 3, maxBytes = 512, args = { 'table' } }, function(req)
     local src = source
     local ok, why = build(src, req)
-    if not ok then Notify(src, why, { type = 'error', seconds = 5 }) end
-    TriggerClientEvent('d8-autoroof:done', src, ok == true)
+    if not ok then Notify(src, why, { type = 'error', seconds = 5 }); TriggerClientEvent('d8-autoroof:done', src, false) end
 end)
 
 local function undo(src)
@@ -260,7 +351,10 @@ end)
 
 AddEventHandler('playerDropped', function(player)
     local src = tonumber(type(player) == 'table' and player.source or player)
-    if src then lastPreview[src] = nil end
+    if src then
+        outlines[src], pending[src], serials[src] = nil, nil, nil
+        jobs['p' .. src] = nil
+    end
 end)
 
 -- ---- for other scripts --------------------------------------------------------------------------------------
@@ -276,3 +370,4 @@ end)
 exports('RemoveKind', function(id) local had = extraKinds[id] ~= nil; extraKinds[id] = nil; return had end)
 exports('Build', function(src, req) return build(src, req) end)
 exports('Undo', function(src) return undo(src) end)
+exports('GetJobStats', function() return { ticks = jobStats.ticks, maxMs = jobStats.maxMs, running = #jobOrder } end)

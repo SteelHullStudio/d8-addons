@@ -44,7 +44,7 @@ local function world(o)
         e.SetTimeout = function(_, fn) W.timers[#W.timers + 1] = fn end
         e.CreateThread = function(fn) fn() end
         e.Wait = function() end
-        e.print = function() end
+        e.print = function(...) if os.getenv("DBG") then print(...) end end
         e.GetCurrentResourceName = function() return name end
         e.GetResourceState = function(n) return W.res[n] and 'started' or 'missing' end
         e.TriggerClientEvent = function(n, s, data) W.sent[#W.sent + 1] = { n, s, data } end
@@ -70,8 +70,17 @@ local function world(o)
     end
     load('d8-buildassist', { 'config.default.lua', 'shared/geometry.lua', 'server/plan.lua', 'server/main.lua' })
     load('d8-autoroof', { 'config.default.lua', 'shared/roof.lua', 'server/main.lua' }, o.config)
-    function W.send(name, ...) local R = W.res['d8-autoroof']; R.env.source = 1; R.net['d8-autoroof:' .. name](...) end
+    function W.post(name, ...) local R = W.res['d8-autoroof']; R.env.source = 1; R.net['d8-autoroof:' .. name](...) end
+    -- send and let the server work until it answers (previews and builds are spread over ticks)
+    function W.send(name, ...)
+        local n = #W.sent
+        W.post(name, ...)
+        if name == 'build' then W.until_(function() return #W.sent > n end) else W.runTimers() end
+    end
     function W.last(n) for i = #W.sent, 1, -1 do if W.sent[i][1] == n then return W.sent[i][3] end end end
+    -- one round of the timers that are due now (one server tick)
+    function W.tick() local t = W.timers; W.timers = {}; for _, fn in ipairs(t) do fn() end return #t end
+    function W.until_(cond) for i = 1, 500 do if cond() then return i end if W.tick() == 0 then return nil end end end
     function W.runTimers() local n = 0 while #W.timers > 0 do local t = W.timers; W.timers = {}; for _, fn in ipairs(t) do fn() end n = n + 1 end return n end
     function W.count(prefix) local n = 0 for k, v in pairs(W.blocks) do if v:find(prefix, 1, true) and tonumber(k:match(',(%-?%d+),')) > 3 then n = n + 1 end end return n end
     W.res['d8-autoroof'].exports.hello = nil
@@ -98,11 +107,17 @@ check(#p.boxes.build > 0 and #p.boxes.build + #p.boxes.blocked + #p.boxes.falls 
 check(w.count('woodShapes') == 0, 'preview: nothing built')
 local natives = w.natives
 w.send('preview', req({ kind = 'hip' }))
-check(w.natives == natives, 'previews closer than 300 ms apart are dropped')
+check(w.last('d8-autoroof:preview').kind == 'hip' and w.natives - natives <= w.last('d8-autoroof:preview').total, ('the same wall: the walls found are used again (%d block reads, %d the first time)'):format(w.natives - natives, natives))
+local before = #w.sent
+w.post('preview', req({ kind = 'pyramid' }))
+w.post('preview', req({ kind = 'shed' }))
+w.runTimers()
+check(#w.sent == before + 1 and w.last('d8-autoroof:preview').kind == 'shed', 'two quick requests: only the newer one is answered')
 
 -- the roof is built a few blocks per tick and paid at once
 w.now = w.now + 1000
 w.send('build', req({ kind = 'gable', overhang = 1 }))
+local waited = w.until_(function() return w.count('woodShapes') > 0 end)
 local first = w.count('woodShapes')
 check(first == 8 and w.bag['woodshapes:varianthelper'] == 500 - p.count, 'build: paid at once, 8 blocks in the first step')
 local steps = w.runTimers()

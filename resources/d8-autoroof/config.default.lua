@@ -1,9 +1,10 @@
 -- d8-autoroof settings. Copy this file to config.lua to change it; anything left out keeps the value here.
 Config = {}
 
--- Open the roof menu: a key (players change it on the Day8 tab of the game's Controls settings; false: none) and a
+-- Open the roof menu: a key (players change it on the Day8 tab of the game's Controls settings; false: none). HOME is
+-- free in the game: it binds every letter by default (L and Z are its selection tools in creative mode). And a
 -- chat command (false: none). Ace: only players with it may roof (false: everybody).
-Config.Key = 'L'
+Config.Key = 'HOME'
 Config.Command = 'roof'
 Config.Ace = false
 
@@ -17,7 +18,15 @@ Config.MaxWallCells = 2000     -- wall-top cells at most
 Config.MaxRoofBlocks = 1500    -- blocks one roof places at most
 Config.MaxLayers = 24          -- roof layers at most
 Config.MaxBoxes = 120          -- preview boxes (the core draws 128 per resource)
-Config.PreviewCooldownMs = 300 -- between two previews of one player
+Config.PreviewCooldownMs = 300 -- the menu waits this long after a change before it asks again
+
+-- The roof is worked out over several server ticks: at most BudgetMs per tick for all players together (d8-buildassist
+-- has its own 2 ms for checking the cells), MaxJobs players in the same tick, the others wait their turn. A newer
+-- request of a player replaces the one still running. The walls found are used again for OutlineCacheSeconds while
+-- the player only changes the menu on the same wall (a build always looks again).
+Config.BudgetMs = 2
+Config.MaxJobs = 3
+Config.OutlineCacheSeconds = 30
 
 -- Building: blocks per step, milliseconds between steps, and how long the roof can be undone (seconds).
 Config.PerTick = 8
