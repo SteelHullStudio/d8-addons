@@ -322,8 +322,12 @@ set(12, 24, 12); start(); go()
 check(Xmas.on('snow') and Xmas.on('music') and calls[1] == 'snow true' and calls[2] == 'play christmas d8-christmas', 'snow and carols are asked from the resources that make them')
 raise('onResourceStop', 'd8-christmas'); table.sort(calls); check(calls[3] == 'snow true' and calls[2] == 'snow false' and calls[4] == 'stop 5', 'and given back')
 calls = {}; resources['d8-weather'].SetWhiteChristmas = function(_, on, o) calls[#calls + 1] = 'cover ' .. tostring(on) .. ' ' .. tostring(o and o.amount) return true end
-set(12, 31, 23); start(); go(); check(calls[1] == 'cover true 1' and calls[2] == 'play christmas d8-christmas', 'the newer name of the snow export goes first')
+set(12, 31, 23); start(); go(); check(calls[1] == 'snow true' and calls[2] == 'play christmas d8-christmas', 'the export that lets it snow goes before the one that only lays snow')
 run(3700000); check(#calls == 3 and calls[3] == 'play newyear d8-christmas', 'at midnight the song of New Year takes over'); set(12, 24, 12)
+calls = {}; start(); Config.Snow.Falling = false; go(); check(calls[1] == 'cover true 1', 'and only snow on the ground when the setting says so')
+calls = {}; resources['d8-weather'].Aurora = function(_, on, o) calls[#calls + 1] = 'aurora ' .. tostring(on) .. ' ' .. tostring(o.owner) return true end
+start(); go(); check(calls[2] == 'aurora true d8-christmas', 'northern lights on Christmas Eve')
+set(12, 25, 12); clock = 0; for _, t in ipairs(threads) do t.at = 0 end; run(120000); check(table.concat(calls, ','):find('aurora false d8-christmas', 1, true) ~= nil, 'and not the day after'); set(12, 24, 12)
 resources['d8-weather'] = {}; start(); go(); check(Xmas.missing('snow') == 'needs a newer d8-weather', 'an older d8-weather is told apart')
 resources = {}
 

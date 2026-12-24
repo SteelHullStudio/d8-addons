@@ -142,8 +142,14 @@ Config = {
     -- New Year's Eve), or a list of your own. From and To: hours of the day in the game, e.g. From = 17, To = 2.
     Music = { List = 'christmas', NewYear = 'newyear', Volume = 0.5, Shuffle = true, From = nil, To = nil },
 
-    -- Snow on the ground, by d8-weather. Amount: 0 to 1. Melt: seconds to come and to go.
-    Snow = { Amount = 1, Melt = 120 },
+    -- Snow in every biome, by d8-weather. For the falling snow and the northern lights it must be 0.1.13 or newer.
+    Snow = {
+        Amount = 1,             -- snow on the ground: 0 to 1
+        Melt = 120,             -- seconds for it to come and to go
+        Falling = true,         -- snowfall in waves; false: only snow on the ground
+        Heavy = 0.6,            -- how hard it snows: 0 to 1
+        NorthernLights = true,  -- at night on Christmas Eve and New Year's Eve
+    },
 
     -- Zombies in Santa hats: how many of a hundred wear one, and how many hats a player's game shows at the same time.
     Hats = { Percent = 35, Most = 12 },
