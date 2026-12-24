@@ -25,9 +25,10 @@ h1 { margin: 0; font-size: 24px; letter-spacing: .5px; }
 .bad { border-left-color: var(--bad) !important; } .bad > .top b { color: var(--bad); } .bad .bar i { background: var(--bad); }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
-button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 8px 16px; font: inherit; cursor: pointer; }
+button { min-height: 32px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 8px 16px; font: inherit; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
 button:disabled { opacity: .35; cursor: default; }
 button.bad { border-left: 1px solid var(--line) !important; color: var(--bad); }
+button { min-width: 32px; }
 button.x { padding: 4px 12px; }
 #locked { color: var(--warn); font-size: 13px; }
