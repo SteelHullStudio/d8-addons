@@ -43,6 +43,35 @@ Config.SpotlightScale = 2                             -- how much larger a scree
 Config.SpotlightDim = 0.55                            -- how dark the picture around it gets (0 to 1)
 Config.BeatSeconds = 4.5                              -- a beat of the opening (a stop with beats)
 
+-- The cold open: before the first stop, a crane down from high above the waiting spot while the title builds out of
+-- the light. Camera positions are offsets from where the visitor waits (WaitingSpot); rot in degrees.
+Config.ColdOpen = {
+    enabled = true,
+    seconds = 6,
+    kicker = 'Navezgane, golden hour',
+    title = 'DAY8',
+    text = 'Your own server for 7 Days to Die',
+    camera = {
+        from = { pos = { 0, 12, 0 }, rot = { pitch = -42, yaw = 200, roll = 0 } },
+        pos = { -22, -70, -28 }, rot = { pitch = -12, yaw = 228, roll = 0 }, fov = 52,
+    },
+}
+
+-- The outro: a crane up and back over the last stop (metres), looking down at it, and a warmer look.
+Config.OutroCrane = { rise = 34, back = 26, yaw = 225, seconds = 12, fov = 50 }
+Config.OutroLook = { colorGrading = { temperature = 14, saturation = 6 }, vignette = 0.38, blend = 3 }
+
+-- Light per shot. ShotLook goes over the tour's Look while a stop is on screen (a stop may give look = { ... } of its
+-- own, a shot of its scene look = { ... }, or look = false): a vignette that keeps the eye on the middle. KeyLight is
+-- a warm lamp just above the camera that lights what it looks at (key = false or key = { at, color, brightness } per
+-- stop). One call per shot, nothing per frame; both go when the stop ends. A full-screen page gets neither.
+Config.ShotLook = { vignette = { intensity = 0.42, smoothness = 0.45, roundness = 0.9 }, blend = 0.6 }
+Config.KeyLight = { enabled = true, color = '#ffd7a8', brightness = 1.6, above = 1.2 }
+
+-- Sound: made in the tour page itself (no sound files): a soft whoosh on every cut, a low hit under a chapter card and
+-- a slow warm pad as music. Off by default.
+Config.Sound = { enabled = false, volume = 0.5, cuts = true, chapters = true, music = true, musicVolume = 0.35 }
+
 -- The chapter of menu styles: one stop per style resource, where Stops has { styles = true }. Each style gives the
 -- client exports SetSpotlight(opts) and ShowcaseDemo(step) (see README). A style that is not started is left out.
 Config.StyleChapter = {

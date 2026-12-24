@@ -112,7 +112,7 @@ local function sleep(tk, seconds)
     local untilT = nowS() + (tonumber(seconds) or 0)
     while nowS() < untilT do
         if tk and not alive(tk) then return false end
-        Wait(50)
+        Wait(math.max(10, math.min(250, math.floor((untilT - nowS()) * 1000))))
     end
     return tk == nil or alive(tk)
 end
@@ -122,7 +122,7 @@ local function linger(tk, seconds)
     local left, last = tonumber(seconds) or 0, nowS()
     while left > 0 do
         if not alive(tk) then return false end
-        Wait(50)
+        Wait(math.max(10, math.min(100, math.floor(left * 1000))))
         local n = nowS()
         if not tour.paused then left = left - (n - last) end
         last = n
@@ -209,6 +209,61 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 local play, outro
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Light: a look per shot (a vignette on the subject, warmth) and a key light, a warm lamp just above the camera that
+-- lights what it looks at. One call per shot, nothing per frame; both go when the stop ends.
+-- ---------------------------------------------------------------------------------------------------------------
+local SHOT_LOOK, KEY_ID = 'd8-tour-shot', 'd8-tour-key'
+
+local function merged(a, b)
+    if type(a) ~= 'table' then return b end
+    if type(b) ~= 'table' then return a end
+    local out = {}
+    for k, v in pairs(a) do out[k] = v end
+    for k, v in pairs(b) do
+        if type(v) == 'table' and type(out[k]) == 'table' then out[k] = merged(out[k], v) else out[k] = v end
+    end
+    return out
+end
+
+local function shotLook(stop, shot)
+    local base = tour.opts.shotLook
+    if stop and stop.spotlight and stop.spotlight.place == 'frame' then base = nil end   -- a full page: no vignette over it
+    local look = merged(merged(base, stop and stop.look), shot and shot.look)
+    if type(look) ~= 'table' or (stop and stop.look == false) then
+        call('ClearPostProcess', SHOT_LOOK)
+        return
+    end
+    look = merged(look, { id = SHOT_LOOK, priority = 10 })
+    call('SetPostProcess', look)
+end
+
+local function keyLight(sc, stop, cam)
+    local k = tour.opts.keyLight
+    if type(k) ~= 'table' or k.enabled == false or (stop and stop.key == false)
+        or (stop and stop.spotlight and stop.spotlight.place == 'frame') then
+        call('RemoveLights', KEY_ID)
+        return
+    end
+    local own = stop and type(stop.key) == 'table' and stop.key or {}
+    local pos = nil
+    if own.at and sc then pos = abs(sc, own.at)
+    elseif cam and type(cam.pos) == 'table' then
+        pos = { x = cam.pos.x, y = cam.pos.y + (tonumber(own.above or k.above) or 1.2), z = cam.pos.z }
+    end
+    if not pos then return end
+    call('AddLightFigure', KEY_ID, {
+        figure = { strokes = { { kind = 'bulbs', color = own.color or k.color or '#ffd7a8', width = 0.01,
+            points = { { 0, 0, 0 } } } } },
+        pos = pos, brightness = tonumber(own.brightness or k.brightness) or 1.6,
+    })
+end
+
+local function lightOff()
+    call('ClearPostProcess', SHOT_LOOK)
+    call('RemoveLights', KEY_ID)
+end
+
 -- The stop's subject when it is a screen: that resource shows it in the middle of the picture (its SetSpotlight
 -- export), the page dims the rest. Undone when the stop ends; the resource also undoes it when this one stops.
 local function spotlightOn(stop)
@@ -250,6 +305,7 @@ local function runBeats(tk, sc, beats)
             if c then
                 c.duration = tonumber(c.duration) or seconds
                 SetCinematicCamera(c)
+                keyLight(sc, nil, c)
             end
         end
         page('beat', { n = n, total = #beats, kicker = b.kicker, title = b.title, text = b.text, seconds = seconds })
@@ -275,6 +331,7 @@ local function finishCurrent()
     if not tour or not tour.sc then return end
     local sc, def = tour.sc, tour.def
     tour.sc, tour.def = nil, nil
+    lightOff()
     demoOff(sc.demo)
     spotlightOff(sc.spot)
     CreateThread(function()
@@ -304,6 +361,8 @@ local function runStop(tk, i, info)
         local set, why = SetCinematicCamera(cam)
         if not set then log(('[%s] camera: %s'):format(stop.scene, tostring(why))) end
     end
+    shotLook(stop, nil)
+    keyLight(sc, stop, cam)
     page('reveal')
     if not sleep(tk, (cam and cam.duration or 0) + 0.3) then return end
     if not doActions(tk, sc, def.setup) then return end
@@ -329,10 +388,12 @@ local function runStop(tk, i, info)
             if c then
                 c.duration = tonumber(c.duration) or tour.opts.flightSeconds
                 SetCinematicCamera(c)
+                keyLight(sc, stop, c)
                 if not sleep(tk, c.duration + 0.2) then return end
             end
         end
         if (shot.mode or 'clean') ~= 'full' then
+            if shot.look then shotLook(stop, shot) end
             if not doActions(tk, sc, shot.before) then return end
             focus()
             views = views + 1
@@ -381,6 +442,32 @@ play = function(i)
     end)
 end
 
+-- The cold open: before the first stop, a crane down from high above the town while the DAY8 title builds out of the
+-- light. Next, a stop pick or the end cuts it short (the token).
+local function coldOpen()
+    local c = tour.opts.coldOpen
+    if type(c) ~= 'table' or c.enabled == false then play(1) return end
+    tour.token = tour.token + 1
+    local tk = tour.token
+    local here = call('GetEntityCoords', call('PlayerPedId'))
+    local x, y, z = nil, nil, nil
+    if type(here) == 'table' or type(here) == 'userdata' then x, y, z = tonumber(here.x), tonumber(here.y), tonumber(here.z) end
+    local seconds = tonumber(c.seconds) or 6
+    if x and y and z and type(c.camera) == 'table' then
+        local function at(p) p = p or {} return { x = x + (tonumber(p[1]) or 0), y = y + (tonumber(p[2]) or 0), z = z + (tonumber(p[3]) or 0) } end
+        local cam = c.camera
+        SetCinematicCamera({
+            from = cam.from and { pos = at(cam.from.pos), rot = cam.from.rot } or nil,
+            pos = at(cam.pos), rot = cam.rot, fov = cam.fov or 55, duration = seconds + 1, ease = cam.ease or 'smooth',
+        })
+    end
+    page('coldOpen', { kicker = c.kicker, title = c.title, text = c.text, seconds = seconds })
+    CreateThread(function()
+        if not sleep(tk, seconds) then return end
+        play(1)
+    end)
+end
+
 -- The last screen: the camera rises over the last stop, the page tells how to make your own server.
 outro = function()
     if not tour then return end
@@ -388,15 +475,26 @@ outro = function()
     local sc = tour.sc
     finishCurrent()
     tour.i = #tour.stops + 1
-    if sc and sc.ox and sc.oy and sc.oz then
+    -- the crane: from where the camera is, up and back over the last stop (or over the visitor), looking down at it
+    local o = tour.opts.outroCrane or {}
+    local tx, ty, tz = sc and sc.ox, sc and sc.oy, sc and sc.oz
+    if not (tx and ty and tz) then
+        local here = call('GetEntityCoords', call('PlayerPedId'))
+        if type(here) == 'table' or type(here) == 'userdata' then tx, ty, tz = tonumber(here.x), tonumber(here.y), tonumber(here.z) end
+    end
+    if tx and ty and tz then
         local state = call('GetCinematicCameraState')
         local pose = type(state) == 'table' and state.pose or nil
-        local target = { x = sc.ox, y = sc.oy + 2, z = sc.oz }
+        local target = { x = tx, y = ty + 2, z = tz }
+        local yaw = math.rad(tonumber(o.yaw) or 225)
+        local back, rise = tonumber(o.back) or 26, tonumber(o.rise) or 34
         SetCinematicCamera({
             from = pose and { pos = { x = pose.x, y = pose.y, z = pose.z }, lookAt = target } or nil,
-            pos = { x = sc.ox - 18, y = sc.oy + 26, z = sc.oz - 18 }, lookAt = target, fov = 55, duration = 10, ease = 'smooth',
+            pos = { x = tx + math.sin(yaw) * back, y = ty + rise, z = tz + math.cos(yaw) * back }, lookAt = target,
+            fov = tonumber(o.fov) or 50, duration = tonumber(o.seconds) or 12, ease = 'smooth',
         })
     end
+    if type(tour.opts.outroLook) == 'table' then call('SetPostProcess', merged(tour.opts.outroLook, { id = SHOT_LOOK, priority = 10 })) end
     page('outro')
     focus()
 end
@@ -414,7 +512,8 @@ RegisterNetEvent('d8-tour:welcome', function(data)
             chapterSeconds = tonumber(opts.chapterSeconds) or 2, spotlightScale = tonumber(opts.spotlightScale) or 2,
             safe = type(opts.safe) == 'table' and opts.safe or { top = 0.12, bottom = 0.12, side = 0.04 },
             dim = tonumber(opts.dim) or 0.55, beatSeconds = tonumber(opts.beatSeconds) or 5,
-            styleSeconds = tonumber(opts.styleSeconds) or 2.5 } }
+            styleSeconds = tonumber(opts.styleSeconds) or 2.5, coldOpen = opts.coldOpen, outroCrane = opts.outroCrane,
+            outroLook = opts.outroLook, shotLook = opts.shotLook, keyLight = opts.keyLight } }
     call('SetHudHidden', true)
     if opts.hideChat then call('SetHudComponentVisible', 'chat', false) end
     if type(opts.look) == 'table' then call('SetPostProcess', opts.look) end
@@ -428,7 +527,7 @@ RegisterNetEvent('d8-tour:welcome', function(data)
                 pos = { x = x, y = y - 4, z = z }, rot = { pitch = -26, yaw = 250, roll = 0 }, fov = 60, duration = 60, ease = 'linear' })
         end
     end
-    page('welcome', { stops = tour.stops, intro = data.intro or {}, outro = data.outro or {}, auto = tour.auto })
+    page('welcome', { stops = tour.stops, intro = data.intro or {}, outro = data.outro or {}, auto = tour.auto, sound = opts.sound })
     SetNuiFocus(true, true)
 end)
 
@@ -456,6 +555,7 @@ local function endTour()
     if not tour then return end
     local sc, def = tour.sc, tour.def
     tour = nil
+    lightOff()
     if sc then
         demoOff(sc.demo)
         spotlightOff(sc.spot)
@@ -482,7 +582,7 @@ local function cb(name, fn)
     end)
 end
 
-cb('start', function() play(1) end)
+cb('start', function() coldOpen() end)
 cb('pick', function(d) local i = tonumber(d.i) if i then play(math.floor(i)) end end)
 cb('next', function() if tour.i >= #tour.stops then outro() else play(tour.i + 1) end end)
 cb('prev', function() play(math.max(1, math.min(tour.i - 1, #tour.stops))) end)
