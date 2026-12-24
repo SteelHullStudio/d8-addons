@@ -4,17 +4,20 @@
 -- and nothing has to be sent. A street has one kind of light from end to end; about one post in two takes part.
 D8Xmas = D8Xmas or {}
 
--- arms: where the lamps of a post reach out, seen from the post before it is turned. top: where a string is tied, above
--- the middle of the block (the lamp blocks stand on top of a pole of 9 blocks, the classic one is a whole post).
+-- All of it measured from the game's own models, in metres from the middle of the lamp block (docs: README, "Lamp posts").
+-- arms: where the lamps of a post reach out, seen from the post before it is turned. top: where a string is tied: at the
+-- head of a tall pole, and just under the lantern of a classic post. thick: from the middle of the pole to its side.
+-- bracket: how high the iron arm sits that carries a figure: under the lamp and its arm. size: how large a figure may be.
+-- The tall lamp blocks stand on a pole of half a metre thick, mostly 7 to 9 blocks; the classic one is a whole post.
 local SIDE, BOTH, THREE, FOUR = { { -1, 0 } }, { { -1, 0 }, { 1, 0 } }, { { -1, 0 }, { 1, 0 }, { 0, 1 } }, { { -1, 0 }, { 1, 0 }, { 0, 1 }, { 0, -1 } }
 D8Xmas.StreetPosts = {
-    streetLight01 = { arms = SIDE, top = -0.35, pole = 9 },
-    streetLight02 = { arms = BOTH, top = -0.35, pole = 9 },
-    streetLight03 = { arms = THREE, top = -0.35, pole = 9 },
-    streetLight04 = { arms = FOUR, top = -0.35, pole = 9 },
-    streetLightBroken = { arms = SIDE, top = -0.35, pole = 9, broken = true },
-    streetLightBrokenDestroyed = { arms = SIDE, top = -0.35, pole = 9, broken = true },
-    streetLightClassic = { top = 4.1, pole = 0 },
+    streetLight01 = { arms = SIDE, top = -0.35, pole = 9, thick = 0.25, bracket = -2, size = 1 },
+    streetLight02 = { arms = BOTH, top = -0.35, pole = 9, thick = 0.25, bracket = -2, size = 1 },
+    streetLight03 = { arms = THREE, top = -0.35, pole = 9, thick = 0.25, bracket = -2, size = 1 },
+    streetLight04 = { arms = FOUR, top = -0.35, pole = 9, thick = 0.25, bracket = -2, size = 1 },
+    streetLightBroken = { arms = SIDE, top = -0.35, pole = 9, thick = 0.25, bracket = -2, size = 1, broken = true },
+    streetLightBrokenDestroyed = { arms = SIDE, top = -0.35, pole = 9, thick = 0.25, bracket = -2, size = 1, broken = true },
+    streetLightClassic = { top = 3.35, pole = 0, thick = 0.07, bracket = 3.05, size = 0.55 },
 }
 D8Xmas.StreetPostNames = {}
 for name in pairs(D8Xmas.StreetPosts) do D8Xmas.StreetPostNames[#D8Xmas.StreetPostNames + 1] = name end
@@ -30,6 +33,17 @@ D8Xmas.StreetKinds = {
     { over = 'comet', high = 0.91, scale = 1, post = 'comet', low = -0.65, tall = 0.91, colors = { WARM, GOLD }, drop = 0.4, small = 0.6 },
     { over = 'wreath', high = 1, scale = 1.1, post = 'candycane', low = 0, tall = 2.26, colors = { RED, WHITE }, drop = 0, small = 0.8 },
 }
+
+-- The figures on a post. left, right: how far they reach to both sides of their own zero. ties: where they hang on the
+-- arm: points on their upper edge.
+local HANG = {
+    star = { left = -0.76, right = 0.76, ties = { { 0, 0.8 } } },
+    snowflake = { left = -0.88, right = 0.88, ties = { { 0, 1.02 } } },
+    bell = { left = -0.62, right = 0.62, ties = { { 0, 0.62 } } },
+    comet = { left = -1.76, right = 1.95, ties = { { -1.236, 0.714 }, { 0.8, 0.47 } } },
+    candycane = { left = -0.96, right = 0.12, ties = { { -0.42, 2.26 } } },
+}
+local IRON, GAP, HOOK = '#1c1c1e', 0.1, 0.1            -- colour of the arm, room beside the pole, length of a hook
 
 local ACROSS, ALONG, CLASSIC, NEAREST = 32, 26, 16, 8      -- how far apart two posts of one string stand at the most, and at the least
 D8Xmas.StreetReach = ACROSS                                -- further than this no post has to do with another
@@ -137,6 +151,7 @@ end
 local function newPost(b, kind)
     local p = { key = b.key, x = b.x + 0.5, y = b.y + 0.5, z = b.z + 0.5, kind = kind, dirs = {} }
     for i, arm in ipairs(kind.arms or {}) do p.dirs[i] = turned(arm, b.rotation or 0) end
+    p.slant = (b.rotation or 0) >= 24
     p.cx, p.cz = floor(p.x / 32), floor(p.z / 32)
     if p.dirs[1] then p.ax, p.az = axisOf(-p.dirs[1].z, p.dirs[1].x) end
     return p
@@ -157,7 +172,9 @@ function D8Xmas.StreetAdd(plan, blocks, pause)
     pause = pause or function() end
     for _, b in ipairs(blocks) do
         local kind = D8Xmas.StreetPosts[b.name]
-        if kind and not plan.posts[b.key] then
+        local turn = b.rotation or 0
+        -- a lamp that is mounted lying down on a wall or a ceiling is no post
+        if kind and (turn < 4 or turn >= 24) and not plan.posts[b.key] then
             local p = newPost(b, kind)
             plan.posts[p.key] = p
             plan.count = plan.count + 1
@@ -248,18 +265,63 @@ local function garland(out, p, q, ax, az, kind, along, bare)
         heading = headingOf(ax, az), scale = kind.scale, pattern = pattern } }
 end
 
--- a figure beside a post, on the side of the road, high enough to walk and drive under
-local function onPost(out, p, ax, az, kind, along)
-    local scale = kind.small or 0.8
-    local u = p.dirs[1] or { x = az, z = -ax }
-    local y = p.kind.pole == 0 and p.y + 2.6 or p.y - p.kind.pole + 4.2
+-- The iron arm on a post, as a figure of wires around the middle of the pole. out: 1 or -1, the side it reaches to.
+local function bracket(thick, out, far, hooks)
+    local k = thick > 0.2 and 1.8 or 1            -- heavier on a heavy pole
+    local strokes = {
+        { kind = 'wire', color = IRON, width = 0.035 * k, points = { { 0, 0, 0 }, { out * far, 0, 0 } } },
+        { kind = 'wire', color = IRON, width = 0.025 * k, points = { { 0, 0.35, 0 }, { out * (thick + (far - thick) * 0.6), 0, 0 } } },
+        -- a band around the pole
+        { kind = 'wire', color = IRON, width = 0.04 * k, closed = true, points = {
+            { -thick - 0.01, 0, -thick - 0.01 }, { thick + 0.01, 0, -thick - 0.01 }, { thick + 0.01, 0, thick + 0.01 }, { -thick - 0.01, 0, thick + 0.01 } } },
+    }
+    for _, h in ipairs(hooks) do
+        strokes[#strokes + 1] = { kind = 'wire', color = IRON, width = 0.018 * k, points = { { h[1], 0, 0 }, { h[1], h[2], 0 } } }
+    end
+    return { strokes = strokes }
+end
+
+-- A figure on a post: it hangs on an iron arm, close beside the pole, over the road and not over the houses. ax, az: along
+-- the street, the way it looks. to: the post across, when there is one.
+local function onPost(out, p, ax, az, kind, along, to)
+    local post, hang = p.kind, HANG[kind.post]
+    local scale = (kind.small or 0.8) * post.size * (kind.post == 'comet' and post.size < 1 and 0.8 or 1)
+    local u = { x = az, z = -ax }
+    if to then
+        if (to.x - p.x) * u.x + (to.z - p.z) * u.z < 0 then u = { x = -u.x, z = -u.z } end
+    else
+        local best = 0.3
+        for _, d in ipairs(p.dirs) do          -- the arm of the lamp that reaches most over the road
+            local side = d.x * az - d.z * ax
+            if abs(side) > best then
+                best = abs(side)
+                u = side > 0 and { x = az, z = -ax } or { x = -az, z = ax }
+            end
+        end
+    end
+    local heading = headingOf(ax, az)
+    local a = math.rad(heading)
+    local side = (-math.cos(a) * u.x + math.sin(a) * u.z) > 0 and 1 or -1     -- is that the right or the left of the figure
+    local thick = post.thick * (p.slant and 1.42 or 1)
+    local near = side > 0 and -hang.left or hang.right
+    local d = thick + GAP + near * scale                                        -- from the pole to the zero of the figure
+    local top = -math.huge
+    for _, t in ipairs(hang.ties) do top = math.max(top, t[2]) end
+    local far, hooks = 0, {}
+    for i, t in ipairs(hang.ties) do
+        local x = side * d + t[1] * scale
+        far = math.max(far, abs(x) + 0.06)
+        hooks[i] = { x, (t[2] - top) * scale - HOOK }
+    end
+    local y = p.y + post.bracket
     out[#out + 1] = { id = 'p' .. p.key, x = p.x, z = p.z, along = along, figure = {
-        figure = kind.post, pos = { x = p.x + u.x, y = y - kind.low * scale, z = p.z + u.z },
-        heading = headingOf(ax, az), scale = scale, pattern = p.kind.broken and 'broken' or 'steady' } }
+        figure = kind.post, pos = { x = p.x + u.x * d, y = y - HOOK - top * scale, z = p.z + u.z * d },
+        heading = heading, scale = scale, pattern = post.broken and 'broken' or 'steady' },
+        iron = { figure = bracket(thick, side, far, hooks), pos = { x = p.x, y = y, z = p.z }, heading = heading } }
 end
 
 -- What hangs on this post, and on the string for which it is the first of the two: a list of
--- { id, string = {...} or figure = {...}, x, z, along }. more: also strings in the stretches in between (the last days
+-- { id, string = {...} or figure = {...}, iron = the arm that carries it, x, z, along }. more: also strings in the stretches in between (the last days
 -- before Christmas).
 function D8Xmas.StreetThings(p, more)
     if p.things and p.more == more then return p.things end
@@ -281,7 +343,7 @@ function D8Xmas.StreetThings(p, more)
         local kind, takes, along, turn = (p.dirs[1] and stretch or neighbourhood)((p.x + q.x) / 2, (p.z + q.z) / 2, ax, az)
         -- in between, a string without a figure (two strings cross over a crossing: one of them carries the star)
         if first and (takes or more) then garland(out, p, q, ax, az, kind, along, turn == -1 or not takes) end
-        if not takes and first == (floor(along / STEP) % 4 == 1) then onPost(out, p, ax, az, kind, along) end
+        if not takes and first == (floor(along / STEP) % 4 == 1) then onPost(out, p, ax, az, kind, along, q) end
     elseif p.dirs[1] then
         local u, ax, az = p.dirs[1], p.ax, p.az
         local kind, takes, along, turn = stretch(p.x + u.x * 8, p.z + u.z * 8, ax, az)

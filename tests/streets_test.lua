@@ -66,7 +66,7 @@ local crossing = plan({ post('streetLight01', 65, 69, 25), post('streetLight01',
 check(count(crossing, 's') == 2 and count(crossing, 'm') == 1, 'a crossing: two strings that cross, one star in the middle')
 check(count(plan({ post('streetLight01', 68, 59, 25) }, false), 'p') == 0, 'a corner post alone stays bare')
 local classic = plan({ post('streetLightClassic', 100, 2, 0, 60), post('streetLightClassic', 100, 12, 1, 60) })
-for _, t in ipairs(classic) do if t.string then check(t.string.from.y - t.string.sag > 60 + 4, 'a string between classic posts stays above heads and roofs of cars') end end
+for _, t in ipairs(classic) do if t.string then check(t.string.from.y - t.string.sag > 60 + 3.3, 'a string between classic posts stays above heads and roofs of cars') end end
 local broken = {}
 for i = 0, 7 do broken[#broken + 1] = post(i % 2 == 0 and 'streetLightBroken' or 'streetLight01', 68, 9 + i * 25, 2); broken[#broken + 1] = post('streetLight01', 81, 9 + i * 25, 0) end
 local flick = 0
@@ -98,6 +98,65 @@ for _, plenty in ipairs({ false, true }) do
     end
 end
 check(X.StreetNight(22, 20, 6) and X.StreetNight(3, 20, 6) and not X.StreetNight(12, 20, 6) and not X.StreetNight(6, 20, 6), 'from dusk to dawn')
+
+-- ---- every figure hangs on its post --------------------------------------------------------------------------------
+-- how the figures of Day8 are turned: x to the right for who looks at the front, heading 0 looks north
+local function world_(o, x, y)
+    local a, k = math.rad(o.heading), o.scale or 1
+    return o.pos.x - x * k * math.cos(a), o.pos.y + y * k, o.pos.z + x * k * math.sin(a)
+end
+local WIDE = { star = { -0.76, 0.76, -0.65, 0.8 }, snowflake = { -0.88, 0.88, -1.02, 1.02 }, bell = { -0.62, 0.62, -0.8, 0.84 }, comet = { -1.76, 1.95, -0.65, 0.91 }, candycane = { -0.96, 0.12, 0, 2.26 } }
+local TIES = { star = { { 0, 0.8 } }, snowflake = { { 0, 1.02 } }, bell = { { 0, 0.62 } }, comet = { { -1.236, 0.714 }, { 0.8, 0.47 } }, candycane = { { -0.42, 2.26 } } }
+local met, kindsMet = {}, 0
+for name, post_ in pairs(X.StreetPosts) do
+    for _, turn in ipairs({ 0, 1, 2, 3, 24, 25, 26, 27 }) do
+        for n = 0, 59 do
+            local x, z = (n % 10) * 77 - 300, math.floor(n / 10) * 101 - 200
+            -- alone, and with a post across
+            for _, pair in ipairs({ false, true }) do
+                local posts = { post(name, x, z, turn, 69) }
+                if pair and turn < 4 then
+                    local a = math.rad(turn * 90)
+                    posts[2] = post(name, x - math.floor(13 * math.cos(a) + 0.5), z + math.floor(13 * math.sin(a) + 0.5), (turn + 2) % 4, 69)
+                end
+                for _, t in ipairs(plan(posts, true)) do
+                    if t.id:sub(1, 1) == 'p' then
+                        local f, w, at = t.figure, WIDE[t.figure.figure], nil
+                        for _, p in ipairs(posts) do if t.id == 'p' .. p.key then at = p end end
+                        local cx, cy, cz = at.x + 0.5, at.y + 0.5, at.z + 0.5
+                        local thick = name == 'streetLightClassic' and 0.07 or 0.25
+                        local near, far = math.huge, 0
+                        for _, ex in ipairs({ w[1], w[2] }) do
+                            local px, _, pz = world_(f, ex, 0)
+                            local d = math.sqrt((px - cx) ^ 2 + (pz - cz) ^ 2)
+                            near, far = math.min(near, d), math.max(far, d)
+                        end
+                        local what = name .. ' ' .. f.figure .. ' turn ' .. turn .. ': '
+                        check(near - thick >= 0.05 and near - thick <= 0.25, what .. 'close beside the pole, not in it and not loose')
+                        check(far < 3, what .. 'not far over the road')
+                        local top, low = f.pos.y + w[4] * f.scale, f.pos.y + w[3] * f.scale
+                        if name == 'streetLightClassic' then
+                            check(top < cy + 3.5 and low > at.y + 2.1 and far <= 1.3, what .. 'under the lantern, above heads, small enough')
+                        else check(top < cy - 1.67 and low > cy - 5, what .. 'under the lamp and its arm, on the pole') end
+                        -- each hook ends where the figure is, and starts on the arm
+                        local strokes = t.iron.figure.strokes
+                        for i, tie in ipairs(TIES[f.figure]) do
+                            local tx, ty, tz = world_(f, tie[1], tie[2])
+                            local hook = strokes[3 + i].points
+                            local hx, hy, hz = world_(t.iron, hook[2][1], hook[2][2])
+                            check(math.abs(tx - hx) + math.abs(ty - hy) + math.abs(tz - hz) < 0.01, what .. 'the hook holds the figure')
+                            check(math.abs(hook[1][1]) <= math.abs(strokes[1].points[2][1]) and hook[1][1] * strokes[1].points[2][1] >= 0, what .. 'the hook is on the arm')
+                        end
+                        check(t.iron.pos.x == cx and t.iron.pos.z == cz, what .. 'the arm is on the pole')
+                        if not met[name .. f.figure] then met[name .. f.figure] = true; kindsMet = kindsMet + 1 end
+                    end
+                end
+            end
+        end
+    end
+end
+check(kindsMet >= 30, 'nearly every figure was seen on every kind of post: ' .. kindsMet .. ' of 35')
+check(#plan({ post('streetLight01', 10, 10, 12), post('streetLightClassic', 40, 10, 16) }, true) == 0, 'a lamp that lies on a wall is no post')
 
 -- ---- the server --------------------------------------------------------------------------------------------------
 load_('config.default.lua')
@@ -159,7 +218,7 @@ local function run(ms, speed)
         me.z = me.z + (speed or 0) * d / 1000
     end
 end
-local function number(f) local n = 0; for _, l in pairs(lights) do if not f or f(l) then n = n + 1 end end; return n end
+local function number(f) local n = 0; for id, l in pairs(lights) do if id:sub(1, 7) == 'street:' and (not f or f(l)) then n = n + 1 end end; return n end
 run(6000); check(number() == 0, 'nothing before the server spoke')
 net['d8-christmas:streets']('off', false, 100, 90, true); run(4000)
 local there = number()
@@ -170,7 +229,7 @@ local first = number(function(l) return l.on end)
 run(12000)
 check(first < there and number(function(l) return l.on end) == there, 'they go on one after the other, and then all burn')
 local times, kinds = {}, 0
-for _, l in pairs(lights) do if not times[l.at] then times[l.at] = true; kinds = kinds + 1 end end
+for id, l in pairs(lights) do if id:sub(1, 5) ~= 'iron:' and not times[l.at] then times[l.at] = true; kinds = kinds + 1 end end
 check(kinds >= 3, 'in a wave along the street')
 local moments, squares = 0, {}
 for k in pairs(rebuilt) do moments = moments + 1; squares[k:match('^[^@]+')] = (squares[k:match('^[^@]+')] or 0) + 1 end
