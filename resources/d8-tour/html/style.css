@@ -338,7 +338,7 @@ html, body {
 /* ---------------------------------------------------------------- the film: the story never covers the subject */
 #card { width: min(32vw, 600px); }
 /* a screen in the middle: the story to the left of it, in the middle of the height */
-#stage.spot:not(.spotFrame) #card { left: 3vw; bottom: 50%; width: min(24vw, 460px); transform: translateY(50%); }
+#stage.spot:not(.spotFrame) #card { left: var(--gap); bottom: 50%; width: min(24vw, 460px); transform: translateY(50%); }
 #stage.spot:not(.spotFrame) #card.show { transform: translateY(50%); }
 /* a full-screen page in the frame, or a stop without bars: the story is a caption on one line at the bottom */
 #stage.spotFrame #card, #stage.nobars #card {
@@ -359,3 +359,38 @@ html, body {
 /* a chapter card on the black screen: larger, the chapter's line under it */
 #stage.chapter .fadeTitle { font-size: clamp(54px, 4.8vw, 104px); }
 #stage.chapter .fadeTag { text-transform: none; letter-spacing: 0.02em; font-size: clamp(20px, 1.35vw, 30px); color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- the cold open: the title out of the light */
+#cold {
+  --cold: 6s;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 6;
+}
+#cold.on { animation: coldIn var(--cold) ease both; }
+.coldTitle {
+  font-family: var(--head);
+  font-size: clamp(96px, 11vw, 220px);
+  letter-spacing: 0.12em;
+  line-height: 1;
+  margin: 10px 0 12px;
+  color: transparent;
+  background: linear-gradient(100deg, #fff 0%, #fff 40%, var(--signal) 50%, #fff 60%, #fff 100%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: 0 0 60px rgba(255, 200, 120, 0.35);
+}
+#cold.on .coldTitle { animation: coldSweep var(--cold) ease-out both; }
+.coldText { font-size: clamp(20px, 1.5vw, 32px); letter-spacing: 0.06em; color: var(--ink-2); }
+@keyframes coldIn {
+  0% { opacity: 0; filter: blur(14px) brightness(2.4); letter-spacing: 0.3em; }
+  22% { opacity: 1; filter: none; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes coldSweep { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }

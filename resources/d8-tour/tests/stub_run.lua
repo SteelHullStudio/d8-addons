@@ -357,8 +357,11 @@ local function newClient()
     C.GetCinematicCameraState = function() return nil end
     C.SetHudHidden = function(on) G.hud = on end
     C.SetHudComponentVisible = function(name, on) if name == 'chat' then G.chat = on end end
-    C.SetPostProcess = function(o) G.look = o return true end
-    C.ClearPostProcess = function() G.look = nil return true end
+    G.looks, G.lookClears, G.lights, G.lightsOff, G.resumes = {}, {}, {}, {}, 0
+    C.SetPostProcess = function(o) G.looks[#G.looks + 1] = o if not (o and o.id) then G.look = o end return true end
+    C.ClearPostProcess = function(id) G.lookClears[#G.lookClears + 1] = id or 'all' if id == nil then G.look = nil end return true end
+    C.AddLightFigure = function(id, o) G.lights[#G.lights + 1] = { id = id, o = o } return true end
+    C.RemoveLights = function(id) G.lightsOff[#G.lightsOff + 1] = id return true end
     C.AddLocalItem = function(item, n) G.given[#G.given + 1] = item return true end
     C.TakeLocalItem = function(item, n) G.taken[#G.taken + 1] = item return true end
     C.PlayerPedId = function() return 1 end
@@ -382,6 +385,7 @@ local function newClient()
             if not best or best.wake > untilMs then G.now = untilMs return end
             table.remove(G.threads, bi)
             if best.wake > G.now then G.now = best.wake end
+            G.resumes = G.resumes + 1
             local ok, wait = coroutine.resume(best.co)
             if not ok then error('client thread failed: ' .. tostring(wait)) end
             if coroutine.status(best.co) ~= 'dead' then G.threads[#G.threads + 1] = { co = best.co, wake = G.now + math.max(1, wait or 0) } end
@@ -714,6 +718,105 @@ do
         end
     end
     check(ok, 'film: every screen gives the spotlight back by itself when the tour stops or restarts')
+end
+
+-- 27. the cold open: before stop 1 a crane over the waiting spot with the title; the stop comes after it
+do
+    local G = newClient()
+    local d = filmWelcome({ { scene = 'd8-world-town', title = 'A Day8 server' } })
+    d.options.coldOpen = { enabled = true, seconds = 6, title = 'DAY8', camera = { from = { pos = { 0, 12, 0 } }, pos = { -22, -70, -28 } } }
+    G.net['d8-tour:welcome'](d)
+    local cams = #G.cams
+    G.click('start')
+    local co = G.page('coldOpen')[1]
+    check(co and co.title == 'DAY8' and co.seconds == 6, 'cold open: the title card')
+    local cam = G.cams[#G.cams]
+    check(#G.cams == cams + 1 and cam.from and cam.from.pos.y == 252 and cam.pos.y == 170, 'cold open: a crane down from above the waiting spot')
+    G.step(5000)
+    check(#G.plays() == 0, 'cold open: the first stop waits for it')
+    G.step(2000)
+    check(G.plays()[1] == 1, 'cold open: then stop 1')
+    local G2 = newClient()
+    G2.net['d8-tour:welcome'](d)
+    G2.click('start')
+    G2.click('pick', { i = 1 })
+    G2.step(8000)
+    check(#G2.plays() == 1, 'cold open: a pick cuts it short, stop 1 is asked once')
+end
+
+-- 28. light per shot: the vignette look and the key lamp above the camera, both gone when the stop ends; none on a full page
+do
+    local G = newClient()
+    local d = filmWelcome({ { scene = 'd8-world-town', title = 'A Day8 server' },
+        { scene = 'd8-map', title = 'Map', spotlight = { resource = 'd8-map', place = 'frame' } } })
+    d.options.shotLook = { vignette = { intensity = 0.42 } }
+    d.options.keyLight = { enabled = true, color = '#ffd7a8', brightness = 1.6, above = 1.2 }
+    G.net['d8-tour:welcome'](d)
+    G.click('start')
+    G.step(1000)
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    G.step(500)
+    local look = G.looks[#G.looks]
+    check(look and look.id == 'd8-tour-shot' and look.vignette.intensity == 0.42 and look.priority == 10, 'light: the shot look over the tour look')
+    local key = G.lights[#G.lights]
+    local cam = G.cams[#G.cams]
+    check(key and key.id == 'd8-tour-key' and math.abs(key.o.pos.y - (cam.pos.y + 1.2)) < 1e-6 and key.o.brightness == 1.6,
+        'light: a warm key lamp just above the camera')
+    G.step(20000)   -- on to the map
+    local cleared = false
+    for _, id in ipairs(G.lookClears) do if id == 'd8-tour-shot' then cleared = true end end
+    local off = false
+    for _, id in ipairs(G.lightsOff) do if id == 'd8-tour-key' then off = true end end
+    check(cleared and off, 'light: both go when the stop ends')
+    G.net['d8-tour:ready'](2, { ox = 1050, oy = 60, oz = 692 })
+    local n = #G.lights
+    G.step(3000)
+    check(#G.lights == n, 'light: no key lamp on a full-screen page')
+end
+
+-- 29. the outro: a crane up and back over the last stop with a warmer look
+do
+    local G = newClient()
+    local d = filmWelcome({ { scene = 'd8-world-town', title = 'A Day8 server' } })
+    d.options.outroCrane = { rise = 34, back = 26, yaw = 225, seconds = 12 }
+    d.options.outroLook = { colorGrading = { temperature = 14 } }
+    G.net['d8-tour:welcome'](d)
+    G.click('start')
+    G.step(1000)
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    G.step(60000)
+    local cam = G.cams[#G.cams]
+    check(#G.page('outro') == 1 and cam.pos.y == 94 and cam.duration == 12 and cam.lookAt.y == 62, 'outro: the crane rises over the last stop')
+    local look = G.looks[#G.looks]
+    check(look and look.colorGrading and look.colorGrading.temperature == 14, 'outro: the warmer look')
+end
+
+-- 30. a camera move costs no frames: while the camera flies and a view rests, the tour wakes at most 10 times a second
+do
+    local G = newClient()
+    G.net['d8-tour:welcome'](filmWelcome({ { scene = 'd8-world-town', title = 'A Day8 server' } }))
+    G.click('start')
+    G.step(1000)
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    local before, t0 = G.resumes, G.now
+    G.step(8000)   -- the scene's 5 s camera move and the first view
+    local perSecond = (G.resumes - before) / ((G.now - t0) / 1000)
+    check(perSecond <= 10.5, ('frames: %.1f wakes a second during a camera move (no per-frame Lua)'):format(perSecond))
+end
+
+-- 31. the style chapter skips itself while no style resource runs, even when it is on
+do
+    local W = newWorld({ config = { StyleChapter = { Enabled = true, Stops = { { resource = 'd8-ui-absent', title = 'Absent' } } } } })
+    W.join(1)
+    local chapters, demos = 0, 0
+    for _, st in ipairs(W.last('d8-tour:welcome', 1).args[1].stops) do
+        if st.chapter == 'Menus in your style' then chapters = chapters + 1 end
+        if st.demo then demos = demos + 1 end
+    end
+    check(chapters == 0 and demos == 0, 'styles: on, but no style resource runs: no card and no stop')
+    local env = setmetatable({ Config = {} }, { __index = _G })
+    run(dir .. '/config.default.lua', env)
+    check(env.Config.Sound and env.Config.Sound.enabled == false, 'sound: off by default')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

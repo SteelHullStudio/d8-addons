@@ -103,6 +103,7 @@ local function buildStops()
                     chapter = stop.chapter, chapterText = stop.chapterText,
                     spotlight = spotlightOf(stop.spotlight), bars = stop.bars ~= false,
                     beats = beatsOf(stop.beats), demo = stop.demo, noShots = stop.noShots == true or nil,
+                    look = stop.look, key = stop.key,
                 }
             end
         end
@@ -406,7 +407,7 @@ local function welcome(src)
     local list = {}
     for i, s in ipairs(t.stops) do
         list[i] = { title = s.title, text = s.text, tag = s.tag, scene = s.scene, chapter = s.chapter, chapterText = s.chapterText,
-            spotlight = s.spotlight, bars = s.bars, beats = s.beats, demo = s.demo, noShots = s.noShots }
+            spotlight = s.spotlight, bars = s.bars, beats = s.beats, demo = s.demo, noShots = s.noShots, look = s.look, key = s.key }
     end
     TriggerClientEvent('d8-tour:welcome', src, {
         stops = list,
@@ -425,6 +426,12 @@ local function welcome(src)
             spotlightScale = tonumber(cfg('SpotlightScale', 2)) or 2,
             dim = tonumber(cfg('SpotlightDim', 0.55)) or 0.55,
             beatSeconds = tonumber(cfg('BeatSeconds', 5)) or 5,
+            coldOpen = cfg('ColdOpen', nil),
+            outroCrane = cfg('OutroCrane', nil),
+            outroLook = cfg('OutroLook', nil),
+            shotLook = cfg('ShotLook', nil),
+            keyLight = cfg('KeyLight', nil),
+            sound = cfg('Sound', nil),
             styleSeconds = tonumber((type(cfg('StyleChapter', nil)) == 'table' and cfg('StyleChapter', {}).StepSeconds) or 2.5) or 2.5,
         },
     })

@@ -141,6 +141,14 @@ luajit tests/stub_run.lua <path to resources/d8-tour>
 
 runs the server director and the visitor's game against stub natives and d8-showcase's real scenes.
 
+`tests/page_check.html` checks the page itself: it stacks the tour page over the minimap, map and quick-sort pages
+the way Day8 stacks resource pages, plays a spotlight, a framed page, a raised strip and the cold open, and says
+whether anything lies under the bars. Serve the resources folder over http and open it at 1920x1080 and 1280x800:
+
+```
+python3 -m http.server 8000 --directory resources   # then http://localhost:8000/d8-tour/tests/page_check.html
+```
+
 ## Credits
 
 Fonts: Saira Stencil One and Barlow Condensed, SIL Open Font License (see `html/fonts/`).
