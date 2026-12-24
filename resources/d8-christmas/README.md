@@ -42,6 +42,8 @@ presents, the chance per kind of container, and what is in a present.
 | `Presents` | How often, how many, how near, and how long they stay |
 | `Loot` | The chance in percent for each kind of container |
 | `Gifts` | What can be in a present |
+| `Music` | Which list d8-radio plays: our carols, Christmas radio, or a list of your own |
+| `Snow` | How much snow lies, and how fast it comes |
 | `Santa` | From what hour on Christmas Eve, how often, how high and how fast |
 
 ## Good to know
@@ -60,5 +62,4 @@ Another resource can ask: `exports['d8-christmas']:IsChristmas()` and `:GetPhase
 
 ## Made by us
 
-The models, icons and tunes are our own, made by the scripts in `tools/christmas`. The carols are old songs in the public
-domain. MIT, like all our add-ons. Fonts: Saira Stencil One and Barlow Condensed (SIL Open Font License).
+The models, icons and tunes are our own, made by the scripts in `tools/christmas`. MIT, like all our add-ons. Fonts: Saira Stencil One and Barlow Condensed (SIL Open Font License).

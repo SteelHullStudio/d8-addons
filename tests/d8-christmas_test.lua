@@ -316,10 +316,13 @@ call('d8-christmas:try', 1, 'santa'); check(#sent('d8-christmas:sleigh') == 0, '
 -- d8-weather and d8-radio, when they are there
 -- ---------------------------------------------------------------------------------------------------------------
 resources['d8-weather'] = { WhiteChristmas = function(_, on) calls[#calls + 1] = 'snow ' .. tostring(on) return true end }
-resources['d8-radio'] = { PlayOnSpeakers = function(_, o) calls[#calls + 1] = 'play ' .. o.list return 5 end, StopOnSpeakers = function(_, id) calls[#calls + 1] = 'stop ' .. id end }
+resources['d8-radio'] = { PlayOnSpeakers = function(_, o) calls[#calls + 1] = 'play ' .. o.list .. ' ' .. tostring(o.resource) return 5 end, StopOnSpeakers = function(_, id) calls[#calls + 1] = 'stop ' .. id end }
 set(12, 24, 12); start(); go()
-check(Xmas.on('snow') and Xmas.on('music') and calls[1] == 'snow true' and calls[2] == 'play carols', 'snow and carols are asked from the resources that make them')
+check(Xmas.on('snow') and Xmas.on('music') and calls[1] == 'snow true' and calls[2] == 'play christmas d8-christmas', 'snow and carols are asked from the resources that make them')
 raise('onResourceStop', 'd8-christmas'); table.sort(calls); check(calls[3] == 'snow true' and calls[2] == 'snow false' and calls[4] == 'stop 5', 'and given back')
+calls = {}; resources['d8-weather'].SetWhiteChristmas = function(_, on, o) calls[#calls + 1] = 'cover ' .. tostring(on) .. ' ' .. tostring(o and o.amount) return true end
+set(12, 31, 23); start(); go(); check(calls[1] == 'cover true 1' and calls[2] == 'play christmas d8-christmas', 'the newer name of the snow export goes first')
+run(3700000); check(#calls == 3 and calls[3] == 'play newyear d8-christmas', 'at midnight the song of New Year takes over'); set(12, 24, 12)
 resources['d8-weather'] = {}; start(); go(); check(Xmas.missing('snow') == 'needs a newer d8-weather', 'an older d8-weather is told apart')
 resources = {}
 

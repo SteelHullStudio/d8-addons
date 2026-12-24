@@ -58,6 +58,7 @@ end
 function Xmas.refresh()
     local now = D8Xmas.Now(Config.Season)
     Xmas.now = now
+    local before = Xmas.phase
     Xmas.phase = D8Xmas.Phase(now.date)
     local active = D8Xmas.Active(Config.Season, now, saved.force or Config.Force)
     if active ~= Xmas.active then
@@ -73,6 +74,8 @@ function Xmas.refresh()
         elseif not should and running[id] then
             running[id] = nil
             call(id, 'stop')
+        elseif running[id] and before ~= Xmas.phase then
+            call(id, 'phase')
         end
     end
 end

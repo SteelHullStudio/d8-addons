@@ -135,8 +135,13 @@ Config = {
         { item = 'resourceCoal', count = { 3, 10 }, chance = 4 },     -- somebody was naughty
     },
 
-    -- Carols from the speakers, by d8-radio 0.2.0 or newer. List: a list of d8-radio, or your own { 'link', 'link' }.
-    Music = { List = 'carols', Volume = 0.5, Shuffle = true },
+    -- Carols from the speakers in the world, by d8-radio 0.2.0 or newer. List: 'christmas' (our own carols), 'radio'
+    -- (Christmas stations on the internet, and our own carols when none answers), 'carols' (all of them, with the song of
+    -- New Year's Eve), or a list of your own. From and To: hours of the day in the game, e.g. From = 17, To = 2.
+    Music = { List = 'christmas', NewYear = 'newyear', Volume = 0.5, Shuffle = true, From = nil, To = nil },
+
+    -- Snow on the ground, by d8-weather. Amount: 0 to 1. Melt: seconds to come and to go.
+    Snow = { Amount = 1, Melt = 120 },
 
     -- Santa on Christmas Eve (24 December): from this hour of the server's clock, every so many minutes, over every group
     -- of players. Needs Day8Core 0.7.226 or newer.
