@@ -230,11 +230,52 @@ local function spotlightOff(res)
     page('spot', { on = false })
 end
 
+-- A menu style's demo (its ShowcaseDemo export): step 1, 2, ... with fixed demo data; nil ends it.
+local function demoStep(res, step)
+    local ok, n = pcall(function() local e = exports[res]; return e.ShowcaseDemo(e, step) end)
+    if not ok then log(('[%s] ShowcaseDemo: %s'):format(res, tostring(n))) return nil end
+    return tonumber(n)
+end
+
+local function demoOff(res)
+    if res then demoStep(res, nil) end
+end
+
+-- The views of a stop with beats (the opening): one caption after another, each with its own camera move.
+local function runBeats(tk, sc, beats)
+    for n, b in ipairs(beats) do
+        local seconds = tonumber(b.seconds) or tour.opts.beatSeconds
+        if type(b.camera) == 'table' then
+            local c = cameraOpts(sc, b.camera)
+            if c then
+                c.duration = tonumber(c.duration) or seconds
+                SetCinematicCamera(c)
+            end
+        end
+        page('beat', { n = n, total = #beats, kicker = b.kicker, title = b.title, text = b.text, seconds = seconds })
+        if not linger(tk, seconds) then return false end
+    end
+    return true
+end
+
+-- The views of a menu style's stop: every demo step it has.
+local function runDemo(tk, sc, res)
+    sc.demo = res
+    local total = demoStep(res, 1) or 1
+    for n = 1, math.max(1, math.min(total, 12)) do
+        if n > 1 then demoStep(res, n) end
+        page('view', { n = n, total = total, seconds = tour.opts.styleSeconds })
+        if not linger(tk, tour.opts.styleSeconds) then return false end
+    end
+    return true
+end
+
 -- The stop that ends: its scene's cleanup, the items it gave back, the cursor back on the tour page.
 local function finishCurrent()
     if not tour or not tour.sc then return end
     local sc, def = tour.sc, tour.def
     tour.sc, tour.def = nil, nil
+    demoOff(sc.demo)
     spotlightOff(sc.spot)
     CreateThread(function()
         doActions(nil, sc, def and def.cleanup)
@@ -268,8 +309,18 @@ local function runStop(tk, i, info)
     if not doActions(tk, sc, def.setup) then return end
     sc.spot = spotlightOn(stop)
     focus()
+    -- the opening's beats, or a menu style's demo, instead of the scene's shots
+    local special = false
+    if type(stop.beats) == 'table' and #stop.beats > 0 then
+        if not runBeats(tk, sc, stop.beats) then return end
+        special = true
+    end
+    if type(stop.demo) == 'string' then
+        if not runDemo(tk, sc, stop.demo) then return end
+        special = true
+    end
     -- the views: every shot of the scene, except the 'full' ones (the same view with the HUD, for pictures)
-    local views, shots = 0, def.shots or {}
+    local views, shots = 0, (special or stop.noShots) and {} or (def.shots or {})
     local count = 0
     for _, shot in ipairs(shots) do if (shot.mode or 'clean') ~= 'full' then count = count + 1 end end
     for _, shot in ipairs(shots) do
@@ -289,7 +340,7 @@ local function runStop(tk, i, info)
             if not linger(tk, tour.opts.shotSeconds) then return end
         end
     end
-    if views == 0 then
+    if views == 0 and not special then
         page('view', { n = 1, total = 1, seconds = tour.opts.shotSeconds })
         if not linger(tk, tour.opts.shotSeconds) then return end
     end
@@ -362,7 +413,8 @@ RegisterNetEvent('d8-tour:welcome', function(data)
             eyeHeight = tonumber(opts.eyeHeight) or 1.62, fadeSeconds = tonumber(opts.fadeSeconds) or 0.35,
             chapterSeconds = tonumber(opts.chapterSeconds) or 2, spotlightScale = tonumber(opts.spotlightScale) or 2,
             safe = type(opts.safe) == 'table' and opts.safe or { top = 0.12, bottom = 0.12, side = 0.04 },
-            dim = tonumber(opts.dim) or 0.55 } }
+            dim = tonumber(opts.dim) or 0.55, beatSeconds = tonumber(opts.beatSeconds) or 5,
+            styleSeconds = tonumber(opts.styleSeconds) or 2.5 } }
     call('SetHudHidden', true)
     if opts.hideChat then call('SetHudComponentVisible', 'chat', false) end
     if type(opts.look) == 'table' then call('SetPostProcess', opts.look) end
@@ -405,6 +457,7 @@ local function endTour()
     local sc, def = tour.sc, tour.def
     tour = nil
     if sc then
+        demoOff(sc.demo)
         spotlightOff(sc.spot)
         doActions(nil, sc, def and def.cleanup)
         for _, g in ipairs(sc.given or {}) do call('TakeLocalItem', g[1], g[2]) end

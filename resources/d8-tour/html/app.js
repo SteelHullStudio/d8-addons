@@ -181,6 +181,15 @@
       setTimeout(() => $('card').classList.add('show'), 250);
     },
 
+    // a beat of the opening: the card tells the next part of the story
+    beat(d) {
+      setText('stopTag', d.kicker || '');
+      if (d.title) setText('stopTitle', d.title);
+      setText('stopText', d.text || '');
+      renderViews(Number(d.n) || 1, Number(d.total) || 1);
+      startProgress(d.seconds);
+    },
+
     view(d) {
       renderViews(Number(d.n) || 1, Number(d.total) || 1);
       startProgress(d.seconds);

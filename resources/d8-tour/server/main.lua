@@ -51,7 +51,42 @@ local function buildStops()
         local hole = type(v.hole) == 'table' and { w = tonumber(v.hole.w or v.hole[1]), h = tonumber(v.hole.h or v.hole[2]) } or nil
         return { resource = v.resource or v[1], place = v.place, scale = tonumber(v.scale), hole = hole }
     end
+    -- beats: a few captions one after another while the camera rests (the opening), each with its own camera move
+    local function beatsOf(v)
+        if type(v) ~= 'table' then return nil end
+        local out = {}
+        for _, b in ipairs(v) do
+            if type(b) == 'table' then
+                out[#out + 1] = { kicker = b.kicker, title = b.title, text = b.text, seconds = tonumber(b.seconds), camera = b.camera }
+            end
+        end
+        return #out > 0 and out or nil
+    end
+    -- the menu styles (Config.StyleChapter): one stop per style resource that is started, where the Stops list has
+    -- { styles = true }; off by default until those resources exist
+    local entries = {}
+    local styles = cfg('StyleChapter', {})
+    if type(styles) ~= 'table' then styles = {} end
     for _, entry in ipairs(cfg('Stops', {})) do
+        if type(entry) == 'table' and entry.styles then
+            if styles.Enabled == true then
+                local first = true
+                for _, st in ipairs(styles.Stops or {}) do
+                    if type(st) == 'table' and type(st.resource) == 'string' and started(st.resource) then
+                        entries[#entries + 1] = { scene = styles.Scene or 'd8-world-town', title = st.title or st.resource,
+                            text = st.text or '', tag = st.resource, demo = st.resource, noShots = true,
+                            chapter = first and (styles.Chapter or 'Menus in your style') or nil,
+                            chapterText = first and (styles.ChapterText or 'One server, any look') or nil,
+                            spotlight = { resource = st.resource, place = st.place, scale = st.scale, hole = st.hole } }
+                        first = false
+                    end
+                end
+            end
+        else
+            entries[#entries + 1] = entry
+        end
+    end
+    for _, entry in ipairs(entries) do
         local stop = type(entry) == 'table' and entry or { scene = entry }
         local ok, def = pcall(function() return sc:GetScene(stop.scene) end)
         if ok and type(def) == 'table' then
@@ -64,9 +99,10 @@ local function buildStops()
                     scene = stop.scene,
                     title = stop.title or def.title or stop.scene,
                     text = stop.text or def.caption or '',
-                    tag = def.resource or stop.scene,
+                    tag = stop.tag or def.resource or stop.scene,
                     chapter = stop.chapter, chapterText = stop.chapterText,
                     spotlight = spotlightOf(stop.spotlight), bars = stop.bars ~= false,
+                    beats = beatsOf(stop.beats), demo = stop.demo, noShots = stop.noShots == true or nil,
                 }
             end
         end
@@ -370,7 +406,7 @@ local function welcome(src)
     local list = {}
     for i, s in ipairs(t.stops) do
         list[i] = { title = s.title, text = s.text, tag = s.tag, scene = s.scene, chapter = s.chapter, chapterText = s.chapterText,
-            spotlight = s.spotlight, bars = s.bars }
+            spotlight = s.spotlight, bars = s.bars, beats = s.beats, demo = s.demo, noShots = s.noShots }
     end
     TriggerClientEvent('d8-tour:welcome', src, {
         stops = list,
@@ -388,6 +424,8 @@ local function welcome(src)
             safe = cfg('SafeFrame', nil),
             spotlightScale = tonumber(cfg('SpotlightScale', 2)) or 2,
             dim = tonumber(cfg('SpotlightDim', 0.55)) or 0.55,
+            beatSeconds = tonumber(cfg('BeatSeconds', 5)) or 5,
+            styleSeconds = tonumber((type(cfg('StyleChapter', nil)) == 'table' and cfg('StyleChapter', {}).StepSeconds) or 2.5) or 2.5,
         },
     })
     log(('%s starts the tour (%d stops)'):format(nameOf(src), #list))

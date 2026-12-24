@@ -159,11 +159,17 @@ do
     local env = setmetatable({ Config = {} }, { __index = _G })
     run(dir .. '/config.default.lua', env)
     local missing = {}
-    for _, s in ipairs(env.Config.Stops) do if not SCENES[s.scene] then missing[#missing + 1] = s.scene end end
+    local scenes = 0
+    for _, s in ipairs(env.Config.Stops) do
+        if not s.styles then
+            scenes = scenes + 1
+            if not SCENES[s.scene] then missing[#missing + 1] = tostring(s.scene) end
+        end
+    end
     check(#missing == 0, 'every stop is a d8-showcase scene' .. (#missing > 0 and (' (missing: ' .. table.concat(missing, ', ') .. ')') or ''))
     local W = newWorld()
     check(W.joinHold and W.joinHold.position and W.joinHold.position.y == 240, 'start: joins are held at the waiting spot')
-    local n = #env.Config.Stops - 1   -- the example resource does not run here
+    local n = scenes - 1   -- the example resource does not run here; the style chapter is off
     local found = false
     for _, l in ipairs(W.log) do if l:find(n .. ' stops', 1, true) then found = true end end
     check(found, 'start: a stop whose resource is not here is left out (' .. n .. ' stops)')
@@ -361,6 +367,7 @@ local function newClient()
         if res == 'd8-showcase' then return { GetSceneJson = function(_, id) return SCENES[id] and ('scene:' .. id) or nil end } end
         return setmetatable({}, { __index = function(_, fn) return function(_, ...)
             G.exportCalls[#G.exportCalls + 1] = { res = res, fn = fn, args = { ... } }
+            if fn == 'ShowcaseDemo' then return G.demoSteps end
         end end })
     end })
     C.json = { decode = function(text) return SCENES[text:sub(7)] end }
@@ -607,6 +614,106 @@ do
         end
     end
     check(ok, 'film: eight screens take SetSpotlight, and give it up when its owner stops')
+end
+
+-- 24. the opening: the first stop tells what Day8 does for a plain game and for a modded one, in beats
+do
+    local env = setmetatable({ Config = {} }, { __index = _G })
+    run(dir .. '/config.default.lua', env)
+    local first = env.Config.Stops[1]
+    local kinds = {}
+    for _, b in ipairs(first.beats or {}) do kinds[#kinds + 1] = b.kicker end
+    check(kinds[1] == 'Plain game' and kinds[2] == 'Modded game', 'opening: plain game first, then modded, before any feature')
+    local total = env.Config.ChapterSeconds + env.Config.FadeSeconds
+    for _, b in ipairs(first.beats) do total = total + (b.seconds or env.Config.BeatSeconds) end
+    local cam = SCENES[first.scene].camera
+    total = total + (cam and cam.duration or 0)
+    check(total >= 16 and total <= 24, ('opening: about 20 seconds (%.1f)'):format(total))
+    check(env.Config.StyleChapter and env.Config.StyleChapter.Enabled == false, 'styles: the chapter is off by default')
+
+    local G = newClient()
+    local d = filmWelcome({ { scene = 'd8-world-town', title = 'A Day8 server', beats = {
+        { kicker = 'Plain game', text = 'a', seconds = 4, camera = { pos = { 1, 2, 3 }, lookAt = { 0, 0, 0 } } },
+        { kicker = 'Modded game', text = 'b', seconds = 4 } } } })
+    G.net['d8-tour:welcome'](d)
+    G.click('start')
+    G.step(1000)
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    G.step(30000)
+    local beats = G.page('beat')
+    check(#beats == 2 and beats[1].kicker == 'Plain game' and beats[2].kicker == 'Modded game', 'opening client: the beats in order')
+    check(#G.page('view') == 0, 'opening client: the beats are the views (the scene\'s shots are not shown again)')
+end
+
+-- 25. the style chapter: on, it adds one stop per started style with a chapter card, the demo steps run and end
+do
+    local W = newWorld({ started = { ['d8-ui-test'] = true }, config = { StyleChapter = { Enabled = true, Scene = 'd8-world-town',
+        Stops = { { resource = 'd8-ui-test', title = 'Test style' }, { resource = 'd8-ui-absent', title = 'Absent' } } } } })
+    W.join(1)
+    local list = W.last('d8-tour:welcome', 1).args[1].stops
+    local found, absent = nil, false
+    for _, st in ipairs(list) do
+        if st.demo == 'd8-ui-test' then found = st end
+        if st.demo == 'd8-ui-absent' then absent = true end
+    end
+    check(found and found.chapter == 'Menus in your style' and found.spotlight.resource == 'd8-ui-test' and not absent,
+        'styles: a started style is a stop with the chapter card; one that is not started is left out')
+    local W2 = newWorld()
+    W2.join(1)
+    local none = true
+    for _, st in ipairs(W2.last('d8-tour:welcome', 1).args[1].stops) do if st.demo then none = false end end
+    check(none, 'styles: off, no style stops')
+
+    local G = newClient()
+    G.demoSteps = 3
+    G.net['d8-tour:welcome'](filmWelcome({ { scene = 'd8-world-town', title = 'Test style', demo = 'd8-ui-test', noShots = true,
+        spotlight = { resource = 'd8-ui-test' } }, { scene = 'd8-tv', title = 'TV' } }))
+    G.click('start')
+    G.step(1000)
+    G.net['d8-tour:ready'](1, { ox = 1050, oy = 60, oz = 692 })
+    G.step(40000)
+    local steps, ended = {}, false
+    for _, c in ipairs(G.exportCalls) do
+        if c.res == 'd8-ui-test' and c.fn == 'ShowcaseDemo' then
+            if c.args[1] == nil then ended = true else steps[#steps + 1] = c.args[1] end
+        end
+    end
+    check(#steps == 3 and steps[3] == 3, 'styles client: every demo step of the style (' .. #steps .. ')')
+    check(ended, 'styles client: the demo ends when the stop does')
+end
+
+-- 26. SetSpotlight in the eight screens: it moves the page, and gives it back by itself when its owner stops
+--     (a tour that stops or restarts), not when another resource stops
+do
+    local ok = true
+    for _, r in ipairs({ 'd8-minimap', 'd8-radar', 'd8-weight', 'd8-crops', 'd8-map', 'd8-buildassist', 'd8-autosort', 'd8-doors' }) do
+        local f = io.open(dir .. '/../' .. r .. '/client/main.lua')
+        local text = f:read('*a')
+        f:close()
+        local block = text:sub((text:find('-- For films and showcases', 1, true)) or #text + 1)
+        local sent, ex, stopH = {}, {}, nil
+        local env = setmetatable({
+            SendNUIMessage = function(m) sent[#sent + 1] = m end,
+            exports = function(name, fn) ex[name] = fn end,
+            AddEventHandler = function(name, fn) if name == 'onClientResourceStop' then stopH = fn end end,
+        }, { __index = _G })
+        local chunk = loadstring(block)
+        if not chunk or not ex then ok = false else
+            setfenv(chunk, env)
+            chunk()
+            ex.SetSpotlight({ place = 'center', scale = 2, by = 'd8-tour' })
+            local on = sent[#sent]
+            stopH('d8-weather')
+            local still = #sent == 1
+            stopH('d8-tour')
+            local off = sent[#sent]
+            if not (on and on.type == 'spotlight' and on.opts.scale == 2 and still and off.opts == false) then
+                ok = false
+                print('  ' .. r .. ': SetSpotlight does not undo itself when its owner stops')
+            end
+        end
+    end
+    check(ok, 'film: every screen gives the spotlight back by itself when the tour stops or restarts')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

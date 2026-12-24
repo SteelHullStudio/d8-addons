@@ -85,6 +85,37 @@ e.SetSpotlight(e, nil)   -- back to the player's own place and size
   message `{ type = 'spotlight', opts = <the table, or false> }` and moves its root element. Then the film needs only
   a stop with `spotlight = { resource = '<your resource>' }`.
 
+### The opening: beats
+
+The first stop tells, in about 20 seconds, what Day8 does for a plain game and for a modded one, before any single
+feature. A stop with `beats` shows them instead of the scene's views: one caption after another (`BeatSeconds` each),
+each with its own camera move (offsets from the scene's place, like a d8-showcase camera).
+
+```lua
+{ scene = 'd8-world-town', title = 'A Day8 server', text = '...', beats = {
+    { kicker = 'Plain game', title = 'The game as it is', text = '...',
+      camera = { from = { pos = { 22, 1.9, -3.5 }, lookAt = { -40, 2.2, 2 } }, pos = { 28, 14, -3.5 }, lookAt = { -40, 0, 2 } } },
+    { kicker = 'Modded game', title = 'Your mods, and more', text = '...', seconds = 5 },
+} }
+```
+
+### The menu styles: Config.StyleChapter
+
+Off until the style resources exist (`Enabled = false`). On, every started resource in `StyleChapter.Stops` becomes a
+stop where `Stops` has `{ styles = true }`, the first with the chapter card, all in front of `StyleChapter.Scene`. A
+style gives two client exports: `SetSpotlight(opts)` (above) and
+
+```lua
+exports('ShowcaseDemo', function(step)
+    -- step 1, 2, ...: show demo state `step` with fixed demo data (never the player's own state);
+    -- nil: back to the real game data. Returns how many steps there are.
+    return 3
+end)
+```
+
+The film shows each step for `StyleChapter.StepSeconds`, then calls `ShowcaseDemo(nil)` and `SetSpotlight(nil)`. It
+also does so when the tour ends.
+
 ## Keys and controls
 
 Space pause · ← → previous / next · M or Tab all stops · Esc the stop menu. The exit button gives the cursor back to the

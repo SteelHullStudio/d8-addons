@@ -41,6 +41,20 @@ Config.ChapterSeconds = 2                             -- how long a chapter's ca
 Config.SafeFrame = { top = 0.12, bottom = 0.12, side = 0.04 }
 Config.SpotlightScale = 2                             -- how much larger a screen in the spotlight is, at most
 Config.SpotlightDim = 0.55                            -- how dark the picture around it gets (0 to 1)
+Config.BeatSeconds = 4.5                              -- a beat of the opening (a stop with beats)
+
+-- The chapter of menu styles: one stop per style resource, where Stops has { styles = true }. Each style gives the
+-- client exports SetSpotlight(opts) and ShowcaseDemo(step) (see README). A style that is not started is left out.
+Config.StyleChapter = {
+    Enabled = false,                                  -- on once the style resources exist
+    Chapter = 'Menus in your style',
+    ChapterText = 'One server, any look',
+    Scene = 'd8-world-town',                          -- the backdrop scene behind every style
+    StepSeconds = 2.5,                                -- each demo step of a style
+    Stops = {
+        -- { resource = 'd8-ui-example', title = 'Example style', text = 'One line about the style.' },
+    },
+}
 Config.EyeHeight = 1.62                               -- the view of a stop without a camera of its own
 Config.AutoAdvance = true                             -- go on to the next stop by itself
 Config.HideChat = true                                -- the game's chat is hidden during the tour
@@ -81,10 +95,27 @@ Config.Outro = {
 -- and caption when left out).
 Config.Stops = {
     -- 1. Your game, more
+    -- The opening (about 20 s with the chapter card): what Day8 does for a plain game and for a modded one, before
+    -- any single feature. Each beat is a caption with its own camera move (offsets from the scene's place).
     { scene = 'd8-world-town', chapter = 'Your game, more', chapterText = 'For the game as it is, and for modded games',
       title = 'A Day8 server',
-      text = 'Navezgane as you know it, at golden hour. Day8 adds resources on top, and the Day8 Launcher brings '
-          .. 'players everything the server uses.' },
+      text = 'Navezgane at golden hour, on a Day8 server.',
+      beats = {
+          { kicker = 'Plain game', title = 'The game as it is',
+            text = 'Resources in Lua and HTML add maps, menus, tools and whole systems. Players join with the Day8 '
+                .. 'Launcher, which brings what the server uses: nothing to install by hand.',
+            camera = { from = { pos = { 22, 1.9, -3.5 }, lookAt = { -40, 2.2, 2 } },
+                pos = { 28, 14, -3.5 }, lookAt = { -40, 0, 2 }, fov = 55, ease = 'smooth' } },
+          { kicker = 'Modded game', title = 'Your mods, and more',
+            text = 'Day8 runs beside the mods a server already uses. Resources find modded blocks, items, crops and '
+                .. 'furniture by name, and can bring models of their own.',
+            camera = { from = { pos = { 28, 14, -3.5 }, lookAt = { -40, 0, 2 } },
+                pos = { 18, 6, 7 }, lookAt = { -30, 1.5, -2 }, fov = 50, ease = 'smooth' } },
+          { kicker = 'Your server', title = 'Every part is a resource',
+            text = 'Everything you are about to see can be turned on, changed in a config file, or written by you.',
+            camera = { from = { pos = { 18, 6, 7 }, lookAt = { -30, 1.5, -2 } },
+                pos = { 12, 2.2, 1 }, lookAt = { -40, 2, 0 }, fov = 48, ease = 'smooth' } },
+      } },
     -- 2. On your screen: every subject is that resource's own screen, in the middle of the picture (its SetSpotlight)
     { scene = 'd8-minimap', chapter = 'On your screen', chapterText = 'Every screen is a web page that comes with its resource',
       title = 'A minimap', spotlight = { resource = 'd8-minimap', scale = 2 },
@@ -97,7 +128,8 @@ Config.Stops = {
       text = 'How far a plant has grown, and when it is ready to harvest.' },
     { scene = 'd8-map', title = 'The world map', spotlight = { resource = 'd8-map', place = 'frame' },
       text = 'The whole world: roads, water, relief, every POI, blips and your waypoint, on the public API only.' },
-    -- 3. Menus in your style: room for the style resources (one stop each, with spotlight = { resource = <style> })
+    -- 3. Menus in your style: the stops of Config.StyleChapter come here (off until the style resources exist)
+    { styles = true },
     -- 4. In the world
     { scene = 'd8-rails', chapter = 'In the world', chapterText = 'Lua can change the world itself',
       title = 'Railways',
