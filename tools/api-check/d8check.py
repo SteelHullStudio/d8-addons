@@ -214,7 +214,10 @@ class Spec:
         self.fn = {f['name']: f for f in d['functions']}
         self.stable = {f['name'] for f in s['functions']}
         self.stable_version = s.get('version')
-        self.events = {e['name']: e['side'] for e in d['events']}
+        # an event can fire on both sides under one name (voiceTalking, interactionPressed): keep every side
+        self.events = {}
+        for e in d['events']:
+            self.events.setdefault(e['name'], set()).update({'client', 'server'} if e['side'] == 'shared' else {e['side']})
 
     def sides(self, name):
         f = self.fn.get(name)
@@ -478,8 +481,8 @@ def main():
                 # events
                 for kind, ev, line, nargs in fi['events']:
                     core = spec.events.get(ev)
-                    if kind == 'AddEventHandler' and core and core != side:
-                        out.append(f'{side} {rel}:{line}: handles core event {ev}, which fires on the {core}')
+                    if kind == 'AddEventHandler' and core and side not in core:
+                        out.append(f'{side} {rel}:{line}: handles core event {ev}, which fires on the {" and ".join(sorted(core))}')
                     if kind == 'AddEventHandler' and not core:
                         trig = [x for x in triggers.get(('TriggerEvent', ev), []) if x[1] == side]
                         if not trig and ev not in (netServer if side == 'server' else netClient):
