@@ -66,6 +66,24 @@ html, body {
 .bar.top { top: 0; transform: translateY(-100%); }
 .bar.bottom { bottom: 0; transform: translateY(100%); }
 #stage.cine .bar { transform: translateY(0); }
+#stage.cine.nobars .bar.top { transform: translateY(-100%); }
+#stage.cine.nobars .bar.bottom { transform: translateY(100%); }
+#stage .bar { transition-duration: 0.4s; }
+
+/* ---------------------------------------------------------------- the spotlight: the subject clear, the rest dimmed */
+#spot {
+  --dim: 0.55; --hy: 50%; --hw: 37vw; --hh: 62vh;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  /* clear over the subject's whole box (its corners at 80% of the ellipse), dark beyond it */
+  background: radial-gradient(ellipse var(--hw) var(--hh) at 50% var(--hy), transparent 80%, rgba(0, 0, 0, var(--dim)) 100%);
+  z-index: 4;
+}
+#stage.spot #spot { opacity: 1; }
+#stage.spotFrame #spot { opacity: 0; }
 
 #fade {
   position: fixed;
@@ -316,3 +334,28 @@ html, body {
 #toast { top: calc(var(--bar) + 3vh); }
 #hint { bottom: calc(var(--bar) + 3vh); }
 #toast.show, #hint.show { opacity: 1; }
+
+/* ---------------------------------------------------------------- the film: the story never covers the subject */
+#card { width: min(32vw, 600px); }
+/* a screen in the middle: the story to the left of it, in the middle of the height */
+#stage.spot:not(.spotFrame) #card { left: 3vw; bottom: 50%; width: min(24vw, 460px); transform: translateY(50%); }
+#stage.spot:not(.spotFrame) #card.show { transform: translateY(50%); }
+/* a full-screen page in the frame, or a stop without bars: the story is a caption on one line at the bottom */
+#stage.spotFrame #card, #stage.nobars #card {
+  left: var(--gap);
+  right: calc(var(--gap) + 360px);
+  width: auto;
+  bottom: calc((var(--bar) - 64px) / 2);
+  padding: 8px 18px;
+  background: rgba(10, 11, 12, 0.88);
+  box-shadow: none;
+}
+#stage.spotFrame #card h2, #stage.nobars #card h2 { display: inline; font-size: clamp(20px, 1.3vw, 28px); margin: 0 14px 0 0; }
+#stage.spotFrame #card p, #stage.nobars #card p { display: inline; font-size: clamp(15px, 0.95vw, 20px); margin: 0; }
+#stage.spotFrame #card .meta, #stage.spotFrame #card .views,
+#stage.nobars #card .meta, #stage.nobars #card .views { display: none; }
+#stage.spotFrame #card .progress, #stage.nobars #card .progress { margin-top: 6px; }
+#stage.spotFrame #controls, #stage.nobars #controls { bottom: calc((var(--bar) - 54px) / 2); }
+/* a chapter card on the black screen: larger, the chapter's line under it */
+#stage.chapter .fadeTitle { font-size: clamp(54px, 4.8vw, 104px); }
+#stage.chapter .fadeTag { text-transform: none; letter-spacing: 0.02em; font-size: clamp(20px, 1.35vw, 30px); color: var(--ink-2); }

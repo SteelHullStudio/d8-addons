@@ -38,6 +38,53 @@ playing as normal.
 - The clock is kept at golden hour (`Clock`, set back only when it is more than `ClockSlack` minutes off, while a
   visitor changes stops) and the sky clear (`ClearWeather`, d8-weather's clear preset).
 
+## The film: safe frame, spotlight, chapters
+
+The tour is cut as a film. Nothing it explains lies under the black bars:
+
+- **Safe frame** (`SafeFrame`, parts of the screen): the bars are 9.5% high, the frame starts at 12% from the top and
+  the bottom. The story card stays in the left third.
+- **Spotlight**: when a stop's subject is a screen of another resource, that resource shows it in the middle of the
+  frame and larger, and the tour dims the picture around it. The card moves beside it.
+- **Bars off**: a stop with `bars = false` (a full-screen page of a resource that has no spotlight yet) lets the bars
+  glide away; the story becomes a caption at the bottom.
+- **Chapters**: the first stop of a chapter shows the chapter's card on the black screen for `ChapterSeconds`.
+- **Pace**: `ShotSeconds` per view, `FlightSeconds` per camera move, a `FadeSeconds` dip to black between stops.
+
+```lua
+Config.Stops = {
+    { scene = 'd8-minimap', chapter = 'On your screen', chapterText = 'Every screen is a web page',
+      title = 'A minimap', text = '...',
+      spotlight = { resource = 'd8-minimap', scale = 2, hole = { w = 0.3, h = 0.6 } } },   -- in the middle, 2x
+    { scene = 'd8-map', title = 'The world map', text = '...',
+      spotlight = { resource = 'd8-map', place = 'frame' } },        -- a full-screen page inside the safe frame
+    { scene = 'd8-autosort', title = 'Quick sort', text = '...',
+      spotlight = { resource = 'd8-autosort', place = 'lift' } },    -- where it is, raised above the bottom bar
+    { scene = 'd8-admin', title = 'An admin menu', text = '...', bars = false },
+}
+```
+
+`hole` is the size of the subject on screen (width and height, parts of the screen): the dim stays clear over it.
+
+### SetSpotlight: the same export on every screen the film shows
+
+d8-minimap, d8-radar, d8-weight, d8-crops, d8-map, d8-buildassist, d8-autosort and d8-doors have it (client):
+
+```lua
+local e = exports['d8-minimap']
+e.SetSpotlight(e, { place = 'center', scale = 2, safe = { top = 0.12, bottom = 0.12, side = 0.04 },
+    by = GetCurrentResourceName() })
+-- ...
+e.SetSpotlight(e, nil)   -- back to the player's own place and size
+```
+
+- `place`: `center` (the middle of the safe frame, `scale` times larger at most, never past the frame), `lift` (where
+  it is, raised above the bottom of the frame) or `frame` (a full-screen page inside the frame).
+- Nothing is saved. When the resource named in `by` stops, the screen goes back by itself.
+- A new screen (a menu style, your own HUD) that wants to be in the film gives the same export: the page takes the
+  message `{ type = 'spotlight', opts = <the table, or false> }` and moves its root element. Then the film needs only
+  a stop with `spotlight = { resource = '<your resource>' }`.
+
 ## Keys and controls
 
 Space pause · ← → previous / next · M or Tab all stops · Esc the stop menu. The exit button gives the cursor back to the
@@ -52,7 +99,7 @@ game for 10 seconds so Esc opens the game menu (Quit is there).
 
 ## Config
 
-See `config.default.lua`: the stops with their titles and texts, the waiting and release spots, clock, weather, studios,
+See `config.default.lua`: the stops with their titles, texts, chapters and spotlights, the safe frame and the dim, the waiting and release spots, clock, weather, studios,
 timing, the tour's look (`SetPostProcess`), the intro and the last screen. Copy it to `config.lua` to change it.
 
 ## Tests
