@@ -11,7 +11,7 @@ load_('shared/season.lua'); load_('shared/streets.lua')
 local X = D8Xmas
 
 local function post(name, x, z, rotation, y) y = y or 69; return { name = name, x = x, y = y, z = z, rotation = rotation, key = x .. ',' .. y .. ',' .. z } end
-local function plan(posts, more, most) return X.StreetPlan(posts, more, most or 9999) end
+local function plan(posts, more) return X.StreetPlan(posts, more) end
 local function count(list, letter) local n = 0; for _, t in ipairs(list) do if t.id:sub(1, 1) == letter then n = n + 1 end end; return n end
 local function has(list, id) for _, t in ipairs(list) do if t.id == id then return t end end end
 
@@ -72,7 +72,31 @@ for i = 0, 7 do broken[#broken + 1] = post(i % 2 == 0 and 'streetLightBroken' or
 local flick = 0
 for _, t in ipairs(plan(broken)) do if t.string and t.string.pattern == 'broken' then flick = flick + 1 end end
 check(flick > 0, 'a broken lamp post has a broken garland')
-check(#plan(street(30), true, 40) <= 40, 'never more than asked')
+-- posts that come in one by one, as while driving, give the same streets as all at once
+local function ids(list) local t = {} for _, e in ipairs(list) do t[#t + 1] = e.id end table.sort(t) return table.concat(t, ' ') end
+local town, seed = {}, 7
+local function dice(n) seed = (seed * 1103515245 + 12345) % 2147483648; return math.floor(seed / 65536) % n end
+for i = 1, 220 do
+    local p = post(({ 'streetLight01', 'streetLight01', 'streetLight02', 'streetLightClassic', 'streetLight04' })[dice(5) + 1], dice(40) * 6, dice(40) * 6, dice(4) + (dice(4) == 0 and 24 or 0), 69 + dice(2))
+    town[#town + 1] = p
+end
+local seen, once = {}, {}
+for _, p in ipairs(town) do if not seen[p.key] then seen[p.key] = true; once[#once + 1] = p end end
+for _, plenty in ipairs({ false, true }) do
+    local whole = ids(plan(once, plenty))
+    for round = 1, 6 do
+        for i = #once, 2, -1 do local j = dice(i) + 1; once[i], once[j] = once[j], once[i] end
+        local grown, got = X.NewStreets(), {}
+        for i = 1, #once, 9 do
+            local some = {}
+            for j = i, math.min(#once, i + 8) do some[#some + 1] = once[j] end
+            X.StreetAdd(grown, some)
+            if round % 2 == 0 then for _, p in pairs(grown.posts) do X.StreetThings(p, plenty) end end    -- also when it was asked in between
+        end
+        for _, p in pairs(grown.posts) do for _, t in ipairs(X.StreetThings(p, plenty)) do got[#got + 1] = t end end
+        check(ids(got) == whole, 'posts coming in bit by bit: the same streets, round ' .. round)
+    end
+end
 check(X.StreetNight(22, 20, 6) and X.StreetNight(3, 20, 6) and not X.StreetNight(12, 20, 6) and not X.StreetNight(6, 20, 6), 'from dusk to dawn')
 
 -- ---- the server --------------------------------------------------------------------------------------------------
@@ -102,7 +126,12 @@ on = false; part.stop(); check(sent[5][2] == 'gone', 'switched off on the page, 
 local lights, calls, clock, me, longest = {}, 0, 0, { x = 75, y = 60, z = 400 }, 0
 AddLightFigure = function(id, o) assert(#id <= 64); lights[id] = { on = o.on, b = o.brightness, at = clock }; calls = calls + 1 end
 AddLightString = AddLightFigure
-SetLights = function(id, o) assert(lights[id]).on = o.on; lights[id].b = o.brightness; lights[id].at = clock; calls = calls + 1 end
+local rebuilt = {}          -- square and moment: how often a square is drawn anew
+SetLights = function(id, o)
+    assert(lights[id]).on = o.on; lights[id].at = clock; calls = calls + 1
+    local x, z = id:match('^street:.(%-?%d+),%d+,(%-?%d+)')
+    rebuilt[math.floor(z / 128) .. '@' .. clock] = true
+end
 RemoveLights = function(id) lights[id] = nil; calls = calls + 1 end
 local world = street(60)
 GetBlocksNamed = function(_, r)
@@ -139,14 +168,22 @@ calls = 0; run(60000); check(calls == 0, 'standing still: nothing is done')
 net['d8-christmas:streets']('on', false, 100, 90, true); run(600)
 local first = number(function(l) return l.on end)
 run(12000)
-check(first < there and number(function(l) return l.on and l.b == 1 end) == there, 'they go on one after the other, and then all burn')
+check(first < there and number(function(l) return l.on end) == there, 'they go on one after the other, and then all burn')
 local times, kinds = {}, 0
 for _, l in pairs(lights) do if not times[l.at] then times[l.at] = true; kinds = kinds + 1 end end
 check(kinds >= 3, 'in a wave along the street')
+local moments, squares = 0, {}
+for k in pairs(rebuilt) do moments = moments + 1; squares[k:match('^[^@]+')] = (squares[k:match('^[^@]+')] or 0) + 1 end
+for _, n in pairs(squares) do check(n <= 2, 'the lights of a square change in at most two goes, not one by one') end
 longest = 0; run(40000, 22.2)
 check(me.z > 800 and number() > 0 and number() <= there * 2 + 4, 'at 80 km/h the street ahead is there and the one behind is gone')
 check(longest <= 4, 'never more than a few at a time')
 net['d8-christmas:streets']('off', false, 100, 90, true); run(12000); check(number(function(l) return l.on end) == 0, 'at dawn off again')
+world = street(60); table.remove(world, math.floor((me.z - 9) / 25) * 2 + 1); run(8000)
+local loose = 0
+for id in pairs(lights) do for key in id:gmatch('%-?%d+,%d+,%-?%d+') do local ok = false; for _, p in ipairs(world) do ok = ok or p.key == key end; if not ok then loose = loose + 1 end end end
+check(loose == 0 and number() > 0, 'a lamp post that is broken: nothing keeps hanging on it')
+net['d8-christmas:streets']('off', true, 100, 12, true); run(8000); check(number() <= 12 and number() > 0, 'never more than the config says')
 net['d8-christmas:streets']('gone', false, 100, 90, true); run(3000); check(number() == 0, 'gone: all taken down')
 
 io.write(('streets_test: %d passed, %d failed'):format(passed, failed), '\n')

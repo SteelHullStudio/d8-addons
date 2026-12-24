@@ -32,7 +32,7 @@ D8Xmas.StreetKinds = {
 }
 
 local ACROSS, ALONG, CLASSIC, NEAREST = 32, 26, 16, 8      -- how far apart two posts of one string stand at the most, and at the least
-D8Xmas.StreetReach = ACROSS + 2                            -- further than this no post has to do with another
+D8Xmas.StreetReach = ACROSS                                -- further than this no post has to do with another
 local STREET, STEP = 100, 25
 
 local floor, abs, sqrt = math.floor, math.abs, math.sqrt
@@ -74,161 +74,235 @@ end
 
 local function headingOf(x, z) return floor(math.deg(math.atan2(x, z)) + 0.5) % 360 end
 
--- posts: { name, x, y, z, rotation, key }, nearest first. more: also strings in the stretches in between (the last days
--- before Christmas). most: no more things than this. pause(): called now and then, so that the work is spread over frames.
--- Gives a list of { id, string = {...} or figure = {...}, x, z, along }.
-function D8Xmas.StreetPlan(posts, more, most, pause)
-    local work = 0
-    local function did(n)
-        work = work + n
-        if pause and work >= 15 then
-            work = 0
-            pause()
+-- The rules for two posts. Each gives the distance to go by, or nil when they do not belong together.
+
+-- over the street: each reaches its arm out to the other
+local function across(p, q, dx, dz)
+    for _, u in ipairs(p.dirs) do
+        local ahead, aside = dx * u.x + dz * u.z, abs(dx * u.z - dz * u.x)
+        if ahead >= NEAREST and ahead <= ACROSS and aside <= 4 then
+            for _, v in ipairs(q.dirs) do
+                if u.x * v.x + u.z * v.z < -0.9 then return ahead + aside * 3 end
+            end
         end
     end
+    return nil
+end
 
-    local all, cells = {}, {}
-    for _, b in ipairs(posts) do
+-- classic posts have no arm: the nearest one straight across or straight on
+local function classic(p, q, dx, dz)
+    if q.kind ~= p.kind then return nil end
+    dx, dz = abs(dx), abs(dz)
+    local long, off = math.max(dx, dz), math.min(dx, dz)
+    if off > 1.5 or long < NEAREST or long > CLASSIC then return nil end
+    return long + off * 3
+end
+
+-- somebody across: the two chose each other
+local function pairOf(p)
+    local q = p.want
+    return q and q.want == p and q or nil
+end
+
+-- on along the same side of the street, how far; less than 0 is back. nil: not on the same side.
+local function onward(p, q, dx, dz)
+    local u, v = p.dirs[1], q.dirs[1]
+    if not v or u.x * v.x + u.z * v.z < 0.9 or abs(dx * u.x + dz * u.z) > 2 then return nil end
+    local on = dx * p.ax + dz * p.az
+    local long = abs(on)
+    if long < NEAREST or long > ALONG then return nil end
+    return on
+end
+
+-- A street plan remembers the posts it knows. New posts only touch the posts around them, so that walking on costs
+-- little and leaves little garbage.
+function D8Xmas.NewStreets() return { posts = {}, cells = {}, count = 0 } end
+
+local function cellsAround(plan, p, long, visit)
+    local far2 = long * long + 16
+    for gx = p.cx - 1, p.cx + 1 do
+        for gz = p.cz - 1, p.cz + 1 do
+            local cell = plan.cells[gx * 65536 + gz]
+            if cell then
+                for i = 1, #cell do
+                    local q = cell[i]
+                    local dx, dz = q.x - p.x, q.z - p.z
+                    if dx * dx + dz * dz <= far2 and q ~= p and abs(q.y - p.y) <= 4 then visit(p, q, dx, dz) end
+                end
+            end
+        end
+    end
+end
+
+local function newPost(b, kind)
+    local p = { key = b.key, x = b.x + 0.5, y = b.y + 0.5, z = b.z + 0.5, kind = kind, dirs = {} }
+    for i, arm in ipairs(kind.arms or {}) do p.dirs[i] = turned(arm, b.rotation or 0) end
+    p.cx, p.cz = floor(p.x / 32), floor(p.z / 32)
+    if p.dirs[1] then p.ax, p.az = axisOf(-p.dirs[1].z, p.dirs[1].x) end
+    return p
+end
+
+-- the best so far, by distance and then by name, so that the order in which posts come makes no difference
+local function choose(p, q, d)
+    if d and (not p.want or q.key == p.want.key or d < p.least or (d == p.least and q.key < p.want.key)) then
+        p.want, p.least = q, d
+        return true
+    end
+    return false
+end
+
+-- Adds posts ({ name, x, y, z, rotation, key }). pause(n): called with the work done, so that it can be spread over frames.
+function D8Xmas.StreetAdd(plan, blocks, pause)
+    local fresh, changed = {}, {}
+    pause = pause or function() end
+    for _, b in ipairs(blocks) do
         local kind = D8Xmas.StreetPosts[b.name]
-        if kind then
-            local p = { key = b.key, x = b.x + 0.5, y = b.y + 0.5, z = b.z + 0.5, kind = kind, dirs = {} }
-            for i, arm in ipairs(kind.arms or {}) do p.dirs[i] = turned(arm, b.rotation or 0) end
-            p.cx, p.cz = floor(p.x / 32), floor(p.z / 32)
-            all[#all + 1] = p
+        if kind and not plan.posts[b.key] then
+            local p = newPost(b, kind)
+            plan.posts[p.key] = p
+            plan.count = plan.count + 1
             local c = p.cx * 65536 + p.cz
-            cells[c] = cells[c] or {}
-            cells[c][#cells[c] + 1] = p
-            did(6)
+            plan.cells[c] = plan.cells[c] or {}
+            table.insert(plan.cells[c], p)
+            fresh[#fresh + 1] = p
+            pause(4)
         end
     end
-
-    -- the nearest post that fits, by a rule that gives the distance to go by, or nil
-    local function best(p, rule)
-        local found, least = nil, nil
-        did(4)
-        for gx = p.cx - 1, p.cx + 1 do
-            for gz = p.cz - 1, p.cz + 1 do
-                for _, q in ipairs(cells[gx * 65536 + gz] or {}) do
-                    if q ~= p and abs(q.y - p.y) <= 4 then
-                        did(1)
-                        local d = rule(p, q, q.x - p.x, q.z - p.z)
-                        if d and (not least or d < least or (d == least and q.key < found.key)) then found, least = q, d end
-                    end
-                    did(1)
-                end
-            end
-        end
-        return found
-    end
-
-    -- over the street: each reaches its arm out to the other
-    local function across(p, q, dx, dz)
-        for _, u in ipairs(p.dirs) do
-            local ahead, aside = dx * u.x + dz * u.z, abs(dx * u.z - dz * u.x)
-            if ahead >= NEAREST and ahead <= ACROSS and aside <= 4 then
-                for _, v in ipairs(q.dirs) do
-                    if u.x * v.x + u.z * v.z < -0.9 then return ahead + aside * 3 end
-                end
-            end
-        end
-        return nil
-    end
-    -- classic posts have no arm: the nearest one straight across or straight on
-    local function classic(p, q, dx, dz)
-        if q.kind ~= p.kind then return nil end
-        dx, dz = abs(dx), abs(dz)
-        local long, off = math.max(dx, dz), math.min(dx, dz)
-        if off > 1.5 or long < NEAREST or long > CLASSIC then return nil end
-        return long + off * 3
-    end
-    -- on along the same side of the street, for a post with nobody across; way: 1 further on, -1 back
-    local function next_(way)
-        return function(p, q, dx, dz)
-            if q.over or not q.dirs[1] then return nil end
-            local u, v = p.dirs[1], q.dirs[1]
-            if u.x * v.x + u.z * v.z < 0.9 or abs(dx * u.x + dz * u.z) > 2 then return nil end
-            local ax, az = axisOf(-u.z, u.x)
-            local on = (dx * ax + dz * az) * way
-            return on >= NEAREST and on <= ALONG and on or nil
+    local function touch(p) changed[p.key] = p end
+    -- who belongs to whom: the new post chooses, and those around it look whether it suits them better
+    local function meet(p, q, dx, dz)
+        local rule = p.kind.arms and across or classic
+        local d = rule(p, q, dx, dz)
+        if not d then return end
+        choose(p, q, d)
+        local was = q.want
+        if choose(q, p, rule(q, p, -dx, -dz)) then
+            touch(q)
+            if was then touch(was) end
         end
     end
+    for _, p in ipairs(fresh) do
+        touch(p)
+        cellsAround(plan, p, p.kind.arms and ACROSS or CLASSIC, meet)
+        if p.want then touch(p.want) end
+        pause(8)
+    end
+    -- who comes next along the street, for all that are near something that changed
+    local lines = {}
+    local function mark(_, q)
+        if q.dirs[1] and not pairOf(q) then lines[q.key] = q end
+    end
+    for key, p in pairs(changed) do
+        lines[key] = p
+        cellsAround(plan, p, ALONG, mark)
+        pause(4)
+    end
+    local function line(p, q, dx, dz)
+        if pairOf(q) then return end
+        local on = onward(p, q, dx, dz)
+        if not on then return end
+        if on > 0 then
+            if not p.on or on < p.onLong or (on == p.onLong and q.key < p.on.key) then p.on, p.onLong = q, on end
+        elseif not p.off or -on < p.offLong or (-on == p.offLong and q.key < p.off.key) then p.off, p.offLong = q, -on end
+    end
+    for _, p in pairs(lines) do
+        local on, off = p.on, p.off
+        p.on, p.off, p.things = nil, nil, nil
+        if p.dirs[1] and not pairOf(p) then cellsAround(plan, p, ALONG, line) end
+        if on then on.things = nil end
+        if off then off.things = nil end
+        if p.on then p.on.things = nil end
+        if p.off then p.off.things = nil end
+        pause(6)
+    end
+end
 
-    for _, p in ipairs(all) do p.want = best(p, p.kind.arms and across or classic) end
-    for _, p in ipairs(all) do if p.want and p.want.want == p then p.over = p.want end end
-    local ahead, back = next_(1), next_(-1)
-    for _, p in ipairs(all) do if p.dirs[1] and not p.over then p.on, p.off = best(p, ahead), best(p, back) end end
+-- Forgets posts that are too far away. What the others decided with them stays right.
+function D8Xmas.StreetForget(plan, p)
+    if not plan.posts[p.key] then return end
+    plan.posts[p.key] = nil
+    plan.count = plan.count - 1
+    local c = p.cx * 65536 + p.cz
+    local cell = plan.cells[c]
+    for i = #cell, 1, -1 do if cell[i] == p then table.remove(cell, i) end end
+    if #cell == 0 then plan.cells[c] = nil end
+end
 
+-- a string between two posts, with the figure of the street in the middle
+local function garland(out, p, q, ax, az, kind, along, bare)
+    if q.key < p.key then p, q = q, p end
+    local mx, mz = (p.x + q.x) / 2, (p.z + q.z) / 2
+    local dx, dz = q.x - p.x, q.z - p.z
+    local long = sqrt(dx * dx + dz * dz)
+    local low = p.kind.pole == 0 or q.kind.pole == 0
+    local sag = long * (low and 0.03 or 0.07)
+    local y1, y2 = p.y + p.kind.top, q.y + q.kind.top
+    local pattern = (p.kind.broken or q.kind.broken) and 'broken' or 'steady'
+    local name = p.key .. '/' .. q.key
+    out[#out + 1] = { id = 's' .. name, x = mx, z = mz, along = along, string = {
+        from = { x = p.x, y = y1, z = p.z }, to = { x = q.x, y = y2, z = q.z }, sag = sag,
+        spacing = 0.3, bulb = 0.08, colors = kind.colors, drop = low and 0 or kind.drop, pattern = pattern } }
+    if low or bare then return end          -- a classic post is too low to hang something over the road
+    out[#out + 1] = { id = 'm' .. name, x = mx, z = mz, along = along, figure = {
+        figure = kind.over, pos = { x = mx, y = (y1 + y2) / 2 - sag - kind.high * kind.scale - 0.1, z = mz },
+        heading = headingOf(ax, az), scale = kind.scale, pattern = pattern } }
+end
+
+-- a figure beside a post, on the side of the road, high enough to walk and drive under
+local function onPost(out, p, ax, az, kind, along)
+    local scale = kind.small or 0.8
+    local u = p.dirs[1] or { x = az, z = -ax }
+    local y = p.kind.pole == 0 and p.y + 2.6 or p.y - p.kind.pole + 4.2
+    out[#out + 1] = { id = 'p' .. p.key, x = p.x, z = p.z, along = along, figure = {
+        figure = kind.post, pos = { x = p.x + u.x, y = y - kind.low * scale, z = p.z + u.z },
+        heading = headingOf(ax, az), scale = scale, pattern = p.kind.broken and 'broken' or 'steady' } }
+end
+
+-- What hangs on this post, and on the string for which it is the first of the two: a list of
+-- { id, string = {...} or figure = {...}, x, z, along }. more: also strings in the stretches in between (the last days
+-- before Christmas).
+function D8Xmas.StreetThings(p, more)
+    if p.things and p.more == more then return p.things end
     local out = {}
-    local function add(t)
-        if #out < most then out[#out + 1] = t end
-        did(8)
-    end
-
-    -- a string between two posts, with the figure of the street in the middle
-    local function garland(p, q, ax, az, kind, along, bare)
-        if q.key < p.key then p, q = q, p end
-        local mx, mz = (p.x + q.x) / 2, (p.z + q.z) / 2
-        local dx, dz = q.x - p.x, q.z - p.z
-        local long = sqrt(dx * dx + dz * dz)
-        local low = p.kind.pole == 0 or q.kind.pole == 0
-        local sag = long * (low and 0.03 or 0.07)
-        local y1, y2 = p.y + p.kind.top, q.y + q.kind.top
-        local pattern = (p.kind.broken or q.kind.broken) and 'broken' or 'steady'
-        local name = p.key .. '/' .. q.key
-        add({ id = 's' .. name, x = mx, z = mz, along = along, string = {
-            from = { x = p.x, y = y1, z = p.z }, to = { x = q.x, y = y2, z = q.z }, sag = sag,
-            spacing = 0.3, bulb = 0.08, colors = kind.colors, drop = low and 0 or kind.drop, pattern = pattern } })
-        if low or bare then return end          -- a classic post is too low to hang something over the road
-        add({ id = 'm' .. name, x = mx, z = mz, along = along, figure = {
-            figure = kind.over, pos = { x = mx, y = (y1 + y2) / 2 - sag - kind.high * kind.scale - 0.1, z = mz },
-            heading = headingOf(ax, az), scale = kind.scale, pattern = pattern } })
-    end
-    -- a figure beside a post, on the side of the road, high enough to walk and drive under
-    local function onPost(p, ax, az, kind, along)
-        local scale = kind.small or 0.8
-        local u, off = p.dirs[1] or { x = az, z = -ax }, 1
-        local y = p.kind.pole == 0 and p.y + 2.6 or p.y - p.kind.pole + 4.2
-        add({ id = 'p' .. p.key, x = p.x, z = p.z, along = along, figure = {
-            figure = kind.post, pos = { x = p.x + u.x * off, y = y - kind.low * scale, z = p.z + u.z * off },
-            heading = headingOf(ax, az), scale = scale, pattern = p.kind.broken and 'broken' or 'steady' } })
-    end
-
-    for _, p in ipairs(all) do
-        if #out >= most then break end
-        local q = p.over
-        if q then
-            local first = p.key < q.key
-            local ax, az = nil, nil
-            -- the posts of a street are not all in one line: go by the way the arms point, not by the two posts
-            if p.dirs[1] then
-                local u = p.dirs[1]
-                for _, d in ipairs(p.dirs) do
-                    if abs(d.x * (q.x - p.x) + d.z * (q.z - p.z)) > abs(u.x * (q.x - p.x) + u.z * (q.z - p.z)) then u = d end
-                end
-                ax, az = axisOf(-u.z, u.x)
-            elseif abs(q.x - p.x) > abs(q.z - p.z) then ax, az = 0, 1
-            else ax, az = 1, 0 end
-            local kind, takes, along, turn = (p.dirs[1] and stretch or neighbourhood)((p.x + q.x) / 2, (p.z + q.z) / 2, ax, az)
-            if takes or more then
-                -- in between, a string without a figure; made by whichever of the two comes first in the list; the other one finds it done
-                -- (two strings cross over a crossing: one of them carries the star)
-                if not q.done then garland(p, q, ax, az, kind, along, turn == -1 or not takes) end
-                p.done = true
-            end
-            if not takes and first == (floor(along / STEP) % 4 == 1) then onPost(p, ax, az, kind, along) end
-        elseif p.dirs[1] then
+    p.things, p.more = out, more
+    local q = pairOf(p)
+    if q then
+        local first = p.key < q.key
+        local ax, az = nil, nil
+        -- the posts of a street are not all in one line: go by the way the arms point, not by the two posts
+        if p.dirs[1] then
             local u = p.dirs[1]
-            local ax, az = axisOf(-u.z, u.x)
-            local kind, takes, along, turn = stretch(p.x + u.x * 8, p.z + u.z * 8, ax, az)
-            local on = p.on and p.on.off == p and p.on or nil
-            if turn % 2 ~= 0 then takes, on = false, nil end        -- a corner post with nobody across
-            if takes or more then onPost(p, ax, az, kind, along) end
-            if takes and on then garland(p, on, u.x, u.z, { colors = kind.colors, drop = kind.drop, over = kind.over, high = kind.high, scale = kind.scale * 0.7 }, along) end
-        else
-            local kind, takes, along = neighbourhood(p.x, p.z, 0, 1)
-            if takes then onPost(p, 0, 1, kind, along) end
-        end
-        did(5)
+            for _, d in ipairs(p.dirs) do
+                if abs(d.x * (q.x - p.x) + d.z * (q.z - p.z)) > abs(u.x * (q.x - p.x) + u.z * (q.z - p.z)) then u = d end
+            end
+            ax, az = axisOf(-u.z, u.x)
+        elseif abs(q.x - p.x) > abs(q.z - p.z) then ax, az = 0, 1
+        else ax, az = 1, 0 end
+        local kind, takes, along, turn = (p.dirs[1] and stretch or neighbourhood)((p.x + q.x) / 2, (p.z + q.z) / 2, ax, az)
+        -- in between, a string without a figure (two strings cross over a crossing: one of them carries the star)
+        if first and (takes or more) then garland(out, p, q, ax, az, kind, along, turn == -1 or not takes) end
+        if not takes and first == (floor(along / STEP) % 4 == 1) then onPost(out, p, ax, az, kind, along) end
+    elseif p.dirs[1] then
+        local u, ax, az = p.dirs[1], p.ax, p.az
+        local kind, takes, along, turn = stretch(p.x + u.x * 8, p.z + u.z * 8, ax, az)
+        local on = p.on and p.on.off == p and p.on or nil
+        if turn % 2 ~= 0 then takes, on = false, nil end        -- a corner post with nobody across
+        if takes or more then onPost(out, p, ax, az, kind, along) end
+        if takes and on then garland(out, p, on, u.x, u.z, { colors = kind.colors, drop = kind.drop, over = kind.over, high = kind.high, scale = kind.scale * 0.7 }, along) end
+    else
+        local kind, takes, along = neighbourhood(p.x, p.z, 0, 1)
+        if takes then onPost(out, p, 0, 1, kind, along) end
+    end
+    return out
+end
+
+-- Everything for a list of posts at once.
+function D8Xmas.StreetPlan(blocks, more)
+    local plan, out = D8Xmas.NewStreets(), {}
+    D8Xmas.StreetAdd(plan, blocks)
+    for _, b in ipairs(blocks) do
+        local p = plan.posts[b.key]
+        if p then for _, t in ipairs(D8Xmas.StreetThings(p, more == true)) do out[#out + 1] = t end end
     end
     return out
 end

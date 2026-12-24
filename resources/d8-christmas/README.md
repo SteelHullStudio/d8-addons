@@ -53,11 +53,13 @@ presents, the chance per kind of container, and what is in a present.
 
 - **It works together with loot resources.** It only adds a present to a container that was just filled, whoever filled it.
 - **The sleigh for the air drop** is set when the server starts. After the season the plane is back at the first restart.
-- **Nothing stays behind.** It places no blocks and changes no world. Take it out and only the presents, mugs and
-  gingerbread that players kept become unknown items; let them use those first, or keep the resource and set
-  `Force = 'off'`.
-- **It is light.** The server looks at the date once a minute and at presents every 15 seconds. In a player's game no script
-  runs by itself.
+- **It builds nothing by itself.** Santa's sleigh, the presents to find and the lights in the streets are never part of your
+  world. Only the Christmas Decorations are real blocks, and only where a player puts them down.
+- **Before you take it out for good:** decorations that still stand, and presents, mugs and gingerbread that players kept,
+  become unknown blocks and items. Rather keep the resource and set `Force = 'off'`. With `AfterSeason = 'gone'` under
+  `Decorations` the ones near players are taken away after the season.
+- **It is light.** The server looks at the date once a minute and at presents every 15 seconds. A player's game
+  looks every few seconds which lamp posts and decorations are around, and spreads that work over many frames.
 - Needs Day8Core 0.7.214 or newer. Santa's own flight and presents that fall from his sleigh need 0.7.226.
 
 Another resource can ask: `exports['d8-christmas']:IsChristmas()` and `:GetPhase()` (`advent`, `eve`, `christmas`,
