@@ -46,7 +46,7 @@ local bundle = nil
 local function variant(d)
     local block = { extends = 'd8xmasDecoStar', name = NAMES[d.block], icon = 'icons/' .. d.block .. '.png' }
     if d.model then
-        bundle = bundle or Asset('data/d8christmas.unity3d', 'Resources/d8christmas.unity3d')
+        bundle = bundle or Asset('content/d8xmasworld.unity3d', 'Resources/d8xmasworld.unity3d')
         block.properties = {
             Model = bundle .. '?' .. d.model,
             -- the zero of a model is at its feet, or in the middle of its back

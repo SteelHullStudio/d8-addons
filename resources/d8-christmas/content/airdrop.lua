@@ -6,7 +6,8 @@
 local season = Config.Season or {}
 if not Config.Parts or Config.Parts.airdrop ~= false then
     if D8Xmas.Active(season, D8Xmas.Now(season), Config.Force) then
-        local bundle = Asset('data/d8christmas.unity3d', 'Resources/d8christmas.unity3d')
+        -- a bundle of its own (tools/bundle_copy.py): the game opens a bundle once, and the scripts use the one in data/
+        local bundle = Asset('content/d8xmasworld.unity3d', 'Resources/d8xmasworld.unity3d')
         local function mesh(class, prefab)
             PatchXml('entityclasses.xml', 'set', "/entity_classes/entity_class[@name='" .. class .. "']/property[@name='Mesh']/@value", bundle .. '?' .. prefab)
         end

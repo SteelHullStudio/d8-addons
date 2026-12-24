@@ -34,8 +34,22 @@ for _, d in ipairs(shared.Decorations) do
     if f then f:close() end
     for _, lang in ipairs({ 'en', 'nl', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'ru', 'tr', 'ja', 'ko', 'zh', 'zh-tw' }) do check(made[d.block].name[lang], d.block .. ' has a name in ' .. lang) end
 end
+-- The game opens a bundle once: what its blocks and entities use must not be the file the scripts use, nor a copy with the
+-- same inner name (tools/bundle_copy.py gives it its own)
+do
+    local function text(f) local h = assert(io.open(f, 'rb')) local t = h:read('*a') h:close() return t end
+    local forGame, scripts = {}, ''
+    for _, f in ipairs({ 'content/airdrop.lua', 'content/decorations.lua' }) do for a in text(R .. f):gmatch("Asset%('([^']+)'") do forGame[a] = true end end
+    for _, f in ipairs({ 'client/hats.lua', 'client/photos.lua', 'server/presents.lua', 'server/santa.lua', 'server/squares.lua', 'shared/cars.lua' }) do scripts = scripts .. text(R .. f) end
+    local inner = text(R .. 'data/d8christmas.unity3d'):match('CAB%-%x+')
+    for a in pairs(forGame) do
+        check(not scripts:find(a, 1, true), a .. ' is only for the game')
+        local own = text(R .. a):match('CAB%-%x+')
+        check(inner ~= nil and own ~= nil and own ~= inner, a .. ' has an inner name of its own (tools/bundle_copy.py)')
+    end
+end
 local large, wreath, bell = made.d8xmasModelTreeLarge, made.d8xmasModelWreath, made.d8xmasDecoBell
-check(large.properties.Model == '#@modfolder:Resources/d8christmas.unity3d?Deco_TreeLarge' and made.asset == 'data/d8christmas.unity3d', 'a model comes from our own bundle')
+check(large.properties.Model == '#@modfolder:Resources/d8xmasworld.unity3d?Deco_TreeLarge' and made.asset == 'content/d8xmasworld.unity3d', 'a model comes from our own bundle')
 check(large.properties.MultiBlockDim == '3,5,3' and large.properties.OnlySimpleRotations == true, 'the large tree takes its room, so that the game shows it red where it does not fit')
 check(large.properties.LODCullScale == 0.35 and not wreath.properties.LODCullScale, 'a large tree stays in sight from further away')
 check(wreath.properties.HandleFace == 'South' and wreath.properties.ModelOffset == '0,0.5,-0.5' and not wreath.properties.MultiBlockDim, 'a wreath hangs with its back against the wall')
