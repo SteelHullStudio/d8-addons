@@ -165,7 +165,7 @@ players = {}
 start(); player(1, 0, 0); go()
 raise('playerSpawned', players[1], 'JoinMultiplayer'); run(8000)
 local w = sent('d8-christmas:welcome', 1)
-check(#w == 1 and w[1].args[1].title == 'Merry Christmas Eve, Player1!' and w[1].args[1].seconds == 9, 'who joins is greeted by name')
+check(#w == 1 and w[1].args[1].title == 'Merry Christmas Eve, Player1!' and w[1].args[1].seconds == 9 and w[1].args[1].top == 22, 'who joins is greeted by name')
 check(#sent('d8-christmas:jingle', 1) == 1, 'with a tune')
 raise('playerSpawned', players[1], 'Teleport'); raise('playerSpawned', players[1], 'Died'); run(8000)
 check(#sent('d8-christmas:welcome', 1) == 1, 'no second greeting after a teleport or a death')

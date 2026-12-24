@@ -21,7 +21,7 @@ RegisterNetEvent('d8-christmas:jingle', play)
 
 RegisterNetEvent('d8-christmas:welcome', function(data)
     if type(data) ~= 'table' then return end
-    SendNUIMessage({ type = 'welcome', title = data.title, text = data.text, seconds = data.seconds })
+    SendNUIMessage({ type = 'welcome', title = data.title, text = data.text, seconds = data.seconds, top = data.top })
 end)
 
 RegisterNetEvent('d8-christmas:page', function(state)

@@ -29,7 +29,8 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ------------------------------------------------------------ greeting */
 #welcome {
-  position: fixed; top: 7vh; left: 50%; width: min(620px, 86vw); margin-left: max(-310px, -43vw);
+  /* under the compass, the name and health of what you look at, and the weather badge, also when that one shows a warning */
+  position: fixed; top: max(var(--top, 22vh), calc(10vh + 118px)); left: 50%; width: min(620px, 86vw); margin-left: max(-310px, -43vw);
   padding: 0 34px 20px; text-align: center;
   background: linear-gradient(180deg, rgba(16, 26, 28, .94), rgba(16, 26, 28, .82));
   border-bottom: 3px solid var(--berry);
@@ -38,7 +39,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #welcome.leave { animation: go .6s ease-in both; }
 #welcome .garland { margin: 0 -34px; width: calc(100% + 68px); }
 #welcome h1 { margin: 6px 0 4px; font: 400 32px/1.1 "D8 Stencil", sans-serif; letter-spacing: .02em; }
-#welcome p { margin: 0 auto; max-width: 50ch; text-wrap: balance; font-size: 19px; color: #dfe5dc; }
+#welcome p { margin: 0 auto; max-width: 62ch; text-wrap: balance; font-size: 19px; color: #dfe5dc; }
 @keyframes come { from { opacity: 0; transform: translateY(-26px); } }
 @keyframes go { to { opacity: 0; transform: translateY(-18px); } }
 

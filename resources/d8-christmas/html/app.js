@@ -32,6 +32,7 @@
   function greet(m) {
     clearTimeout(timer);
     welcome.classList.remove('leave');
+    if (Number.isFinite(+m.top) && m.top !== null) welcome.style.setProperty('--top', `${Math.max(0, Math.min(70, +m.top))}vh`);
     welcome.querySelector('h1').textContent = m.title || '';
     welcome.querySelector('p').textContent = m.text || '';
     welcome.classList.remove('hidden');
