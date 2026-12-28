@@ -1,7 +1,7 @@
 # Nexus page draft: Day8 Showcase (d8-showcase 0.4.1)
 
-Not uploaded. Texts, pictures to take and the page settings for a Nexus page of its own, next to Day8 (8998) and
-Day8 Addons (14618). The description is BBCode, in the style of the Day8 Addons page.
+Not uploaded. Texts, pictures to take and the page settings for a Nexus page of its own, next to Day8 (956) and
+Day8 Addons (3126). The description is BBCode, in the style of the Day8 Addons page.
 
 ## Page settings
 
@@ -11,7 +11,7 @@ Day8 Addons (14618). The description is BBCode, in the style of the Day8 Addons 
 - **Category:** Utilities (check the list; Modders Resources fits the scene writing too)
 - **Tags:** Multiplayer, Server Side, Tools, Quality of Life (take the ones the tag search offers)
 - **Language:** English
-- **Requirements:** Day8 (mod 8998), Day8Core 0.7.176 or newer. Optional: d8-weather (its skies for the weather
+- **Requirements:** Day8 (mod 956), Day8Core 0.7.176 or newer. Optional: d8-weather (its skies for the weather
   scenes) and d8-rails (the railway scenes).
 - **Permissions:** MIT, like Day8 Addons (source on GitHub, SteelHullStudio/d8-addons).
 
@@ -24,7 +24,7 @@ Day8 Addons (14618). The description is BBCode, in the style of the Day8 Addons 
 
 ```
 [size=5][b]Day8 Showcase[/b][/size]
-Pictures of your [url=https://www.nexusmods.com/7daystodie/mods/8998]Day8[/url] server, taken by the game itself. Stand somewhere that looks good, look the way the pictures should look and type [b]/showcase here[/b]. The camera takes over for a few minutes and saves clean, high-resolution screenshots of that spot: no HUD, no crosshair, no hands. When it is done, everything is back as it was.
+Pictures of your [url=https://www.nexusmods.com/7daystodie/mods/956]Day8[/url] server, taken by the game itself. Stand somewhere that looks good, look the way the pictures should look and type [b]/showcase here[/b]. The camera takes over for a few minutes and saves clean, high-resolution screenshots of that spot: no HUD, no crosshair, no hands. When it is done, everything is back as it was.
 
 [size=4][b]What you get from /showcase here[/b][/size]
 [list]

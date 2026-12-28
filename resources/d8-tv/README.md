@@ -1,9 +1,9 @@
 # d8-tv
 
 <!-- links -->
-**Page:** [d8-tv on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/22-d8-tv) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-tv/releases)
+**Page:** [d8-tv on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/22-d8-tv) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/3126) · [CurseForge, in the pack](https://www.curseforge.com/sdtd/mods/day8-addons) · [GitHub releases](https://github.com/SteelHullStudio/d8-tv/releases)
 
-A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-tv/issues).
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/), Day8Core 0.7.156 or newer. Install: copy `resources/d8-tv` from the download into your server folder, add `ensure d8-tv` to `day8.cfg` and restart the server; players get it through the Day8 Launcher. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-tv/issues).
 <!-- links -->
 
 TVs that work. Every TV block of the game shows a live screen in the world, fitted exactly to the glass, and everybody

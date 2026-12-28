@@ -35,17 +35,25 @@ def page(d, name):
     return f"{d['site']}/resources/r/{i}-{name}" if i else f"{d['site']}/resources/r/{d['pack_page']}"
 
 
+def core(name):
+    s = open(os.path.join(ROOT, "resources", name, "resource.lua"), encoding="utf-8").read()
+    return re.search(r"^\s*min_core_version\s*['\"]([\w.]+)", s, re.M)[1]
+
+
 def links(d, name):
     r = d["resources"][name]
     nexus = r.get("nexus")
     get = f"[Nexus Mods](https://www.nexusmods.com/7daystodie/mods/{nexus})" if nexus else \
         f"[Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/{d['pack_nexus']})"
-    if r.get("curseforge"): get += f" · [CurseForge](https://www.curseforge.com/sdtd/mods/{r['curseforge']})"
+    curse = r.get("curseforge")
+    get += f" · [{'CurseForge' if curse else 'CurseForge, in the pack'}](https://www.curseforge.com/sdtd/mods/{curse or d['pack_curseforge']})"
+    home = "d8-addons" if r.get("hold") else name          # a resource on hold has no repository of its own yet
     return (f"{MARK}\n**Page:** [{name} on day8.steelhullstudio.nl]({page(d, name)}) · **Download:** {get} · "
-            f"[GitHub releases](https://github.com/{d['owner']}/{name}/releases)\n\n"
-            f"A free resource for servers of 7 Days to Die 3.5 that run [Day8]({d['site']}/). "
-            f"Players install nothing by hand: the Day8 Launcher brings it. "
-            f"Questions, bugs and ideas: [issues](https://github.com/{d['owner']}/{name}/issues).\n{MARK}\n")
+            f"[GitHub releases](https://github.com/{d['owner']}/{home}/releases)\n\n"
+            f"A free resource for servers of 7 Days to Die 3.5 that run [Day8]({d['site']}/), Day8Core {core(name)} or newer. "
+            f"Install: copy `resources/{name}` from the download into your server folder, add `ensure {name}` to `day8.cfg` "
+            f"and restart the server; players get it through the Day8 Launcher. "
+            f"Questions, bugs and ideas: [issues](https://github.com/{d['owner']}/{home}/issues).\n{MARK}\n")
 
 
 def prepare(d):

@@ -2,7 +2,8 @@
  "owner": "SteelHullStudio",
  "site": "https://day8.steelhullstudio.nl",
  "pack_page": "8-day8-addons",
- "pack_nexus": 14618,
+ "pack_nexus": 3126,
+ "pack_curseforge": "day8-addons",
  "topics": [
   "7-days-to-die",
   "7dtd",
@@ -63,6 +64,7 @@
     "holiday",
     "event"
    ],
+   "curseforge": "day8-christmas",
    "page": 27
   },
   "d8-concrete": {

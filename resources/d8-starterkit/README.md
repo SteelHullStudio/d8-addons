@@ -1,9 +1,9 @@
 # d8-starterkit
 
 <!-- links -->
-**Page:** [d8-starterkit on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/35-d8-starterkit) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/14618) · [GitHub releases](https://github.com/SteelHullStudio/d8-starterkit/releases)
+**Page:** [d8-starterkit on day8.steelhullstudio.nl](https://day8.steelhullstudio.nl/resources/r/35-d8-starterkit) · **Download:** [Nexus Mods, in the Day8 Addons pack](https://www.nexusmods.com/7daystodie/mods/3126) · [CurseForge, in the pack](https://www.curseforge.com/sdtd/mods/day8-addons) · [GitHub releases](https://github.com/SteelHullStudio/d8-starterkit/releases)
 
-A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-starterkit/issues).
+A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/), Day8Core 0.7.206 or newer. Install: copy `resources/d8-starterkit` from the download into your server folder, add `ensure d8-starterkit` to `day8.cfg` and restart the server; players get it through the Day8 Launcher. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-starterkit/issues).
 <!-- links -->
 
 New characters pick a class. Next to the game's own start items they get **Choose Your Class**; in the crafting menu it becomes one of 15 class packs (Hunter, Builder, Rifleman, Veteran, Thief, Gunslinger, Miner, Survivor, Medic, Mechanic, Engineer, Farmer, Demolitionist, Machine Gunner, Assassin). Every pack has the basics (land claim block, bedroll, stone axe, water, food, bandages, 30 wood) and a kit worth about 5000 Dukes, so no class starts ahead. Names and descriptions are in the game's 14 languages.
