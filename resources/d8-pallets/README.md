@@ -15,6 +15,12 @@ Only the server needs it; players get it through Day8 and install nothing. Requi
 1. Put the folder in `resources/` on the server and add `ensure d8-pallets` to `resources.cfg`.
 2. Restart the server: this is game data, built once at server start.
 
+## Before you take it off a server
+**Do not take this resource off a world you want to keep.** The game cannot handle a world in which looted pallets are
+suddenly ordinary blocks again: it damages that world when it saves, and putting the resource back does not repair it. The
+same goes for kinds or blocks you switch off later with `KindsOff` or `Keep`: choose those before the first start. The
+classic Feel - Lootable Pallets mod may take its place at any time, it uses the same blocks.
+
 ## Config
 On the first start Day8 makes `config.lua` from `config.default.lua`. Change `config.lua` and restart the server.
 Every setting is explained in `config.default.lua`.

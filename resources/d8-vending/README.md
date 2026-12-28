@@ -15,6 +15,11 @@ Only the server needs it; players get it through Day8 and install nothing. Requi
 1. Put the folder in `resources/` on the server and add `ensure d8-vending` to `resources.cfg`.
 2. Restart the server: this is game data, built once at server start.
 
+## Before you take it off a server
+**Keep this resource on a world you have used it with.** The machines in towns remember which shop they are. Without the
+resource the game does not know that shop any more and throws away the piece of the world around the machine, with everything
+built there. The classic Themed Vending Machines mod may take its place at any time, it uses the same shops.
+
 ## Config
 On the first start Day8 makes `config.lua` from `config.default.lua`. Change `config.lua` and restart the server.
 Every setting is explained in `config.default.lua`.
