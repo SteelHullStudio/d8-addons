@@ -85,6 +85,15 @@
    ],
    "page": 11
   },
+  "d8-custom-models": {
+   "about": "Load .fbx, .glb and .obj models straight from Lua: hold them, wear them as armour or place them, without Unity.",
+   "topics": [
+    "models",
+    "fbx",
+    "armor"
+   ],
+   "hold": true
+  },
   "d8-doors": {
    "about": "Auto-closing doors with owner awareness and a skill-based lockpicking minigame.",
    "topics": [
@@ -110,6 +119,14 @@
    ],
    "hold": true
   },
+  "d8-lootbag-timer": {
+   "about": "The loot bags of zombies stay on the ground longer, for as long as you choose.",
+   "topics": [
+    "loot",
+    "zombies"
+   ],
+   "hold": true
+  },
   "d8-lootbags": {
    "about": "Zombies drop a loot bag 25 % of the time instead of the game's 4 to 10 %, or any percentage you set.",
    "topics": [
@@ -131,6 +148,14 @@
    ],
    "page": 26
   },
+  "d8-miners-chance": {
+   "about": "A small chance to find extra Duke's casino tokens while you mine stone and ore.",
+   "topics": [
+    "mining",
+    "loot"
+   ],
+   "hold": true
+  },
   "d8-minimap": {
    "about": "Configurable HUD minimap with terrain footprint, blips, nearby players, waypoints and compass.",
    "topics": [
@@ -141,6 +166,14 @@
     "compass"
    ],
    "page": 13
+  },
+  "d8-no-demolishers": {
+   "about": "No demolishers any more, or demolishers that no longer blow up your base.",
+   "topics": [
+    "zombies",
+    "horde"
+   ],
+   "hold": true
   },
   "d8-pallets": {
    "about": "Open 212 of the game's pallets, bags, brick stacks, lumber, pipes and tyre stacks for what they show, then break them for the normal harvest.",
