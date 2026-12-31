@@ -13,7 +13,7 @@ Every resource is MIT-licensed, 100% original Lua + HTML5/JS, styled in **DAY8 M
 
 ## Resources
 
-In the source here but not in a released download yet: d8-autoroof, d8-custom-models, d8-farming, d8-lootbag-timer, d8-miners-chance, d8-no-demolishers and d8-zipline.
+In the source here but not in a released download yet: d8-autoroof, d8-custom-hud, d8-custom-models, d8-farming, d8-lootbag-timer, d8-miners-chance, d8-no-demolishers and d8-zipline.
 
 | Resource | Purpose | Commands / Keybinds |
 |---|---|---|
@@ -50,6 +50,7 @@ In the source here but not in a released download yet: d8-autoroof, d8-custom-mo
 | `d8-lootbag-timer` | How long the loot bags of zombies stay on the ground (3 hours; the game itself: 1). Game data, set at server start. |
 | `d8-miners-chance` | A small chance of extra Dukes, or any item you choose, with every block of stone or ore you mine. |
 | `d8-custom-models` | An example: `.fbx`, `.glb` and `.obj` files straight in the game, worn on a player's bones, with colour, metal and size changed live. Needs Day8 0.7.253. |
+| `d8-custom-hud` | Customizable HUD and matching vanilla menu theme via config.lua: six built-in presets (amber, steel, blood_red, verdigris, ice_blue, violet), hex colour overrides, ring or bar vitals, compass, ammo card, buffs, hitmarker and optional per-player pause-menu settings. Steps aside automatically if another HUD runs. Day8Core 0.7.214+. | `F6`, `/customhud` |
 
 ## Installation
 

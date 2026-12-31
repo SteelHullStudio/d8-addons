@@ -87,6 +87,17 @@
    ],
    "page": 11
   },
+  "d8-custom-hud": {
+   "about": "Customizable HUD and matching vanilla menu theme configured through config.lua, with six colour presets, hex overrides, ring or bar vitals and per-player pause-menu settings.",
+   "topics": [
+    "hud",
+    "ui",
+    "theme",
+    "colors",
+    "customizable"
+   ],
+   "hold": true
+  },
   "d8-custom-models": {
    "about": "Load .fbx, .glb and .obj models straight from Lua: hold them, wear them as armour or place them, without Unity.",
    "topics": [

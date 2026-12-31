@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>d8-custom-hud</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="hud" class="hud hidden" data-vitals="ring" data-fw="compact">
+
+    <!-- Top-Center: Compass + Day / Time / Temperature + Optional Coords -->
+    <div id="compass-wrap" class="compass-wrap">
+      <div class="compass-frame">
+        <div class="compass-tick-top"></div>
+        <div class="compass-viewport">
+          <div id="compass-strip" class="compass-strip"></div>
+        </div>
+        <div id="compass-heading" class="compass-heading">S</div>
+      </div>
+      <div id="daytime-row" class="daytime-row">
+        <span id="day-label" class="day-label">DAY 1</span>
+        <span class="sep">/</span>
+        <span id="time-label" class="time-label">07:49</span>
+        <span class="sep">/</span>
+        <span id="temp-label" class="temp-label">18°C</span>
+      </div>
+      <div id="coords-row" class="coords-row hidden">0 E &middot; 0 N &middot; +0m</div>
+    </div>
+
+    <!-- Top-Right: Biome & POI Badge (leaves room below for vanilla quest tracker) -->
+    <div id="location-wrap" class="location-wrap">
+      <div class="location-card">
+        <div id="location-poi" class="location-poi hidden"></div>
+        <div id="location-biome" class="location-biome">Pine Forest</div>
+      </div>
+    </div>
+
+    <!-- Center: Hitmarker & Action Timer -->
+    <div id="hitmarker" class="hitmarker" aria-hidden="true">
+      <span class="hm-arm hm-tl"></span>
+      <span class="hm-arm hm-tr"></span>
+      <span class="hm-arm hm-bl"></span>
+      <span class="hm-arm hm-br"></span>
+    </div>
+
+    <div id="action-timer" class="action-timer hidden">
+      <div class="action-timer-head">
+        <span id="action-timer-label">Working</span>
+        <span id="action-timer-pct">0%</span>
+      </div>
+      <div class="action-timer-track">
+        <div id="action-timer-fill" class="action-timer-fill"></div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left: Stealth + Buffs + Vitals (Ring or Bars) + Stage Badges -->
+    <div id="vitals-wrap" class="vitals-wrap">
+      <div class="vitals-top-meta">
+        <div id="stealth-badge" class="stealth-badge">
+          <svg class="stealth-svg" viewBox="0 0 44 44">
+            <circle class="ring-track" cx="22" cy="22" r="18"></circle>
+            <circle id="stealth-ring" class="ring-fill stealth-ring-fill" cx="22" cy="22" r="18"></circle>
+          </svg>
+          <div class="stealth-inner">
+            <svg class="ico-eye" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.2 8.4 1 12c1.2 3.6 5.5 7 11 7s9.8-3.4 11-7c-1.2-3.6-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6.2a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/></svg>
+            <span id="stealth-val">0</span>
+          </div>
+        </div>
+        <div id="buffs-wrap" class="buffs-wrap"></div>
+      </div>
+
+      <!-- Ring Layout (default) -->
+      <div id="vitals-ring-box" class="vitals-ring-box">
+        <div id="fw-compact" class="fw-compact">
+          <div id="food-pill" class="fw-pill">
+            <svg class="fw-ico food-ico" viewBox="0 0 24 24"><path d="M11 2v7H9V2H7v7H5V2H3v8c0 2.2 1.6 4 3.7 4.4V22h2.6v-7.6C11.4 14 13 12.2 13 10V2h-2zm8 0c-2.2 0-4 2.4-4 5.5 0 2.4 1.1 4.4 2.7 5.1V22H20V2h-1z"/></svg>
+            <span id="food-compact-val">100</span>
+          </div>
+          <div class="level-tag">LV <span id="level-ring-val">1</span></div>
+          <div id="water-pill" class="fw-pill">
+            <svg class="fw-ico water-ico" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5 10.1 5 14.8A7 7 0 0 0 19 14.8C19 10.1 12 2.5 12 2.5z"/></svg>
+            <span id="water-compact-val">100</span>
+          </div>
+        </div>
+
+        <div class="ring-row">
+          <div class="ring-gauge" id="ring-gauge">
+            <svg class="gauge-svg" viewBox="0 0 132 132">
+              <circle class="gauge-bg" cx="66" cy="66" r="61"></circle>
+              <circle class="gauge-bezel" cx="66" cy="66" r="62"></circle>
+              <!-- Outer ring: Health -->
+              <circle class="ring-track" cx="66" cy="66" r="54" stroke-width="7"></circle>
+              <circle id="health-ring" class="ring-fill health-ring" cx="66" cy="66" r="54" stroke-width="7"></circle>
+              <!-- Inner ring: Stamina -->
+              <circle class="ring-track" cx="66" cy="66" r="44" stroke-width="6"></circle>
+              <circle id="stamina-ring" class="ring-fill stamina-ring" cx="66" cy="66" r="44" stroke-width="6"></circle>
+            </svg>
+            <div class="ring-center">
+              <div id="ring-hp-row" class="ring-stat hp-stat">
+                <svg class="mini-ico hp-ico" viewBox="0 0 24 24"><path d="M19 10h-5V5h-4v5H5v4h5v5h4v-5h5z"/></svg>
+                <span id="ring-hp-val">100/100</span>
+              </div>
+              <div class="ring-divider"></div>
+              <div id="ring-st-row" class="ring-stat st-stat">
+                <svg class="mini-ico st-ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+                <span id="ring-st-val">100/100</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vertical Food & Water side gauges (FoodWaterStyle = 'bars') -->
+          <div id="fw-sidebars" class="fw-sidebars hidden">
+            <div id="food-vbar-card" class="vbar-card">
+              <div class="vbar-track">
+                <div id="food-vbar-fill" class="vbar-fill food-fill"></div>
+              </div>
+              <div id="food-vbar-val" class="vbar-val">100</div>
+            </div>
+            <div id="water-vbar-card" class="vbar-card">
+              <div class="vbar-track">
+                <div id="water-vbar-fill" class="vbar-fill water-fill"></div>
+              </div>
+              <div id="water-vbar-val" class="vbar-val">100</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Bars Layout (VitalsStyle = 'bars') -->
+      <div id="vitals-bars-box" class="vitals-bars-box hidden">
+        <div class="bars-header">
+          <span class="bars-title">VITALS</span>
+          <span class="level-tag">LV <span id="level-bars-val">1</span></span>
+        </div>
+        <div id="bar-hp-row" class="hbar-row">
+          <span class="hbar-tag hp-tag">HP</span>
+          <div class="hbar-track"><div id="bar-hp-fill" class="hbar-fill health-fill"></div></div>
+          <span id="bar-hp-val" class="hbar-val">100/100</span>
+        </div>
+        <div id="bar-st-row" class="hbar-row">
+          <span class="hbar-tag st-tag">ST</span>
+          <div class="hbar-track"><div id="bar-st-fill" class="hbar-fill stamina-fill"></div></div>
+          <span id="bar-st-val" class="hbar-val">100/100</span>
+        </div>
+        <div class="hbar-dual">
+          <div id="bar-food-row" class="hbar-mini">
+            <span class="hbar-tag food-tag">FD</span>
+            <div class="hbar-track"><div id="bar-food-fill" class="hbar-fill food-fill"></div></div>
+            <span id="bar-food-val" class="hbar-val">100</span>
+          </div>
+          <div id="bar-water-row" class="hbar-mini">
+            <span class="hbar-tag water-tag">H2O</span>
+            <div class="hbar-track"><div id="bar-water-fill" class="hbar-fill water-fill"></div></div>
+            <span id="bar-water-val" class="hbar-val">100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage / Kills Strip -->
+      <div id="stage-strip" class="stage-strip">
+        <div class="stage-item">
+          <span class="stage-label">LOOT STAGE</span>
+          <span id="loot-stage-val" class="stage-num">1</span>
+        </div>
+        <span class="stage-sep"></span>
+        <div class="stage-item">
+          <span class="stage-label">KILLS</span>
+          <span id="kills-val" class="stage-num">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Center: Optional Custom Toolbelt + Slim XP Bar -->
+    <div id="bottom-center" class="bottom-center">
+      <div id="toolbelt-wrap" class="toolbelt-wrap hidden"></div>
+      <div id="xp-wrap" class="xp-wrap">
+        <div class="xp-track">
+          <div id="xp-fill" class="xp-fill"></div>
+        </div>
+        <div class="xp-meta">
+          <span id="xp-level">LV 1</span>
+          <span id="xp-text">0 / 1000 XP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Active Weapon / Ammo Card -->
+    <div id="weapon-wrap" class="weapon-wrap hidden">
+      <div class="weapon-card">
+        <div class="weapon-icon-box">
+          <img id="weapon-icon" class="weapon-icon hidden" alt="" />
+          <div id="weapon-icon-fallback" class="weapon-icon-fallback"></div>
+        </div>
+        <div class="weapon-info">
+          <div class="weapon-top">
+            <span id="weapon-name" class="weapon-name">Pistol</span>
+            <span id="weapon-quality" class="weapon-quality hidden">Q1</span>
+          </div>
+          <div id="weapon-ammo-row" class="weapon-ammo-row">
+            <span id="weapon-loaded" class="ammo-loaded">15</span>
+            <span class="ammo-slash">/</span>
+            <span id="weapon-reserve" class="ammo-reserve">120</span>
+          </div>
+          <div id="weapon-dur-track" class="weapon-dur-track hidden">
+            <div id="weapon-dur-fill" class="weapon-dur-fill"></div>
+          </div>
+        </div>
+        <div class="weapon-accent-bar"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Browser-only theme preview switcher (?preview=1) -->
+  <div id="preview-bar" class="preview-bar hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
