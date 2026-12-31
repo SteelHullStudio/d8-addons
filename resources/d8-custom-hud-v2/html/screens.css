@@ -1,0 +1,191 @@
+/* d8-custom-hud-v2 extended screens (Glass-Tech Floating Pill style) & GPU animations */
+:root {
+  --sc-accent: var(--v2-accent);
+  --sc-bright: var(--v2-accent-bright);
+  --sc-border: var(--v2-border);
+  --sc-panel: var(--v2-panel);
+  --sc-text: var(--v2-text);
+  --sc-muted: var(--v2-muted);
+  --sc-health: var(--v2-health);
+  --sc-food: var(--v2-food);
+  --sc-warning: var(--v2-warning);
+  --sc-radius: var(--v2-radius);
+  --sc-scale: var(--v2-scale);
+  --sc-alpha: var(--v2-opacity);
+  --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.no-anim *, body.no-anim *::before, body.no-anim *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+.hud { transition: opacity 220ms var(--sc-ease); }
+.tb-slot { transition: transform 150ms var(--sc-ease), border-color 150ms ease; will-change: transform; }
+.tb-slot.active, .tb-slot.selected { transform: translateY(-4px) scale(1.04); }
+.weapon-capsule.sc-swap { animation: scSwap 220ms var(--sc-ease); }
+
+.sc-vignette {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(244, 63, 94, 0.44) 100%);
+  transition: opacity 150ms ease-out;
+}
+.sc-vignette.hit { opacity: 1; transition: opacity 40ms linear; }
+
+/* Frosted Glass Target Capsule */
+.sc-target {
+  position: fixed; top: 96px; left: 50%;
+  transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
+  width: 286px; padding: 8px 14px 10px;
+  border-radius: var(--sc-radius);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 86%), transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 45%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: scPopDown 180ms var(--sc-ease) both;
+}
+.sc-target-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; }
+.sc-target-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: var(--sc-warning); color: #fff; }
+.sc-target-track { position: relative; height: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.sc-target-fill { position: absolute; inset: 0; border-radius: 999px; background: linear-gradient(90deg, var(--sc-health), var(--sc-warning)); transform-origin: left center; transition: transform 180ms var(--sc-ease); }
+.sc-target-val { position: relative; z-index: 1; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+
+.sc-dmg-pop {
+  position: fixed; top: calc(50% - 26px); left: calc(50% + 22px);
+  font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: var(--sc-text);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); opacity: 0; pointer-events: none;
+}
+.sc-dmg-pop.show { animation: scDmgRise 520ms var(--sc-ease) forwards; }
+.sc-dmg-pop.headshot { color: var(--sc-warning); font-size: 22px; }
+.sc-dmg-pop.critical { color: var(--sc-bright); font-size: 20px; }
+
+/* Frosted Glass Interaction Pill */
+.sc-prompt {
+  position: fixed; top: 57%; left: 50%;
+  transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
+  min-width: 220px; padding: 9px 18px; text-align: center;
+  border-radius: var(--sc-radius);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 86%), transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 55%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: scPopDown 160ms var(--sc-ease) both;
+}
+.sc-prompt-text { font-size: 14px; font-weight: 600; }
+.sc-key { display: inline-block; margin: 0 4px; padding: 1px 8px; border-radius: 6px; background: var(--sc-accent); color: #091018; font-weight: 700; }
+.sc-hold-track { margin-top: 7px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.sc-hold-fill { width: 100%; height: 100%; border-radius: 999px; background: var(--sc-bright); transform-origin: left center; transform: scaleX(0); }
+
+/* Glass Toast Stack */
+.sc-toasts {
+  position: fixed; top: 62px; left: 20px; width: 296px;
+  display: flex; flex-direction: column; gap: 7px;
+  transform: scale(var(--sc-scale)); transform-origin: top left;
+}
+.sc-toast {
+  position: relative; padding: 9px 14px 11px; overflow: hidden;
+  border-radius: var(--sc-radius);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 88%), transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 45%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: scSlideRight 220ms var(--sc-ease) both;
+}
+.sc-toast.out { opacity: 0; transform: translateX(22px); transition: opacity 200ms ease, transform 200ms ease; }
+.sc-toast.success { border-color: rgba(52, 211, 153, 0.65); }
+.sc-toast.warning { border-color: rgba(245, 158, 11, 0.65); }
+.sc-toast.error { border-color: rgba(251, 113, 133, 0.75); }
+.sc-toast-title { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-bright); margin-bottom: 2px; }
+.sc-toast-body { font-size: 13px; line-height: 1.3; }
+.sc-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--sc-accent); transform-origin: left center; }
+
+/* Loot Pickup Pills */
+.sc-pickups {
+  position: fixed; right: 20px; bottom: 132px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+  transform: scale(var(--sc-scale)); transform-origin: bottom right;
+}
+.sc-pickup {
+  display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-panel) 84%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 45%, transparent);
+  font-size: 12px; font-weight: 600; animation: scRise 200ms var(--sc-ease) both;
+}
+.sc-pickup.out { opacity: 0; transform: translateY(-8px); transition: opacity 200ms ease, transform 200ms ease; }
+.sc-pickup-cnt { color: var(--sc-bright); font-weight: 700; }
+
+/* Frosted Glass Chat */
+.sc-chat {
+  position: fixed; left: 20px; bottom: 24px; width: 340px;
+  display: flex; flex-direction: column; gap: 6px;
+  transform: scale(var(--sc-scale)); transform-origin: bottom left;
+}
+.sc-chat-feed { display: flex; flex-direction: column; gap: 4px; max-height: 165px; overflow: hidden; transition: opacity 280ms ease; }
+.sc-chat-feed.idle { opacity: 0.25; }
+.sc-chat.open .sc-chat-feed { opacity: 1; }
+.sc-chat-line {
+  padding: 5px 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--sc-panel) 78%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08); font-size: 12.5px; line-height: 1.3;
+  animation: scSlideLeft 160ms var(--sc-ease) both;
+}
+.sc-chat-line.system { border-color: color-mix(in srgb, var(--sc-accent) 45%, transparent); color: var(--sc-bright); }
+.sc-chat-author { font-weight: 700; color: var(--sc-bright); margin-right: 5px; }
+.sc-chat-row {
+  display: flex; align-items: center; gap: 7px; padding: 7px 11px; pointer-events: auto;
+  border-radius: var(--sc-radius);
+  background: color-mix(in srgb, var(--sc-panel) 94%, transparent); backdrop-filter: blur(12px);
+  border: 1px solid var(--sc-accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+.sc-chat-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--sc-bright); }
+.sc-chat-in { flex: 1; background: transparent; border: 0; outline: none; color: var(--sc-text); font: 500 13px inherit; }
+
+/* Voice Pill */
+.sc-voice {
+  position: fixed; top: 20px; left: 20px; display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-panel) 84%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 40%, transparent);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  transform: scale(var(--sc-scale)); transform-origin: top left;
+}
+.sc-voice-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-muted); }
+.sc-voice.talking { border-color: #34d399; }
+.sc-voice.talking .sc-voice-dot { background: #34d399; box-shadow: 0 0 10px #34d399; animation: scPulse 900ms ease-in-out infinite; }
+
+/* Glass Vehicle Capsule (bottom-right) */
+.sc-veh {
+  position: fixed; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: var(--sc-radius);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 86%), transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transform: scale(var(--sc-scale)); transform-origin: bottom right;
+  animation: scRise 220ms var(--sc-ease) both;
+}
+.sc-veh-ring { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
+.sc-veh-ring svg { width: 90px; height: 90px; transform: rotate(-90deg); }
+.sc-veh-track { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 7; }
+.sc-veh-arc { fill: none; stroke: var(--sc-bright); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 238; stroke-dashoffset: 238; transition: stroke-dashoffset 150ms linear; }
+.sc-veh-spd-box { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sc-veh-spd { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; line-height: 1; }
+.sc-veh-unit { font-size: 10px; font-weight: 700; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.sc-veh-meta { display: flex; flex-direction: column; gap: 6px; min-width: 118px; }
+.sc-veh-bar-row { display: flex; flex-direction: column; gap: 3px; }
+.sc-veh-bar-head { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: var(--sc-muted); }
+.sc-veh-bar-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.sc-veh-bar-fill { width: 100%; height: 100%; border-radius: 999px; transform-origin: left center; transition: transform 200ms var(--sc-ease); }
+.sc-veh-fuel { background: linear-gradient(90deg, var(--sc-warning), var(--sc-food), #34d399); }
+.sc-veh-hp { background: linear-gradient(90deg, var(--sc-accent), var(--sc-bright)); }
+.sc-veh-flags { display: flex; gap: 5px; font-size: 10px; font-weight: 700; }
+.sc-veh-flag { padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--sc-muted); }
+.sc-veh-flag.on { background: color-mix(in srgb, var(--sc-accent) 26%, transparent); color: var(--sc-bright); }
+
+@keyframes scPopDown { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(var(--sc-scale)); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(var(--sc-scale)); } }
+@keyframes scSlideRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scSlideLeft { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scSwap { 0% { opacity: 0.45; transform: translateX(12px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes scDmgRise { 0% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(-22px) scale(0.92); } }
+@keyframes scPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }

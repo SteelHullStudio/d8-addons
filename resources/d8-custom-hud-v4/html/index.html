@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>d8-custom-hud-v4</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="hud" class="hud hidden">
+
+  <!-- Damage edge flash vignette -->
+  <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+  <!-- TOP-LEFT: Level + XP Bar + 4 Stat Chips + Vertical Buffs List -->
+  <aside id="tl-wrap" class="tl-wrap">
+    <section id="player-panel" class="player-panel">
+      <div class="player-head">
+        <div class="player-lv"><span class="lv-prefix">LV.</span><span id="val-level">1</span></div>
+        <div id="xp-wrap" class="xp-bar-wrap">
+          <div class="xp-track"><div id="xp-fill" class="xp-fill"></div></div>
+        </div>
+        <div id="val-xp-pct" class="player-xp-pct">0%</div>
+      </div>
+      <div class="stat-chips">
+        <div class="stat-chip" title="Loot Stage">
+          <svg viewBox="0 0 24 24" class="chip-ic"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.5 8 12 11.7 5.5 8 12 4.3zM5 9.8l6 3.4v6.5l-6-3.3V9.8zm14 0v6.6l-6 3.3v-6.5l6-3.4z"/></svg>
+          <span id="val-lootstage">1</span>
+        </div>
+        <div class="stat-chip" title="Bag Slots">
+          <svg viewBox="0 0 24 24" class="chip-ic"><path d="M7 7V6a5 5 0 0 1 10 0v1h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2zm2 0h6V6a3 3 0 0 0-6 0v1z"/></svg>
+          <span id="val-bag">0/45</span>
+        </div>
+        <div class="stat-chip" title="Outside Temperature">
+          <svg viewBox="0 0 24 24" class="chip-ic"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0zM12 3a1 1 0 0 1 1 1v11.26l.45.28a2.5 2.5 0 1 1-2.9 0l.45-.28V4a1 1 0 0 1 1-1z"/></svg>
+          <span id="val-temp">21°C</span>
+        </div>
+        <div class="stat-chip" id="chip-carry" title="Carry / Encumbrance">
+          <svg viewBox="0 0 24 24" class="chip-ic"><path d="M12 2L4 5v6.1c0 5.1 3.4 9.8 8 10.9 4.6-1.1 8-5.8 8-10.9V5l-8-3zm0 2.2 6 2.2v4.7c0 4-2.5 7.7-6 8.8-3.5-1.1-6-4.8-6-8.8V6.4l6-2.2z"/></svg>
+          <span id="val-carry">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="buffs-wrap" class="buffs-wrap" aria-label="Active buffs"></section>
+  </aside>
+
+  <!-- TOP-CENTRE: Chamfered Day | Compass + Day/Night Timeline | Clock + Combat Target Bar -->
+  <header id="top-wrap" class="top-wrap">
+    <div id="compass-cluster" class="compass-cluster">
+      <div class="top-bar">
+        <div id="day-wing" class="wing wing-left">
+          <svg viewBox="0 0 24 24" class="wing-ic"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 7H5v10h14V9z"/></svg>
+          <span class="wing-label">DAY:</span>
+          <span id="val-day" class="wing-val">1</span>
+        </div>
+
+        <div id="compass-mid" class="compass-mid">
+          <div class="compass-viewport">
+            <div class="compass-center-mark"></div>
+            <div id="compass-strip" class="compass-strip"></div>
+          </div>
+        </div>
+
+        <div id="time-wing" class="wing wing-right">
+          <svg viewBox="0 0 24 24" class="wing-ic"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 10.4 3.6 2.1-1 1.7L11 13.4V7h2v5.4z"/></svg>
+          <span id="val-time" class="wing-val">08:48</span>
+        </div>
+      </div>
+
+      <!-- Day / Night cycle timeline underneath compass -->
+      <div id="cycle-wrap" class="cycle-wrap">
+        <div class="cycle-track">
+          <div class="cycle-day-span"></div>
+          <div class="cycle-dots">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div id="cycle-orb" class="cycle-orb" title="Time of day">
+            <svg id="cycle-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <svg id="cycle-moon" class="hidden" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          </div>
+        </div>
+        <div id="coords-line" class="coords-line hidden"></div>
+      </div>
+    </div>
+
+    <!-- Combat Target / Last-Hit Entity Banner -->
+    <div id="target-wrap" class="target-wrap hidden">
+      <div class="target-head">
+        <span id="target-name" class="target-name">Target</span>
+        <span id="target-tag" class="target-tag hidden">CRIT</span>
+      </div>
+      <div class="target-bar">
+        <div id="target-fill" class="target-fill"></div>
+        <span id="target-val" class="target-val">-42 DMG</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOP-RIGHT: Location Pin + Toast Notifications Stack -->
+  <aside id="tr-wrap" class="tr-wrap">
+    <div id="location-box" class="location-box">
+      <svg viewBox="0 0 24 24" class="loc-pin"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></svg>
+      <div class="loc-text">
+        <span id="val-biome" class="loc-biome">Pine Forest</span>
+        <span id="val-poi" class="loc-poi hidden"></span>
+      </div>
+      <div id="voice-badge" class="voice-badge hidden" title="Voice">
+        <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.92V21h2a1 1 0 1 1 0 2H9a1 1 0 1 1 0-2h2v-3.08A7 7 0 0 1 5 11a1 1 0 1 1 2 0 5 5 0 0 0 10 0z"/></svg>
+      </div>
+    </div>
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+  </aside>
+
+  <!-- MID-LEFT: Custom Chat Overlay -->
+  <section id="chat-wrap" class="chat-wrap hidden">
+    <div id="chat-feed" class="chat-feed"></div>
+    <div id="chat-input-row" class="chat-input-row hidden">
+      <span class="chat-prompt">SAY</span>
+      <input id="chat-input" type="text" maxlength="220" autocomplete="off" placeholder="Type message or /command...">
+    </div>
+  </section>
+
+  <!-- RIGHT-MIDDLE: Subtle Loot Pickup Feed -->
+  <div id="pickup-feed" class="pickup-feed"></div>
+
+  <!-- CENTRE: Hitmarker, Damage Pop, Stealth, Action Timer, Interaction Prompt -->
+  <div id="hitmarker" class="hitmarker" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+  <div id="damage-pop" class="damage-pop" aria-hidden="true"></div>
+
+  <div id="stealth-wrap" class="stealth-wrap hidden">
+    <svg viewBox="0 0 24 24" class="stealth-ic"><path d="M12 5C6.5 5 2 9.5 1 12c1 2.5 5.5 7 11 7s10-4.5 11-7c-1-2.5-5.5-7-11-7zm0 11a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm0-6.5a2.5 2.5 0 1 0 2.5 2.5A2.5 2.5 0 0 0 12 9.5z"/></svg>
+    <div class="stealth-track"><div id="stealth-fill" class="stealth-fill"></div></div>
+    <span id="val-stealth" class="stealth-val">18</span>
+  </div>
+
+  <div id="prompt-wrap" class="prompt-wrap hidden">
+    <div class="prompt-card">
+      <div id="prompt-text" class="prompt-text">Press [E] to interact</div>
+      <div id="prompt-hold-track" class="prompt-hold-track hidden">
+        <div id="prompt-hold-fill" class="prompt-hold-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="action-timer" class="action-timer hidden">
+    <div class="action-head">
+      <span id="action-label">Working</span>
+      <span id="action-pct">0%</span>
+    </div>
+    <div class="action-track"><div id="action-fill" class="action-fill"></div></div>
+  </div>
+
+  <!-- BOTTOM-CENTRE: Iconic V4 Split Vitals Bridge + Twin Food/Water Semi-Arcs + 10-Slot Quality-Glow Toolbelt -->
+  <section id="center-dock" class="center-dock">
+    <div id="vitals-bridge" class="vitals-bridge">
+      <!-- Health Bar (left) -->
+      <div id="bar-health-wrap" class="vital-side vital-health">
+        <div class="vital-ic-box health-ic">
+          <svg viewBox="0 0 24 24"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6V4z"/></svg>
+        </div>
+        <div class="vital-bar-shell">
+          <div class="vital-bar-hatch"></div>
+          <div id="fill-health" class="vital-bar-fill health-fill"></div>
+          <span id="val-health" class="vital-bar-num">100/100</span>
+        </div>
+      </div>
+
+      <!-- Centre Twin Semi-Circle Food & Water Arcs + Shield/Level Hex Badge -->
+      <div class="vital-center-arcs">
+        <svg class="arcs-svg" viewBox="0 0 156 76" aria-hidden="true">
+          <!-- Left Arc (Food) -->
+          <path class="arc-track" d="M 10 68 A 68 68 0 0 1 73 8"/>
+          <path id="arc-food" class="arc-fill food-arc" d="M 10 68 A 68 68 0 0 1 73 8"/>
+          <!-- Right Arc (Water) -->
+          <path class="arc-track" d="M 146 68 A 68 68 0 0 0 83 8"/>
+          <path id="arc-water" class="arc-fill water-arc" d="M 146 68 A 68 68 0 0 0 83 8"/>
+        </svg>
+        <div class="arcs-readouts">
+          <div id="arc-food-box" class="arc-stat food-stat">
+            <svg viewBox="0 0 24 24" class="mini-ic"><path d="M7 2v8a2 2 0 0 0 2 2v10h2V12a2 2 0 0 0 2-2V2h-1.5v6h-1V2H9v6H8V2H7zm9 0c-1.7 0-3 1.8-3 4.5 0 2 1 3.7 2.2 4.3V22H17V2h-1z"/></svg>
+            <span id="val-food">100/100</span>
+          </div>
+          <div class="center-hex" title="Level">
+            <span id="val-hex-badge">1</span>
+          </div>
+          <div id="arc-water-box" class="arc-stat water-stat">
+            <svg viewBox="0 0 24 24" class="mini-ic"><path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 1 0 13 0C18.5 10 12 2.5 12 2.5z"/></svg>
+            <span id="val-water">100/100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stamina Bar (right, mirrored) -->
+      <div id="bar-stamina-wrap" class="vital-side vital-stamina">
+        <div class="vital-bar-shell">
+          <div class="vital-bar-hatch"></div>
+          <div id="fill-stamina" class="vital-bar-fill stamina-fill"></div>
+          <span id="val-stamina" class="vital-bar-num">100/100</span>
+        </div>
+        <div class="vital-ic-box stamina-ic">
+          <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10-Slot Quality-Glow Toolbelt -->
+    <div id="toolbelt-wrap" class="toolbelt-wrap" aria-label="Toolbelt"></div>
+  </section>
+
+  <!-- BOTTOM-LEFT: 4 Compact Survival Telemetry Icons -->
+  <section id="telemetry-wrap" class="telemetry-wrap">
+    <div class="tele-item" title="Zombie Kills">
+      <svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 0 0-8 8c0 2.9 1.5 5.4 3.8 6.8V20a1 1 0 0 0 1 1h6.4a1 1 0 0 0 1-1v-3.2C18.5 15.4 20 12.9 20 10a8 8 0 0 0-8-8zm-3 9.5a1.75 1.75 0 1 1 1.75-1.75A1.75 1.75 0 0 1 9 11.5zm6 0a1.75 1.75 0 1 1 1.75-1.75A1.75 1.75 0 0 1 15 11.5z"/></svg>
+      <span id="val-kills">0</span>
+    </div>
+    <div class="tele-item" title="Current Life">
+      <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-3 4a8 8 0 1 0 8 8 8 8 0 0 0-8-8zm1 9h-2V8h2v6z"/></svg>
+      <span id="val-life">0m</span>
+    </div>
+    <div class="tele-item" title="Items Crafted">
+      <svg viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+      <span id="val-crafted">0</span>
+    </div>
+    <div class="tele-item" title="Distance Travelled">
+      <svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0-2-2 2 2 0 0 0 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-2.5-.8L6 8.3V13h2V9.6l1.8-.7z"/></svg>
+      <span id="val-travel">0.0km</span>
+    </div>
+  </section>
+
+  <!-- BOTTOM-RIGHT: Giant Weapon/Ammo Block OR Circular Vehicle Speedometer Dashboard -->
+  <section id="br-wrap" class="br-wrap">
+    <!-- On-foot Active Weapon -->
+    <div id="weapon-panel" class="weapon-panel hidden">
+      <div class="weapon-info">
+        <div id="weapon-ammo-row" class="weapon-ammo-row">
+          <span id="weapon-mag" class="weapon-mag">0</span>
+          <span id="weapon-res" class="weapon-res">/ 0</span>
+        </div>
+        <div id="weapon-name" class="weapon-name">Weapon</div>
+        <div id="weapon-dur-row" class="weapon-dur-row">
+          <svg viewBox="0 0 24 24" class="dur-ic"><path d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94c0 .32.02.64.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.5.39 1.04.71 1.62.94l.36 2.54a.48.48 0 0 0 .48.41h3.84a.48.48 0 0 0 .48-.41l.36-2.54c.58-.23 1.12-.55 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>
+          <span id="weapon-dur-val">100%</span>
+        </div>
+      </div>
+      <div class="weapon-icon-box">
+        <img id="weapon-icon" class="weapon-icon" alt="">
+      </div>
+    </div>
+
+    <!-- Vehicle Speedometer Dashboard (shows automatically in vehicle) -->
+    <div id="vehicle-panel" class="vehicle-panel hidden">
+      <div class="veh-side">
+        <div class="veh-chip" title="Headlights">
+          <svg viewBox="0 0 24 24"><path d="M12 6c-3.87 0-7 2.69-7 6s3.13 6 7 6h2V6h-2zm4 2v2h5V8h-5zm0 3v2h5v-2h-5zm0 3v2h5v-2h-5z"/></svg>
+          <span id="veh-lights">OFF</span>
+        </div>
+        <div class="veh-chip" title="Turbo">
+          <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <span id="veh-turbo">STD</span>
+        </div>
+        <div class="veh-chip" title="Elevation">
+          <svg viewBox="0 0 24 24"><path d="M14 6l-3.75 5 2.85 3.8-1.6 1.2C9.81 13.75 7 10 7 10l-6 8h22L14 6z"/></svg>
+          <span id="veh-elev">+0M</span>
+        </div>
+      </div>
+      <div class="veh-hp-col" title="Vehicle Health">
+        <div class="veh-hp-track"><div id="veh-hp-fill" class="veh-hp-fill"></div></div>
+        <svg viewBox="0 0 24 24" class="veh-hp-ic"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+      </div>
+      <div class="veh-dial-wrap">
+        <svg class="veh-dial-svg" viewBox="0 0 180 180" aria-hidden="true">
+          <circle class="dial-bg" cx="90" cy="90" r="82"/>
+          <path class="dial-track" d="M 32 142 A 74 74 0 1 1 148 142"/>
+          <path id="veh-speed-arc" class="dial-fill" d="M 32 142 A 74 74 0 1 1 148 142"/>
+        </svg>
+        <div class="veh-dial-center">
+          <span id="veh-unit" class="veh-unit">kmh</span>
+          <span id="veh-speed" class="veh-speed">0.0</span>
+          <div class="veh-fuel-wrap">
+            <div class="veh-fuel-track"><div id="veh-fuel-fill" class="veh-fuel-fill"></div></div>
+            <span id="veh-fuel-pct" class="veh-fuel-pct">100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

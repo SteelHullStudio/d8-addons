@@ -136,7 +136,9 @@ local COLOR_KEYS = {
 local DEFAULT_WIDGETS = {
     Vitals = true, Stealth = true, StageBadges = true, Compass = true,
     DayTime = true, Location = true, ActiveWeapon = true, XpBar = true,
-    Buffs = true, Toolbelt = false, Hitmarker = true, ActionTimer = true, Coords = false,
+    Buffs = true, Toolbelt = true, Hitmarker = true, ActionTimer = true,
+    VehicleHud = true, TargetBar = true, InteractionPrompt = true,
+    Notifications = true, PickupFeed = true, CustomChat = true, Voice = true, Coords = false,
 }
 
 local function clamp(n, lo, hi)
@@ -279,7 +281,7 @@ function D8CustomHudV2.ResolveConfig(cfg, strict)
     end
 
     local keepVanilla = {}
-    local rawKeep = type(cfg.KeepVanilla) == 'table' and cfg.KeepVanilla or { 'toolbelt', 'questTracker', 'party' }
+    local rawKeep = type(cfg.KeepVanilla) == 'table' and cfg.KeepVanilla or { 'questTracker', 'party' }
     for i = 1, #rawKeep do
         local part = rawKeep[i]
         if type(part) == 'string' and part ~= '' then
@@ -290,18 +292,23 @@ function D8CustomHudV2.ResolveConfig(cfg, strict)
     end
 
     local others = {}
-    local rawOthers = type(cfg.OtherHudResources) == 'table' and cfg.OtherHudResources or { 'd8-hud', 'orp-hud', 'd8-custom-hud-v1', 'd8-custom-hud-v3' }
+    local rawOthers = type(cfg.OtherHudResources) == 'table' and cfg.OtherHudResources or { 'd8-hud', 'orp-hud', 'd8-custom-hud-v1', 'd8-custom-hud-v3', 'd8-custom-hud-v4' }
     for i = 1, #rawOthers do
         if type(rawOthers[i]) == 'string' and rawOthers[i] ~= '' then
             others[#others + 1] = rawOthers[i]
         end
     end
 
+    local speedUnit = trim(cfg.SpeedUnit or 'kmh'):lower()
+    if speedUnit ~= 'kmh' and speedUnit ~= 'mph' then speedUnit = 'kmh' end
+
     return {
         mode = mode,
         theme = D8CustomHudV2.NormalizePresetName(cfg.Theme) or 'arctic',
         palette = D8CustomHudV2.ResolvePalette(cfg.Theme, cfg.Colors, strict),
         themeMenus = cfg.ThemeMenus ~= false,
+        animations = cfg.Animations ~= false,
+        speedUnit = speedUnit,
         dockPosition = dockPos,
         cornerRadius = radius,
         glassGlow = cfg.GlassGlow ~= false,
@@ -312,9 +319,11 @@ function D8CustomHudV2.ResolveConfig(cfg, strict)
         lowVitalThreshold = lowVital,
         widgets = widgets,
         keepVanilla = keepVanilla,
+        hideVersion = cfg.HideVersion ~= false,
         hideInMenus = cfg.HideInMenus == true,
         allowPlayerOverrides = cfg.AllowPlayerOverrides ~= false,
         toggleKey = cfg.ToggleKey == false and false or (type(cfg.ToggleKey) == 'string' and cfg.ToggleKey or 'F6'),
+        chatKey = cfg.ChatKey == false and false or (type(cfg.ChatKey) == 'string' and cfg.ChatKey or 'T'),
         toggleCommand = cfg.ToggleCommand == false and false or (type(cfg.ToggleCommand) == 'string' and cfg.ToggleCommand or 'hudv2'),
         skipWhenOtherHudRuns = cfg.SkipWhenOtherHudRuns ~= false,
         otherHudResources = others,

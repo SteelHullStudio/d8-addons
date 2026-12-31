@@ -202,7 +202,7 @@ do
 
     local c = runClient()
     check(c.isHudHidden() == true, 'hides vanilla HUD on start')
-    check(c.hudParts.toolbelt == true and c.hudParts.questTracker == true and c.hudParts.party == true, 'keeps configured vanilla parts')
+    check(c.hudParts.toolbelt == false and c.hudParts.interactionPrompt == false and c.hudParts.notifications == false and c.hudParts.chat == false and c.hudParts.version == false and c.hudParts.questTracker == true and c.hudParts.party == true, 'replaces all HUD screens and keeps configured vanilla parts')
     check(c.registeredSettings() ~= nil, 'registers pause-menu client settings page')
     check(c.keymaps.d8_custom_hud_v1_toggle and c.keymaps.d8_custom_hud_v1_toggle.key == 'F6', 'registers F6 toggle keybind')
 

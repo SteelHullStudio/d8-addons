@@ -1,0 +1,180 @@
+/* d8-custom-hud-v3 extended screens (Military Field Ops chamfered style) & GPU animations */
+:root {
+  --sc-accent: var(--v3-accent);
+  --sc-bright: var(--v3-accent-bright);
+  --sc-border: var(--v3-border);
+  --sc-panel: var(--v3-panel);
+  --sc-text: var(--v3-text);
+  --sc-muted: var(--v3-muted);
+  --sc-health: var(--v3-health);
+  --sc-food: var(--v3-food);
+  --sc-warning: var(--v3-warning);
+  --sc-scale: var(--v3-scale);
+  --sc-alpha: var(--v3-opacity);
+  --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sc-chamfer: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+body.no-anim *, body.no-anim *::before, body.no-anim *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+.hud { transition: opacity 200ms var(--sc-ease); }
+.tb-slot { transition: transform 130ms var(--sc-ease), border-color 130ms ease; will-change: transform; }
+.tb-slot.active, .tb-slot.selected { transform: translateY(-4px) scale(1.04); }
+.ordnance-plate.sc-swap { animation: scSwap 200ms var(--sc-ease); }
+
+.sc-vignette {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(239, 68, 68, 0.48) 100%);
+  transition: opacity 140ms ease-out;
+}
+.sc-vignette.hit { opacity: 1; transition: opacity 35ms linear; }
+
+/* Military Target Lock Banner */
+.sc-target {
+  position: fixed; top: 96px; left: 50%;
+  transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
+  width: 290px; padding: 6px 12px 8px;
+  clip-path: var(--sc-chamfer);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 95%), transparent);
+  border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-warning);
+  animation: scPopDown 160ms var(--sc-ease) both;
+}
+.sc-target-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.sc-target-tag { font-size: 11px; padding: 0 6px; background: var(--sc-warning); color: #fff; }
+.sc-target-track { position: relative; height: 14px; background: rgba(0, 0, 0, 0.65); border: 1px solid var(--sc-border); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.sc-target-fill { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--sc-warning) 0, var(--sc-warning) 10px, rgba(0, 0, 0, 0.35) 10px, rgba(0, 0, 0, 0.35) 12px); transform-origin: left center; transition: transform 160ms var(--sc-ease); }
+.sc-target-val { position: relative; z-index: 1; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-shadow: 0 1px 3px #000; }
+
+.sc-dmg-pop {
+  position: fixed; top: calc(50% - 26px); left: calc(50% + 22px);
+  font-size: 20px; font-weight: 700; letter-spacing: 0.06em; color: var(--sc-bright);
+  text-shadow: 0 2px 5px #000; opacity: 0; pointer-events: none;
+}
+.sc-dmg-pop.show { animation: scDmgRise 480ms var(--sc-ease) forwards; }
+.sc-dmg-pop.headshot { color: var(--sc-warning); font-size: 24px; }
+
+/* Military Bracket Interaction Prompt */
+.sc-prompt {
+  position: fixed; top: 57%; left: 50%;
+  transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
+  min-width: 230px; padding: 8px 18px; text-align: center;
+  clip-path: var(--sc-chamfer);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 95%), transparent);
+  border: 1px solid var(--sc-accent);
+  animation: scPopDown 150ms var(--sc-ease) both;
+}
+.sc-prompt-text { font-size: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sc-key { display: inline-block; margin: 0 4px; padding: 0 7px; background: var(--sc-accent); color: #08100a; font-weight: 700; }
+.sc-hold-track { margin-top: 6px; height: 5px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.sc-hold-fill { width: 100%; height: 100%; background: var(--sc-bright); transform-origin: left center; transform: scaleX(0); }
+
+/* Ops Alert Toasts */
+.sc-toasts {
+  position: fixed; top: 132px; right: 20px; width: 300px;
+  display: flex; flex-direction: column; gap: 6px;
+  transform: scale(var(--sc-scale)); transform-origin: top right;
+}
+.sc-toast {
+  position: relative; padding: 8px 12px 10px; overflow: hidden;
+  clip-path: var(--sc-chamfer);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 96%), transparent);
+  border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-accent);
+  animation: scSlideRight 200ms var(--sc-ease) both;
+}
+.sc-toast.out { opacity: 0; transform: translateX(22px); transition: opacity 180ms ease, transform 180ms ease; }
+.sc-toast.warning { border-left-color: var(--sc-food); }
+.sc-toast.error { border-left-color: var(--sc-warning); }
+.sc-toast-title { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-bright); }
+.sc-toast-body { font-size: 15px; line-height: 1.2; }
+.sc-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--sc-accent); transform-origin: left center; }
+
+/* Supply Pickup Feed */
+.sc-pickups {
+  position: fixed; right: 20px; bottom: 148px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  transform: scale(var(--sc-scale)); transform-origin: bottom right;
+}
+.sc-pickup {
+  display: flex; align-items: center; gap: 7px; padding: 4px 10px;
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
+  background: color-mix(in srgb, var(--sc-panel) 92%, transparent);
+  border-right: 3px solid var(--sc-accent);
+  font-size: 14px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  animation: scRise 180ms var(--sc-ease) both;
+}
+.sc-pickup.out { opacity: 0; transform: translateY(-8px); transition: opacity 180ms ease, transform 180ms ease; }
+.sc-pickup-cnt { color: var(--sc-bright); }
+
+/* Radio Comms Chat */
+.sc-chat {
+  position: fixed; left: 20px; bottom: 334px; width: 345px;
+  display: flex; flex-direction: column; gap: 6px;
+  transform: scale(var(--sc-scale)); transform-origin: bottom left;
+}
+.sc-chat-feed { display: flex; flex-direction: column; gap: 3px; max-height: 155px; overflow: hidden; transition: opacity 260ms ease; }
+.sc-chat-feed.idle { opacity: 0.25; }
+.sc-chat.open .sc-chat-feed { opacity: 1; }
+.sc-chat-line {
+  padding: 3px 8px; background: color-mix(in srgb, var(--sc-panel) 86%, transparent);
+  border-left: 2px solid var(--sc-accent); font-size: 14px; line-height: 1.25;
+  animation: scSlideLeft 150ms var(--sc-ease) both;
+}
+.sc-chat-line.system { border-left-color: var(--sc-food); color: var(--sc-food); }
+.sc-chat-author { font-weight: 700; color: var(--sc-bright); margin-right: 5px; text-transform: uppercase; }
+.sc-chat-row {
+  display: flex; align-items: center; gap: 6px; padding: 5px 9px; pointer-events: auto;
+  background: color-mix(in srgb, var(--sc-panel) 97%, transparent);
+  border: 1px solid var(--sc-accent);
+}
+.sc-chat-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--sc-bright); }
+.sc-chat-in { flex: 1; background: transparent; border: 0; outline: none; color: var(--sc-text); font: 600 15px inherit; }
+
+/* Radio Voice Badge */
+.sc-voice {
+  position: fixed; top: 20px; left: 20px; display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
+  background: color-mix(in srgb, var(--sc-panel) 94%, transparent);
+  border: 1px solid var(--sc-border); font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  transform: scale(var(--sc-scale)); transform-origin: top left;
+}
+.sc-voice-dot { width: 8px; height: 8px; background: var(--sc-muted); }
+.sc-voice.talking { border-color: var(--sc-accent); }
+.sc-voice.talking .sc-voice-dot { background: var(--sc-accent); box-shadow: 0 0 8px var(--sc-accent); animation: scPulse 900ms ease-in-out infinite; }
+
+/* Military Vehicle Telemetry Console (bottom-right) */
+.sc-veh {
+  position: fixed; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; clip-path: var(--sc-chamfer);
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 96%), transparent);
+  border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-accent);
+  transform: scale(var(--sc-scale)); transform-origin: bottom right;
+  animation: scRise 200ms var(--sc-ease) both;
+}
+.sc-veh-ring { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
+.sc-veh-ring svg { width: 88px; height: 88px; transform: rotate(-90deg); }
+.sc-veh-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 7; stroke-dasharray: 8 3; }
+.sc-veh-arc { fill: none; stroke: var(--sc-accent); stroke-width: 7; stroke-dasharray: 238; stroke-dashoffset: 238; transition: stroke-dashoffset 140ms linear; }
+.sc-veh-spd-box { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sc-veh-spd { font-size: 28px; font-weight: 700; line-height: 1; }
+.sc-veh-unit { font-size: 11px; font-weight: 700; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.sc-veh-meta { display: flex; flex-direction: column; gap: 6px; min-width: 122px; }
+.sc-veh-bar-row { display: flex; flex-direction: column; gap: 2px; }
+.sc-veh-bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--sc-muted); }
+.sc-veh-bar-track { height: 7px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.sc-veh-bar-fill { width: 100%; height: 100%; transform-origin: left center; transition: transform 180ms var(--sc-ease); }
+.sc-veh-fuel { background: repeating-linear-gradient(90deg, var(--sc-food) 0, var(--sc-food) 8px, rgba(0, 0, 0, 0.4) 8px, rgba(0, 0, 0, 0.4) 10px); }
+.sc-veh-hp { background: repeating-linear-gradient(90deg, var(--sc-accent) 0, var(--sc-accent) 8px, rgba(0, 0, 0, 0.4) 8px, rgba(0, 0, 0, 0.4) 10px); }
+.sc-veh-flags { display: flex; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.sc-veh-flag { padding: 1px 6px; border: 1px solid var(--sc-border); color: var(--sc-muted); }
+.sc-veh-flag.on { border-color: var(--sc-accent); color: var(--sc-bright); background: color-mix(in srgb, var(--sc-accent) 22%, transparent); }
+
+@keyframes scPopDown { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(var(--sc-scale)); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(var(--sc-scale)); } }
+@keyframes scSlideRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scSlideLeft { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scSwap { 0% { opacity: 0.45; transform: translateX(12px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes scDmgRise { 0% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(-22px) scale(0.92); } }
+@keyframes scPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }

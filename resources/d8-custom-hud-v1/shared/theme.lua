@@ -144,9 +144,16 @@ local DEFAULT_WIDGETS = {
     ActiveWeapon = true,
     XpBar = true,
     Buffs = true,
-    Toolbelt = false,
+    Toolbelt = true,
     Hitmarker = true,
     ActionTimer = true,
+    VehicleHud = true,
+    TargetBar = true,
+    InteractionPrompt = true,
+    Notifications = true,
+    PickupFeed = true,
+    CustomChat = true,
+    Voice = true,
     Coords = false,
 }
 
@@ -330,7 +337,7 @@ function D8CustomHud.ResolveConfig(cfg, strict)
     end
 
     local keepVanilla = {}
-    local rawKeep = type(cfg.KeepVanilla) == 'table' and cfg.KeepVanilla or { 'toolbelt', 'questTracker', 'party' }
+    local rawKeep = type(cfg.KeepVanilla) == 'table' and cfg.KeepVanilla or { 'questTracker', 'party' }
     for i = 1, #rawKeep do
         local part = rawKeep[i]
         if type(part) == 'string' and part ~= '' then
@@ -341,18 +348,23 @@ function D8CustomHud.ResolveConfig(cfg, strict)
     end
 
     local others = {}
-    local rawOthers = type(cfg.OtherHudResources) == 'table' and cfg.OtherHudResources or { 'd8-hud', 'orp-hud', 'd8-custom-hud-v2', 'd8-custom-hud-v3' }
+    local rawOthers = type(cfg.OtherHudResources) == 'table' and cfg.OtherHudResources or { 'd8-hud', 'orp-hud', 'd8-custom-hud-v2', 'd8-custom-hud-v3', 'd8-custom-hud-v4' }
     for i = 1, #rawOthers do
         if type(rawOthers[i]) == 'string' and rawOthers[i] ~= '' then
             others[#others + 1] = rawOthers[i]
         end
     end
 
+    local speedUnit = trim(cfg.SpeedUnit or 'kmh'):lower()
+    if speedUnit ~= 'kmh' and speedUnit ~= 'mph' then speedUnit = 'kmh' end
+
     return {
         mode = mode,
         theme = D8CustomHud.NormalizePresetName(cfg.Theme) or 'amber',
         palette = D8CustomHud.ResolvePalette(cfg.Theme, cfg.Colors, strict),
         themeMenus = cfg.ThemeMenus ~= false,
+        animations = cfg.Animations ~= false,
+        speedUnit = speedUnit,
         vitalsStyle = vitalsStyle,
         foodWaterStyle = foodWaterStyle,
         scale = scale,
@@ -362,9 +374,11 @@ function D8CustomHud.ResolveConfig(cfg, strict)
         lowVitalThreshold = lowVital,
         widgets = widgets,
         keepVanilla = keepVanilla,
+        hideVersion = cfg.HideVersion ~= false,
         hideInMenus = cfg.HideInMenus == true,
         allowPlayerOverrides = cfg.AllowPlayerOverrides ~= false,
         toggleKey = cfg.ToggleKey == false and false or (type(cfg.ToggleKey) == 'string' and cfg.ToggleKey or 'F6'),
+        chatKey = cfg.ChatKey == false and false or (type(cfg.ChatKey) == 'string' and cfg.ChatKey or 'T'),
         toggleCommand = cfg.ToggleCommand == false and false or (type(cfg.ToggleCommand) == 'string' and cfg.ToggleCommand or 'hudv1'),
         skipWhenOtherHudRuns = cfg.SkipWhenOtherHudRuns ~= false,
         otherHudResources = others,

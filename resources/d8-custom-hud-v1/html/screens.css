@@ -1,0 +1,182 @@
+/* d8-custom-hud-v1 extended screens (Tactical Ring style) & GPU animations */
+:root {
+  --sc-accent: var(--hud-accent);
+  --sc-bright: var(--hud-accent-bright);
+  --sc-border: var(--hud-border);
+  --sc-panel: var(--hud-panel);
+  --sc-panel-alt: var(--hud-panel-alt);
+  --sc-text: var(--hud-text);
+  --sc-muted: var(--hud-muted);
+  --sc-health: var(--hud-health);
+  --sc-stamina: var(--hud-stamina);
+  --sc-food: var(--hud-food);
+  --sc-warning: var(--hud-warning);
+  --sc-scale: var(--hud-scale);
+  --sc-alpha: var(--hud-opacity);
+  --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.no-anim *, body.no-anim *::before, body.no-anim *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+.hud { transition: opacity 220ms var(--sc-ease); }
+.tb-slot { transition: transform 140ms var(--sc-ease), border-color 140ms ease; will-change: transform; }
+.tb-slot.active, .tb-slot.selected { transform: translateY(-4px) scale(1.04); }
+.weapon-card { transition: transform 180ms var(--sc-ease), opacity 180ms var(--sc-ease); }
+.weapon-card.sc-swap { animation: scSwap 220ms var(--sc-ease); }
+
+.sc-vignette {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 54%, rgba(210, 34, 34, 0.48) 100%);
+  transition: opacity 150ms ease-out;
+}
+.sc-vignette.hit { opacity: 1; transition: opacity 40ms linear; }
+
+/* Target Combat Banner */
+.sc-target {
+  position: fixed; top: 96px; left: 50%;
+  transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
+  width: 280px; padding: 6px 12px 8px;
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 94%), transparent);
+  border: 1px solid var(--sc-border); border-top: 2px solid var(--sc-bright);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  animation: scPopDown 180ms var(--sc-ease) both;
+}
+.sc-target-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 15px; font-weight: 700; letter-spacing: 0.05em; }
+.sc-target-tag { font-size: 11px; padding: 1px 6px; background: var(--sc-warning); color: #fff; border-radius: 2px; }
+.sc-target-track { position: relative; height: 14px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.sc-target-fill { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sc-health) 70%, #000), var(--sc-health)); transform-origin: left center; transition: transform 180ms var(--sc-ease); }
+.sc-target-val { position: relative; z-index: 1; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+
+/* Damage Number Pop */
+.sc-dmg-pop {
+  position: fixed; top: calc(50% - 26px); left: calc(50% + 20px);
+  font-size: 20px; font-weight: 700; color: var(--sc-text);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95); opacity: 0; pointer-events: none;
+}
+.sc-dmg-pop.show { animation: scDmgRise 520ms var(--sc-ease) forwards; }
+.sc-dmg-pop.headshot { color: var(--sc-warning); font-size: 24px; }
+.sc-dmg-pop.critical { color: var(--sc-bright); font-size: 22px; }
+
+/* Interaction Prompt */
+.sc-prompt {
+  position: fixed; top: 57%; left: 50%;
+  transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
+  min-width: 210px; padding: 8px 16px; text-align: center;
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 94%), transparent);
+  border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-bright); border-right: 3px solid var(--sc-bright);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  animation: scPopDown 160ms var(--sc-ease) both;
+}
+.sc-prompt-text { font-size: 17px; font-weight: 600; letter-spacing: 0.03em; }
+.sc-key { display: inline-block; margin: 0 3px; padding: 0 7px; background: var(--sc-accent); color: #121110; font-weight: 700; border-radius: 2px; }
+.sc-hold-track { margin-top: 6px; height: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.sc-hold-fill { width: 100%; height: 100%; background: var(--sc-bright); transform-origin: left center; transform: scaleX(0); }
+
+/* Toast Notifications */
+.sc-toasts {
+  position: fixed; top: 82px; right: 20px; width: 300px;
+  display: flex; flex-direction: column; gap: 6px;
+  transform: scale(var(--sc-scale)); transform-origin: top right;
+}
+.sc-toast {
+  position: relative; padding: 8px 12px 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 95%), transparent);
+  border: 1px solid var(--sc-border); border-right: 3px solid var(--sc-bright);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  animation: scSlideRight 220ms var(--sc-ease) both;
+}
+.sc-toast.out { opacity: 0; transform: translateX(22px); transition: opacity 200ms ease, transform 200ms ease; }
+.sc-toast.success { border-right-color: #46c978; }
+.sc-toast.warning { border-right-color: var(--sc-food); }
+.sc-toast.error { border-right-color: var(--sc-warning); }
+.sc-toast-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-bright); }
+.sc-toast-body { font-size: 15px; line-height: 1.25; }
+.sc-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--sc-accent); transform-origin: left center; }
+
+/* Loot Pickup Feed */
+.sc-pickups {
+  position: fixed; right: 20px; bottom: 138px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  transform: scale(var(--sc-scale)); transform-origin: bottom right;
+}
+.sc-pickup {
+  display: flex; align-items: center; gap: 7px; padding: 4px 10px;
+  background: color-mix(in srgb, var(--sc-panel) 90%, transparent);
+  border: 1px solid var(--sc-border); border-right: 3px solid var(--sc-bright);
+  font-size: 14px; font-weight: 600; animation: scRise 200ms var(--sc-ease) both;
+}
+.sc-pickup.out { opacity: 0; transform: translateY(-8px); transition: opacity 200ms ease, transform 200ms ease; }
+.sc-pickup-cnt { color: var(--sc-bright); font-weight: 700; }
+
+/* Custom Chat */
+.sc-chat {
+  position: fixed; left: 20px; bottom: 336px; width: 340px;
+  display: flex; flex-direction: column; gap: 6px;
+  transform: scale(var(--sc-scale)); transform-origin: bottom left;
+}
+.sc-chat-feed { display: flex; flex-direction: column; gap: 3px; max-height: 155px; overflow: hidden; transition: opacity 280ms ease; }
+.sc-chat-feed.idle { opacity: 0.25; }
+.sc-chat.open .sc-chat-feed { opacity: 1; }
+.sc-chat-line {
+  padding: 3px 8px; background: color-mix(in srgb, var(--sc-panel) 84%, transparent);
+  border-left: 2px solid var(--sc-border); font-size: 14px; line-height: 1.25;
+  animation: scSlideLeft 160ms var(--sc-ease) both;
+}
+.sc-chat-line.system { border-left-color: var(--sc-food); color: var(--sc-bright); }
+.sc-chat-author { font-weight: 700; color: var(--sc-bright); margin-right: 5px; }
+.sc-chat-row {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px; pointer-events: auto;
+  background: color-mix(in srgb, var(--sc-panel) 96%, transparent);
+  border: 1px solid var(--sc-bright); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+.sc-chat-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--sc-bright); }
+.sc-chat-in { flex: 1; background: transparent; border: 0; outline: none; color: var(--sc-text); font: 500 15px inherit; }
+
+/* Voice Badge */
+.sc-voice {
+  position: fixed; top: 20px; left: 20px; display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; background: color-mix(in srgb, var(--sc-panel) 90%, transparent);
+  border: 1px solid var(--sc-border); font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+  transform: scale(var(--sc-scale)); transform-origin: top left;
+}
+.sc-voice-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-muted); }
+.sc-voice.talking { border-color: #46c978; }
+.sc-voice.talking .sc-voice-dot { background: #46c978; box-shadow: 0 0 8px #46c978; animation: scPulse 900ms ease-in-out infinite; }
+
+/* Tactical Ring Vehicle Speedometer (bottom-right) */
+.sc-veh {
+  position: fixed; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 94%), transparent);
+  border: 1px solid var(--sc-border); border-top: 2px solid var(--sc-bright);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  transform: scale(var(--sc-scale)); transform-origin: bottom right;
+  animation: scRise 220ms var(--sc-ease) both;
+}
+.sc-veh-ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.sc-veh-ring svg { width: 92px; height: 92px; transform: rotate(-90deg); }
+.sc-veh-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 7; }
+.sc-veh-arc { fill: none; stroke: var(--sc-bright); stroke-width: 7; stroke-dasharray: 238; stroke-dashoffset: 238; transition: stroke-dashoffset 150ms linear; }
+.sc-veh-spd-box { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sc-veh-spd { font-size: 28px; font-weight: 700; line-height: 1; }
+.sc-veh-unit { font-size: 11px; font-weight: 700; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.sc-veh-meta { display: flex; flex-direction: column; gap: 6px; min-width: 116px; }
+.sc-veh-bar-row { display: flex; flex-direction: column; gap: 2px; }
+.sc-veh-bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--sc-muted); }
+.sc-veh-bar-track { height: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.sc-veh-bar-fill { width: 100%; height: 100%; transform-origin: left center; transition: transform 200ms var(--sc-ease); }
+.sc-veh-fuel { background: linear-gradient(90deg, var(--sc-warning), var(--sc-food), #46c978); }
+.sc-veh-hp { background: var(--sc-accent); }
+.sc-veh-flags { display: flex; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
+.sc-veh-flag { padding: 2px 6px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--sc-muted); }
+.sc-veh-flag.on { border-color: var(--sc-bright); color: var(--sc-bright); background: color-mix(in srgb, var(--sc-accent) 22%, transparent); }
+
+@keyframes scPopDown { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(var(--sc-scale)); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(var(--sc-scale)); } }
+@keyframes scSlideRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scSlideLeft { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scSwap { 0% { opacity: 0.45; transform: translateX(12px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes scDmgRise { 0% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(-22px) scale(0.92); } }
+@keyframes scPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }

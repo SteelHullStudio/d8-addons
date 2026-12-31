@@ -13,13 +13,18 @@ A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.st
 **Tactical Ring HUD (v1)** and matching menu theme for vanilla 7 Days to Die servers on Day8. Pick one of six built-in colour presets or set your own hex colours, layout, scale, units and visible widgets straight in `config.lua`. Standalone, with zero framework dependencies.
 
 > **Important: run only one HUD version at a time.**
-> `d8-custom-hud-v1` (Tactical Ring), `d8-custom-hud-v2` (Glass-Tech Dock) and `d8-custom-hud-v3` (Military Field Ops) are three completely separate HUD styles. Enable only **one** in `day8.cfg` (`ensure d8-custom-hud-v1`, **or** `v2`, **or** `v3`). If more than one is started by mistake, the built-in conflict guard detects it and steps aside automatically.
+> `d8-custom-hud-v1` (Tactical Ring), `d8-custom-hud-v2` (Glass-Tech Dock), `d8-custom-hud-v3` (Military Field Ops) and `d8-custom-hud-v4` (Apex Horizon) are four completely separate HUD styles. Enable only **one** in `day8.cfg` (`ensure d8-custom-hud-v1`, **or** `v2`, **or** `v3`, **or** `v4`). If more than one is started by mistake, the built-in conflict guard detects it and steps aside automatically.
 
 ## Other HUD styles in this series
 
 - **v1 — Tactical Ring** (this resource): circular dual-ring Health & Stamina gauge in the bottom-left with gritty bordered survival panels.
 - **v2 — Glass-Tech Dock** (`d8-custom-hud-v2`): frosted dark-glass floating dock centred above the toolbelt with minimalist pill telemetry.
 - **v3 — Military Field Ops** (`d8-custom-hud-v3`): chamfered bunker-monitor panels with segmented LED bars, bearing readout and magazine pip counter.
+- **v4 — Apex Horizon** (`d8-custom-hud-v4`): integrated bottom-centre split Health/Stamina bridge with twin Food/Water semi-arcs docked directly above a quality-glow 10-slot toolbelt, day-cycle compass bar and circular vehicle speedometer.
+
+## Full Screen Replacement & GPU Animations (v0.2.0)
+
+Replaces every available vanilla Day8 HUD screen out of the box — vitals, 10-slot toolbelt, compass, location badge, active weapon & ammo, buffs, timed action bar, hitmarker + damage pop, combat target banner, circular vehicle speedometer, themed `[E]` hold interaction prompts, animated toast notifications, loot pickup feed, voice indicator, custom chat overlay (auto-yields to `d8-chat`) and vanilla menu recolouring — with GPU-optimised `transform`/`opacity` animations (`Config.Animations = true`).
 
 ## What you get
 

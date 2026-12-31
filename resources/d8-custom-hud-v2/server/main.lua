@@ -21,7 +21,7 @@ local function refreshConflict()
     local prev = conflictResource
     conflictResource = detectConflict()
     if conflictResource and conflictResource ~= prev then
-        print('[d8-custom-hud-v2] ' .. conflictResource .. ' is already running on this server: custom HUD v2 paused. Only run one HUD version (v1, v2 or v3) at a time.')
+        print('[d8-custom-hud-v2] ' .. conflictResource .. ' is already running on this server: custom HUD v2 paused. Only run one HUD version (v1, v2, v3 or v4) at a time.')
     end
     return conflictResource
 end

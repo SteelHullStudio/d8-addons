@@ -7,7 +7,7 @@ if cfg.skipWhenOtherHudRuns and type(ResourceStarted) == 'function' then
     for i = 1, #cfg.otherHudResources do
         local other = cfg.otherHudResources[i]
         if ResourceStarted(other) then
-            print('[d8-custom-hud-v2] ' .. other .. ' is running on this server: skipping XUi theme patches. Only run one HUD version (v1, v2 or v3) at a time.')
+            print('[d8-custom-hud-v2] ' .. other .. ' is running on this server: skipping XUi theme patches. Only run one HUD version (v1, v2, v3 or v4) at a time.')
             return
         end
     end

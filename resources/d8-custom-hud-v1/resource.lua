@@ -1,5 +1,5 @@
 name 'd8-custom-hud-v1'
-version '0.1.1'
+version '0.2.0'
 author 'Steel Hull Studio'
 description 'Customizable HUD and matching menu theme for vanilla 7 Days to Die: six colour presets, full hex colour overrides, ring or bar vitals, compass, ammo display, buffs, hitmarker and optional per-player pause-menu settings via config.lua.'
 min_core_version '0.7.214'
@@ -11,7 +11,9 @@ ui_page 'html/index.html'
 files {
     'html/index.html',
     'html/style.css',
+    'html/screens.css',
     'html/app.js',
+    'html/screens.js',
     'html/fonts/*',
 }
 
