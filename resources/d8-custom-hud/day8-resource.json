@@ -1,5 +1,6 @@
 {
   "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 39,
   "name": "d8-custom-hud",
   "summary": "Customizable HUD and matching vanilla menu theme configured through config.lua, with six colour presets, hex overrides, ring or bar vitals and per-player pause-menu settings.",
   "category": "ui",

@@ -96,7 +96,7 @@
     "colors",
     "customizable"
    ],
-   "hold": true
+   "page": 39
   },
   "d8-custom-models": {
    "about": "Load .fbx, .glb and .obj models straight from Lua: hold them, wear them as armour or place them, without Unity.",
