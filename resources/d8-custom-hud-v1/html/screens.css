@@ -1,4 +1,4 @@
-/* d8-custom-hud-v1 extended screens (Tactical Ring style) & GPU animations */
+/* d8-custom-hud-v1 — IRONCLAD SCRAPYARD: welded junk-steel, rivets, rust patina, blood splatter & GPU animations */
 :root {
   --sc-accent: var(--hud-accent);
   --sc-bright: var(--hud-accent-bright);
@@ -14,6 +14,13 @@
   --sc-scale: var(--hud-scale);
   --sc-alpha: var(--hud-opacity);
   --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --iron-grunge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.14'/%3E%3Cpath d='M0 24L160 19M0 78L160 85M12 0L4 160M118 0L128 160M0 132L160 124' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1'/%3E%3Cpath d='M22 44l34-12M92 110l42 14' stroke='%23000000' stroke-opacity='0.28' stroke-width='1.5'/%3E%3C/svg%3E");
+  --blood-splatter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 675' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='v' cx='50%25' cy='50%25' r='64%25'%3E%3Cstop offset='52%25' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='88%25' stop-color='%237a0b10' stop-opacity='0.52'/%3E%3Cstop offset='100%25' stop-color='%233d0205' stop-opacity='0.82'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='675' fill='url(%23v)'/%3E%3Cg fill='%238c0b12' opacity='0.65'%3E%3Ccircle cx='48' cy='62' r='22'/%3E%3Ccircle cx='88' cy='38' r='9'/%3E%3Ccircle cx='28' cy='105' r='11'/%3E%3Ccircle cx='1142' cy='76' r='26'/%3E%3Ccircle cx='1098' cy='46' r='10'/%3E%3Ccircle cx='1165' cy='125' r='8'/%3E%3Ccircle cx='66' cy='612' r='28'/%3E%3Ccircle cx='118' cy='640' r='11'/%3E%3Ccircle cx='1135' cy='610' r='24'/%3E%3Ccircle cx='1086' cy='638' r='9'/%3E%3C/g%3E%3C/svg%3E");
+  --rivets:
+    radial-gradient(circle 2.5px at 7px 7px, rgba(255,244,225,0.52) 0, rgba(95,82,66,0.9) 55%, rgba(0,0,0,0.95) 100%),
+    radial-gradient(circle 2.5px at calc(100% - 7px) 7px, rgba(255,244,225,0.52) 0, rgba(95,82,66,0.9) 55%, rgba(0,0,0,0.95) 100%),
+    radial-gradient(circle 2.5px at 7px calc(100% - 7px), rgba(255,244,225,0.52) 0, rgba(95,82,66,0.9) 55%, rgba(0,0,0,0.95) 100%),
+    radial-gradient(circle 2.5px at calc(100% - 7px) calc(100% - 7px), rgba(255,244,225,0.52) 0, rgba(95,82,66,0.9) 55%, rgba(0,0,0,0.95) 100%);
 }
 
 body.no-anim *, body.no-anim *::before, body.no-anim *::after {
@@ -22,79 +29,176 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 }
 
 .hud { transition: opacity 220ms var(--sc-ease); }
-.tb-slot { transition: transform 140ms var(--sc-ease), border-color 140ms ease; will-change: transform; }
-.tb-slot.active, .tb-slot.selected { transform: translateY(-4px) scale(1.04); }
+
+/* ==================== IRONCLAD SCRAPYARD MATERIAL OVERHAUL ON V1 PANELS ==================== */
+.compass-frame,
+.location-card,
+.stage-strip,
+.weapon-card,
+.vitals-bars-box,
+.action-timer,
+.buff-item,
+.sc-target,
+.sc-prompt,
+.sc-toast,
+.sc-veh {
+  background-image:
+    var(--rivets),
+    var(--iron-grunge),
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--sc-accent) 16%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sc-panel-alt) 95%, #2a1d14) 0%, color-mix(in srgb, var(--sc-panel) 98%, #070605) 100%) !important;
+  border: 1.5px solid color-mix(in srgb, var(--sc-border) 88%, #2e2015) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 204, 0.2),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.88),
+    inset 2px 0 6px rgba(66, 30, 12, 0.32),
+    inset -2px 0 6px rgba(0, 0, 0, 0.55),
+    0 10px 26px rgba(0, 0, 0, 0.78) !important;
+}
+
+.compass-frame {
+  border-top: 2px solid color-mix(in srgb, var(--sc-bright) 75%, #3d2410) !important;
+  border-bottom: 2px solid #090807 !important;
+}
+.daytime-row {
+  padding: 2px 14px !important;
+  background: linear-gradient(90deg, transparent, rgba(16, 13, 10, 0.86) 20%, rgba(16, 13, 10, 0.86) 80%, transparent) !important;
+  text-shadow: 0 2px 5px #000 !important;
+  letter-spacing: 0.08em !important;
+}
+
+.location-card {
+  border-right: 3px solid var(--sc-bright) !important;
+  padding: 8px 16px !important;
+}
+
+/* Salvaged Pressure/Bio-Gauge Ring with Bolted Iron Bezel & Glass Glare */
+.ring-gauge {
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85)) !important;
+}
+.ring-gauge::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 0deg,
+      rgba(255,240,210,0.22) 0deg 2deg, transparent 2deg 30deg,
+      rgba(255,240,210,0.22) 30deg 32deg, transparent 32deg 60deg,
+      rgba(255,240,210,0.22) 60deg 62deg, transparent 62deg 90deg,
+      rgba(255,240,210,0.22) 90deg 92deg, transparent 92deg 120deg,
+      rgba(255,240,210,0.22) 120deg 122deg, transparent 122deg 150deg,
+      rgba(255,240,210,0.22) 150deg 152deg, transparent 152deg 180deg,
+      rgba(255,240,210,0.22) 180deg 182deg, transparent 182deg 210deg,
+      rgba(255,240,210,0.22) 210deg 212deg, transparent 212deg 240deg,
+      rgba(255,240,210,0.22) 240deg 242deg, transparent 242deg 270deg,
+      rgba(255,240,210,0.22) 270deg 272deg, transparent 272deg 300deg,
+      rgba(255,240,210,0.22) 300deg 302deg, transparent 302deg 330deg,
+      rgba(255,240,210,0.22) 330deg 332deg, transparent 332deg 360deg);
+  border: 2px solid color-mix(in srgb, var(--sc-border) 90%, #241910);
+  box-shadow: inset 0 2px 6px rgba(255, 232, 195, 0.22), inset 0 -4px 10px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+.ring-gauge::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: linear-gradient(142deg, rgba(255, 255, 255, 0.14) 0%, transparent 44%, rgba(0, 0, 0, 0.35) 100%);
+  pointer-events: none;
+}
+.health-ring { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sc-health) 75%, transparent)); }
+.stamina-ring { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sc-stamina) 65%, transparent)); }
+
+/* Welded Iron Toolbelt Slots */
+.tb-slot {
+  background-image:
+    var(--iron-grunge),
+    linear-gradient(180deg, rgba(26, 22, 18, 0.95), rgba(11, 9, 8, 0.98)) !important;
+  border: 1.5px solid color-mix(in srgb, var(--sc-border) 82%, #291c11) !important;
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 235, 200, 0.12),
+    0 5px 14px rgba(0, 0, 0, 0.72) !important;
+  transition: transform 140ms var(--sc-ease), border-color 140ms ease, box-shadow 140ms ease;
+  will-change: transform;
+}
+.tb-slot.active, .tb-slot.selected {
+  transform: translateY(-5px) scale(1.05);
+  border: 2px solid var(--sc-bright) !important;
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--sc-accent) 68%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--sc-accent) 30%, transparent),
+    0 8px 18px rgba(0, 0, 0, 0.85) !important;
+}
 .weapon-card { transition: transform 180ms var(--sc-ease), opacity 180ms var(--sc-ease); }
 .weapon-card.sc-swap { animation: scSwap 220ms var(--sc-ease); }
 
+/* Organic Blood-Splatter Damage Vignette */
 .sc-vignette {
   position: fixed; inset: 0; pointer-events: none; opacity: 0;
-  background: radial-gradient(ellipse at center, transparent 54%, rgba(210, 34, 34, 0.48) 100%);
-  transition: opacity 150ms ease-out;
+  background-image: var(--blood-splatter);
+  background-size: 100% 100%;
+  transition: opacity 220ms ease-out;
 }
-.sc-vignette.hit { opacity: 1; transition: opacity 40ms linear; }
+.sc-vignette.hit { opacity: 1; transition: opacity 35ms linear; }
 
 /* Target Combat Banner */
 .sc-target {
   position: fixed; top: 96px; left: 50%;
   transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
-  width: 280px; padding: 6px 12px 8px;
-  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 94%), transparent);
-  border: 1px solid var(--sc-border); border-top: 2px solid var(--sc-bright);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  width: 300px; padding: 8px 14px 10px;
+  border-top: 2px solid var(--sc-warning) !important;
   animation: scPopDown 180ms var(--sc-ease) both;
 }
-.sc-target-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 15px; font-weight: 700; letter-spacing: 0.05em; }
-.sc-target-tag { font-size: 11px; padding: 1px 6px; background: var(--sc-warning); color: #fff; border-radius: 2px; }
-.sc-target-track { position: relative; height: 14px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.sc-target-fill { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sc-health) 70%, #000), var(--sc-health)); transform-origin: left center; transition: transform 180ms var(--sc-ease); }
-.sc-target-val { position: relative; z-index: 1; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+.sc-target-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 2px 4px #000; }
+.sc-target-tag { font-size: 11px; padding: 1px 7px; background: linear-gradient(180deg, #ff4540, #991313); border: 1px solid rgba(255,200,190,0.4); color: #fff; border-radius: 2px; }
+.sc-target-track { position: relative; height: 16px; background: #080606; border: 1px solid rgba(255, 220, 180, 0.22); box-shadow: inset 0 2px 6px #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.sc-target-fill { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-health) 100%, #ff6b6b 20%) 0%, var(--sc-health) 50%, color-mix(in srgb, var(--sc-health) 65%, #1a0303) 100%); transform-origin: left center; transition: transform 180ms var(--sc-ease); }
+.sc-target-val { position: relative; z-index: 1; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-shadow: 0 1px 3px #000; }
 
 /* Damage Number Pop */
 .sc-dmg-pop {
   position: fixed; top: calc(50% - 26px); left: calc(50% + 20px);
-  font-size: 20px; font-weight: 700; color: var(--sc-text);
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95); opacity: 0; pointer-events: none;
+  font-size: 22px; font-weight: 700; color: var(--sc-text);
+  text-shadow: 0 2px 6px #000, 0 0 10px rgba(0,0,0,0.85); opacity: 0; pointer-events: none;
 }
 .sc-dmg-pop.show { animation: scDmgRise 520ms var(--sc-ease) forwards; }
-.sc-dmg-pop.headshot { color: var(--sc-warning); font-size: 24px; }
-.sc-dmg-pop.critical { color: var(--sc-bright); font-size: 22px; }
+.sc-dmg-pop.headshot { color: var(--sc-warning); font-size: 26px; }
+.sc-dmg-pop.critical { color: var(--sc-bright); font-size: 24px; }
 
-/* Interaction Prompt */
+/* Riveted Scrap-Iron Interaction Prompt */
 .sc-prompt {
   position: fixed; top: 57%; left: 50%;
   transform: translateX(-50%) scale(var(--sc-scale)); transform-origin: top center;
-  min-width: 210px; padding: 8px 16px; text-align: center;
-  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 94%), transparent);
-  border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-bright); border-right: 3px solid var(--sc-bright);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  min-width: 230px; padding: 10px 20px; text-align: center;
+  border-left: 3px solid var(--sc-bright) !important;
+  border-right: 3px solid var(--sc-bright) !important;
   animation: scPopDown 160ms var(--sc-ease) both;
 }
-.sc-prompt-text { font-size: 17px; font-weight: 600; letter-spacing: 0.03em; }
-.sc-key { display: inline-block; margin: 0 3px; padding: 0 7px; background: var(--sc-accent); color: #121110; font-weight: 700; border-radius: 2px; }
-.sc-hold-track { margin-top: 6px; height: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
-.sc-hold-fill { width: 100%; height: 100%; background: var(--sc-bright); transform-origin: left center; transform: scaleX(0); }
+.sc-prompt-text { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; text-shadow: 0 2px 4px #000; }
+.sc-key { display: inline-block; margin: 0 4px; padding: 1px 8px; background: linear-gradient(180deg, var(--sc-bright), var(--sc-accent)); border: 1px solid rgba(255,255,255,0.45); color: #120e0a; font-weight: 700; border-radius: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.75); }
+.sc-hold-track { margin-top: 7px; height: 5px; background: #070605; border: 1px solid rgba(255,235,200,0.2); overflow: hidden; }
+.sc-hold-fill { width: 100%; height: 100%; background: linear-gradient(90deg, var(--sc-accent), var(--sc-bright)); transform-origin: left center; transform: scaleX(0); }
 
 /* Toast Notifications */
 .sc-toasts {
-  position: fixed; top: 82px; right: 20px; width: 300px;
-  display: flex; flex-direction: column; gap: 6px;
+  position: fixed; top: 88px; right: 20px; width: 310px;
+  display: flex; flex-direction: column; gap: 7px;
   transform: scale(var(--sc-scale)); transform-origin: top right;
 }
 .sc-toast {
-  position: relative; padding: 8px 12px 10px; overflow: hidden;
-  background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 95%), transparent);
-  border: 1px solid var(--sc-border); border-right: 3px solid var(--sc-bright);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  position: relative; padding: 9px 14px 11px; overflow: hidden;
+  border-right: 3px solid var(--sc-bright) !important;
   animation: scSlideRight 220ms var(--sc-ease) both;
 }
 .sc-toast.out { opacity: 0; transform: translateX(22px); transition: opacity 200ms ease, transform 200ms ease; }
-.sc-toast.success { border-right-color: #46c978; }
-.sc-toast.warning { border-right-color: var(--sc-food); }
-.sc-toast.error { border-right-color: var(--sc-warning); }
-.sc-toast-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-bright); }
+.sc-toast.success { border-right-color: #46c978 !important; }
+.sc-toast.warning { border-right-color: var(--sc-food) !important; }
+.sc-toast.error { border-right-color: var(--sc-warning) !important; }
+.sc-toast-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--sc-bright); text-shadow: 0 1px 3px #000; }
 .sc-toast-body { font-size: 15px; line-height: 1.25; }
-.sc-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--sc-accent); transform-origin: left center; }
+.sc-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: var(--sc-bright); transform-origin: left center; }
 
 /* Loot Pickup Feed */
 .sc-pickups {
@@ -103,75 +207,86 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   transform: scale(var(--sc-scale)); transform-origin: bottom right;
 }
 .sc-pickup {
-  display: flex; align-items: center; gap: 7px; padding: 4px 10px;
-  background: color-mix(in srgb, var(--sc-panel) 90%, transparent);
-  border: 1px solid var(--sc-border); border-right: 3px solid var(--sc-bright);
-  font-size: 14px; font-weight: 600; animation: scRise 200ms var(--sc-ease) both;
+  display: flex; align-items: center; gap: 7px; padding: 5px 12px;
+  background-image: var(--iron-grunge), linear-gradient(90deg, rgba(16, 13, 10, 0.72), rgba(22, 18, 14, 0.94));
+  border: 1px solid color-mix(in srgb, var(--sc-border) 80%, #241910);
+  border-right: 3px solid var(--sc-bright);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  font-size: 15px; font-weight: 600; animation: scRise 200ms var(--sc-ease) both;
 }
 .sc-pickup.out { opacity: 0; transform: translateY(-8px); transition: opacity 200ms ease, transform 200ms ease; }
 .sc-pickup-cnt { color: var(--sc-bright); font-weight: 700; }
 
 /* Custom Chat */
 .sc-chat {
-  position: fixed; left: 20px; bottom: 336px; width: 340px;
+  position: fixed; left: 20px; bottom: 336px; width: 344px;
   display: flex; flex-direction: column; gap: 6px;
   transform: scale(var(--sc-scale)); transform-origin: bottom left;
 }
 .sc-chat-feed { display: flex; flex-direction: column; gap: 3px; max-height: 155px; overflow: hidden; transition: opacity 280ms ease; }
-.sc-chat-feed.idle { opacity: 0.25; }
+.sc-chat-feed.idle { opacity: 0.28; }
 .sc-chat.open .sc-chat-feed { opacity: 1; }
 .sc-chat-line {
-  padding: 3px 8px; background: color-mix(in srgb, var(--sc-panel) 84%, transparent);
-  border-left: 2px solid var(--sc-border); font-size: 14px; line-height: 1.25;
+  padding: 4px 10px;
+  background-image: var(--iron-grunge), linear-gradient(90deg, rgba(16, 13, 11, 0.9), rgba(16, 13, 11, 0.55));
+  border-left: 2.5px solid var(--sc-border); font-size: 14px; line-height: 1.25;
+  text-shadow: 0 1px 3px #000;
   animation: scSlideLeft 160ms var(--sc-ease) both;
 }
 .sc-chat-line.system { border-left-color: var(--sc-food); color: var(--sc-bright); }
 .sc-chat-author { font-weight: 700; color: var(--sc-bright); margin-right: 5px; }
 .sc-chat-row {
-  display: flex; align-items: center; gap: 6px; padding: 5px 8px; pointer-events: auto;
-  background: color-mix(in srgb, var(--sc-panel) 96%, transparent);
-  border: 1px solid var(--sc-bright); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; pointer-events: auto;
+  background-image: var(--iron-grunge), linear-gradient(180deg, #1b1713, #0e0c0a);
+  border: 1.5px solid var(--sc-bright); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
 }
-.sc-chat-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--sc-bright); }
+.sc-chat-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; color: var(--sc-bright); }
 .sc-chat-in { flex: 1; background: transparent; border: 0; outline: none; color: var(--sc-text); font: 500 15px inherit; }
 
 /* Voice Badge */
 .sc-voice {
-  position: fixed; top: 20px; left: 20px; display: flex; align-items: center; gap: 6px;
-  padding: 4px 10px; background: color-mix(in srgb, var(--sc-panel) 90%, transparent);
-  border: 1px solid var(--sc-border); font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+  position: fixed; top: 20px; left: 20px; display: flex; align-items: center; gap: 7px;
+  padding: 5px 12px;
+  background-image: var(--iron-grunge), linear-gradient(180deg, #1c1814, #100d0b);
+  border: 1.5px solid var(--sc-border); font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+  box-shadow: inset 0 1px 0 rgba(255,235,200,0.16), 0 4px 12px rgba(0,0,0,0.65);
   transform: scale(var(--sc-scale)); transform-origin: top left;
 }
 .sc-voice-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-muted); }
 .sc-voice.talking { border-color: #46c978; }
 .sc-voice.talking .sc-voice-dot { background: #46c978; box-shadow: 0 0 8px #46c978; animation: scPulse 900ms ease-in-out infinite; }
 
-/* Tactical Ring Vehicle Speedometer (bottom-right) */
+/* Salvaged Tachometer Vehicle Gauge (bottom-right) */
 .sc-veh {
-  position: fixed; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px; background: color-mix(in srgb, var(--sc-panel) calc(var(--sc-alpha) * 94%), transparent);
-  border: 1px solid var(--sc-border); border-top: 2px solid var(--sc-bright);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  position: fixed; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  border-top: 2px solid var(--sc-bright) !important;
   transform: scale(var(--sc-scale)); transform-origin: bottom right;
   animation: scRise 220ms var(--sc-ease) both;
 }
-.sc-veh-ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.sc-veh-ring {
+  position: relative; width: 96px; height: 96px; flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #241e18, #0c0a08 72%);
+  border: 2px solid color-mix(in srgb, var(--sc-border) 88%, #261a0e);
+  box-shadow: inset 0 3px 10px #000, 0 4px 12px rgba(0, 0, 0, 0.75);
+}
 .sc-veh-ring svg { width: 92px; height: 92px; transform: rotate(-90deg); }
-.sc-veh-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 7; }
-.sc-veh-arc { fill: none; stroke: var(--sc-bright); stroke-width: 7; stroke-dasharray: 238; stroke-dashoffset: 238; transition: stroke-dashoffset 150ms linear; }
+.sc-veh-track { fill: none; stroke: rgba(255, 240, 210, 0.14); stroke-width: 7; stroke-dasharray: 7 3; }
+.sc-veh-arc { fill: none; stroke: var(--sc-bright); stroke-width: 7; stroke-dasharray: 238; stroke-dashoffset: 238; filter: drop-shadow(0 0 6px var(--sc-accent)); transition: stroke-dashoffset 150ms linear; }
 .sc-veh-spd-box { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.sc-veh-spd { font-size: 28px; font-weight: 700; line-height: 1; }
-.sc-veh-unit { font-size: 11px; font-weight: 700; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.08em; }
-.sc-veh-meta { display: flex; flex-direction: column; gap: 6px; min-width: 116px; }
+.sc-veh-spd { font-size: 30px; font-weight: 700; line-height: 1; text-shadow: 0 2px 6px #000; }
+.sc-veh-unit { font-size: 11px; font-weight: 700; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.sc-veh-meta { display: flex; flex-direction: column; gap: 7px; min-width: 122px; }
 .sc-veh-bar-row { display: flex; flex-direction: column; gap: 2px; }
-.sc-veh-bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--sc-muted); }
-.sc-veh-bar-track { height: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.sc-veh-bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--sc-muted); }
+.sc-veh-bar-track { height: 7px; background: #070605; border: 1px solid rgba(255,235,200,0.18); box-shadow: inset 0 2px 4px #000; overflow: hidden; }
 .sc-veh-bar-fill { width: 100%; height: 100%; transform-origin: left center; transition: transform 200ms var(--sc-ease); }
 .sc-veh-fuel { background: linear-gradient(90deg, var(--sc-warning), var(--sc-food), #46c978); }
-.sc-veh-hp { background: var(--sc-accent); }
-.sc-veh-flags { display: flex; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
-.sc-veh-flag { padding: 2px 6px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--sc-muted); }
-.sc-veh-flag.on { border-color: var(--sc-bright); color: var(--sc-bright); background: color-mix(in srgb, var(--sc-accent) 22%, transparent); }
+.sc-veh-hp { background: linear-gradient(90deg, color-mix(in srgb, var(--sc-accent) 70%, #000), var(--sc-bright)); }
+.sc-veh-flags { display: flex; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; }
+.sc-veh-flag { padding: 2px 7px; background: #0d0b09; border: 1px solid rgba(255, 235, 200, 0.18); color: var(--sc-muted); }
+.sc-veh-flag.on { border-color: var(--sc-bright); color: var(--sc-bright); background: color-mix(in srgb, var(--sc-accent) 26%, #140f0a); box-shadow: 0 0 8px color-mix(in srgb, var(--sc-accent) 45%, transparent); }
 
 @keyframes scPopDown { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(var(--sc-scale)); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(var(--sc-scale)); } }
 @keyframes scSlideRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }

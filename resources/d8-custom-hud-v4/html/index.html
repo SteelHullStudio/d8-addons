@@ -87,6 +87,7 @@
     <!-- Combat Target / Last-Hit Entity Banner -->
     <div id="target-wrap" class="target-wrap hidden">
       <div class="target-head">
+        <svg viewBox="0 0 24 24" class="target-skull"><path d="M12 2a8 8 0 0 0-8 8c0 2.9 1.5 5.4 3.8 6.8V20a1 1 0 0 0 1 1h6.4a1 1 0 0 0 1-1v-3.2C18.5 15.4 20 12.9 20 10a8 8 0 0 0-8-8zm-3 9.5a1.75 1.75 0 1 1 1.75-1.75A1.75 1.75 0 0 1 9 11.5zm6 0a1.75 1.75 0 1 1 1.75-1.75A1.75 1.75 0 0 1 15 11.5z"/></svg>
         <span id="target-name" class="target-name">Target</span>
         <span id="target-tag" class="target-tag hidden">CRIT</span>
       </div>
@@ -272,9 +273,22 @@
       </div>
       <div class="veh-dial-wrap">
         <svg class="veh-dial-svg" viewBox="0 0 180 180" aria-hidden="true">
-          <circle class="dial-bg" cx="90" cy="90" r="82"/>
+          <circle class="dial-bg" cx="90" cy="90" r="84"/>
+          <circle class="dial-rim" cx="90" cy="90" r="79"/>
           <path class="dial-track" d="M 32 142 A 74 74 0 1 1 148 142"/>
           <path id="veh-speed-arc" class="dial-fill" d="M 32 142 A 74 74 0 1 1 148 142"/>
+          <g class="dial-nums" font-size="10" font-weight="700" text-anchor="middle">
+            <text x="43" y="136">0</text>
+            <text x="27" y="106">1</text>
+            <text x="28" y="72">2</text>
+            <text x="46" y="42">3</text>
+            <text x="74" y="28">4</text>
+            <text x="106" y="28">5</text>
+            <text x="134" y="42">6</text>
+            <text x="152" y="72">7</text>
+            <text x="153" y="106">8</text>
+            <text x="137" y="136">9</text>
+          </g>
         </svg>
         <div class="veh-dial-center">
           <span id="veh-unit" class="veh-unit">kmh</span>

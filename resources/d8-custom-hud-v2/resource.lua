@@ -1,5 +1,5 @@
 name 'd8-custom-hud-v2'
-version '0.2.0'
+version '0.2.1'
 author 'Steel Hull Studio'
 description 'Glass-Tech Dock HUD (v2) and matching menu theme for vanilla 7 Days to Die: frosted dark-glass floating vitals dock, six modern colour presets, hex overrides, rounded corners, compass pill, ammo capsule and pause-menu settings via config.lua.'
 min_core_version '0.7.214'

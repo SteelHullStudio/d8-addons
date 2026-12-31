@@ -1,5 +1,5 @@
 name 'd8-custom-hud-v3'
-version '0.2.0'
+version '0.2.1'
 author 'Steel Hull Studio'
 description 'Military Field Ops HUD (v3) and matching menu theme for vanilla 7 Days to Die: chamfered tactical telemetry plates, segmented LED vital bars, magazine bullet pips, optional CRT scanlines, six field colour presets and pause-menu settings via config.lua.'
 min_core_version '0.7.214'
