@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>d8-custom-hud-v2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="hud" class="hud hidden glow" data-dock="center">
+
+    <!-- Top-Center: Floating Glass Compass Pill + Single Metadata Chip -->
+    <div id="compass-wrap" class="compass-wrap">
+      <div class="compass-pill glass">
+        <div class="compass-needle"></div>
+        <div class="compass-viewport">
+          <div id="compass-strip" class="compass-strip"></div>
+        </div>
+        <div id="compass-deg" class="compass-deg">180°</div>
+      </div>
+      <div id="meta-chip" class="meta-chip glass-soft">
+        <span id="day-label" class="chip-day">DAY 1</span>
+        <span class="chip-dot"></span>
+        <span id="time-label" class="chip-time">07:49</span>
+        <span class="chip-dot"></span>
+        <span id="temp-label" class="chip-temp">18°C</span>
+        <span id="coords-sep" class="chip-dot hidden"></span>
+        <span id="coords-row" class="chip-coords hidden">0E · 0N</span>
+      </div>
+    </div>
+
+    <!-- Top-Right: Minimal Intel Card + Vertical Glass Buff Stack -->
+    <div id="intel-wrap" class="intel-wrap">
+      <div id="location-card" class="location-pill glass">
+        <div class="loc-row">
+          <span class="loc-pulse"></span>
+          <span id="location-poi" class="loc-poi hidden"></span>
+          <span id="location-biome" class="loc-biome">Pine Forest</span>
+        </div>
+        <div id="stage-row" class="stage-row">
+          <span>STAGE <b id="loot-stage-val">1</b></span>
+          <span class="mini-dot"></span>
+          <span>KILLS <b id="kills-val">0</b></span>
+        </div>
+      </div>
+      <div id="buffs-wrap" class="buffs-stack"></div>
+    </div>
+
+    <!-- Center: Modern Diamond Hitmarker & Glass Action Timer -->
+    <div id="hitmarker" class="hitmarker" aria-hidden="true">
+      <span class="hm-ring"></span>
+      <span class="hm-dot"></span>
+    </div>
+
+    <div id="action-timer" class="action-timer glass hidden">
+      <div class="at-row">
+        <span id="action-timer-label">Working</span>
+        <span id="action-timer-pct">0%</span>
+      </div>
+      <div class="at-track"><div id="action-timer-fill" class="at-fill"></div></div>
+    </div>
+
+    <!-- Bottom-Center (or Bottom-Left): Floating Glass Vitals Dock + Optional Toolbelt -->
+    <div id="dock-anchor" class="dock-anchor">
+      <div id="stealth-pill" class="stealth-pill glass-soft">
+        <span class="stealth-dot"></span>
+        <span class="stealth-label">STEALTH</span>
+        <div class="stealth-mini-track"><div id="stealth-fill" class="stealth-mini-fill"></div></div>
+        <span id="stealth-val" class="stealth-val">0</span>
+      </div>
+
+      <div id="vitals-dock" class="vitals-dock glass">
+        <!-- Left Wing: Health + Food -->
+        <div class="dock-wing wing-left">
+          <div id="hp-block" class="vital-main">
+            <div class="vital-head">
+              <span class="vital-tag hp-tag">HEALTH</span>
+              <span id="hp-val" class="vital-num">100 / 100</span>
+            </div>
+            <div class="vital-track"><div id="hp-fill" class="vital-fill hp-fill"></div></div>
+          </div>
+          <div id="food-block" class="vital-sub">
+            <span class="sub-tag food-tag">FOOD</span>
+            <div class="sub-track"><div id="food-fill" class="sub-fill food-fill"></div></div>
+            <span id="food-val" class="sub-num">100</span>
+          </div>
+        </div>
+
+        <!-- Center Core: Level Medallion with XP Halo -->
+        <div id="level-core" class="level-core">
+          <svg class="xp-halo-svg" viewBox="0 0 64 64">
+            <circle class="xp-halo-track" cx="32" cy="32" r="27"></circle>
+            <circle id="xp-halo-ring" class="xp-halo-fill" cx="32" cy="32" r="27"></circle>
+          </svg>
+          <div class="level-core-inner">
+            <span class="lv-kicker">LV</span>
+            <span id="level-val" class="lv-num">1</span>
+          </div>
+        </div>
+
+        <!-- Right Wing: Stamina + Water -->
+        <div class="dock-wing wing-right">
+          <div id="st-block" class="vital-main">
+            <div class="vital-head">
+              <span id="st-val" class="vital-num">100 / 100</span>
+              <span class="vital-tag st-tag">STAMINA</span>
+            </div>
+            <div class="vital-track"><div id="st-fill" class="vital-fill st-fill"></div></div>
+          </div>
+          <div id="water-block" class="vital-sub">
+            <span id="water-val" class="sub-num">100</span>
+            <div class="sub-track"><div id="water-fill" class="sub-fill water-fill"></div></div>
+            <span class="sub-tag water-tag">WATER</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Custom Toolbelt (rounded glass slots) -->
+      <div id="toolbelt-wrap" class="toolbelt-wrap glass hidden"></div>
+    </div>
+
+    <!-- Bottom-Right: Sleek Glass Weapon & Ammo Capsule -->
+    <div id="weapon-wrap" class="weapon-wrap hidden">
+      <div class="weapon-capsule glass">
+        <div class="wc-icon-wrap">
+          <img id="weapon-icon" class="wc-icon hidden" alt="" />
+          <span id="weapon-icon-fallback" class="wc-fallback">GUN</span>
+        </div>
+        <div class="wc-body">
+          <div class="wc-head">
+            <span id="weapon-name" class="wc-name">Pistol</span>
+            <span id="weapon-quality" class="wc-qual hidden">Q1</span>
+          </div>
+          <div id="weapon-ammo-row" class="wc-ammo">
+            <span id="weapon-loaded" class="wc-loaded">15</span>
+            <span class="wc-div">/</span>
+            <span id="weapon-reserve" class="wc-reserve">120</span>
+          </div>
+          <div id="weapon-dur-track" class="wc-dur-track hidden">
+            <div id="weapon-dur-fill" class="wc-dur-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="preview-bar" class="preview-bar hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

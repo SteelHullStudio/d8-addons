@@ -1,0 +1,27 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 39,
+  "name": "d8-custom-hud-v1",
+  "summary": "Tactical Ring HUD (v1) and matching vanilla menu theme configured through config.lua, with six colour presets, hex overrides, dual-ring or bar vitals and per-player pause-menu settings.",
+  "category": "ui",
+  "kind": "resource",
+  "tags": [
+    "hud",
+    "ui",
+    "theme",
+    "colors",
+    "customizable"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "description": "README.md",
+  "pictures": [
+    "https://raw.githubusercontent.com/SteelHullStudio/d8-addons/main/docs/pictures/d8-custom-hud-v1.jpg",
+    "https://raw.githubusercontent.com/SteelHullStudio/d8-addons/main/docs/pictures/d8-custom-hud-v1-themes.jpg"
+  ],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/3126",
+    "curseforge": "https://www.curseforge.com/sdtd/mods/day8-addons",
+    "github": "https://github.com/SteelHullStudio/d8-custom-hud-v1"
+  }
+}

@@ -87,8 +87,8 @@
    ],
    "page": 11
   },
-  "d8-custom-hud": {
-   "about": "Customizable HUD and matching vanilla menu theme configured through config.lua, with six colour presets, hex overrides, ring or bar vitals and per-player pause-menu settings.",
+  "d8-custom-hud-v1": {
+   "about": "Tactical Ring HUD (v1) and matching vanilla menu theme configured through config.lua, with six colour presets, hex overrides, ring or bar vitals and pause-menu settings. Run only one HUD version (v1, v2 or v3) at a time.",
    "topics": [
     "hud",
     "ui",
@@ -97,6 +97,28 @@
     "customizable"
    ],
    "page": 39
+  },
+  "d8-custom-hud-v2": {
+   "about": "Glass-Tech Floating Dock HUD (v2) and matching vanilla menu theme configured through config.lua, with six modern colour presets, adjustable corner radius and pause-menu settings. Run only one HUD version (v1, v2 or v3) at a time.",
+   "topics": [
+    "hud",
+    "ui",
+    "theme",
+    "glass",
+    "customizable"
+   ],
+   "page": 40
+  },
+  "d8-custom-hud-v3": {
+   "about": "Military Field Ops HUD (v3) and matching vanilla menu theme configured through config.lua, with chamfered plates, segmented LED vital bars, bullet pips and CRT scanlines. Run only one HUD version (v1, v2 or v3) at a time.",
+   "topics": [
+    "hud",
+    "ui",
+    "theme",
+    "military",
+    "customizable"
+   ],
+   "page": 41
   },
   "d8-custom-models": {
    "about": "Load .fbx, .glb and .obj models straight from Lua: hold them, wear them as armour or place them, without Unity.",

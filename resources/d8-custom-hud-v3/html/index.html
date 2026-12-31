@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>d8-custom-hud-v3</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="hud" class="hud hidden scanlines">
+
+    <!-- Top-Center: Military Bearing Tape + Degree Readout + Telemetry Strip -->
+    <div id="compass-wrap" class="compass-wrap">
+      <div class="bearing-plate chamfer">
+        <div id="bearing-box" class="bearing-box">180° S</div>
+        <div class="bearing-viewport">
+          <div class="bearing-center-line"></div>
+          <div id="compass-strip" class="compass-strip"></div>
+        </div>
+      </div>
+      <div id="ops-meta" class="ops-meta">
+        <span id="day-label" class="ops-cell">DAY 01</span>
+        <span class="ops-sep">//</span>
+        <span id="time-label" class="ops-cell">07:49</span>
+        <span class="ops-sep">//</span>
+        <span id="temp-label" class="ops-cell">18°C</span>
+        <span id="coords-sep" class="ops-sep">//</span>
+        <span id="coords-row" class="ops-cell ops-coords">0E 0N +0M</span>
+      </div>
+    </div>
+
+    <!-- Top-Right: Sector & POI Intel Plate -->
+    <div id="sector-wrap" class="sector-wrap">
+      <div class="sector-plate chamfer">
+        <div class="plate-head">
+          <span class="plate-tag">SECTOR INTEL</span>
+          <span class="plate-led"></span>
+        </div>
+        <div id="location-poi" class="sector-poi hidden">NAVEZGANE GENERAL</div>
+        <div id="location-biome" class="sector-biome">PINE FOREST</div>
+        <div id="stage-row" class="sector-stats">
+          <span>LS <b id="loot-stage-val">01</b></span>
+          <span class="s-div">|</span>
+          <span>KILLS <b id="kills-val">00</b></span>
+          <span class="s-div">|</span>
+          <span>OP LV.<b id="level-top-val">01</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Tactical Cross-Bracket Hitmarker & Field Action Bar -->
+    <div id="hitmarker" class="hitmarker" aria-hidden="true">
+      <span class="hm-b hm-l">[</span>
+      <span class="hm-b hm-r">]</span>
+    </div>
+
+    <div id="action-timer" class="action-timer chamfer hidden">
+      <div class="at-head">
+        <span id="action-timer-label">EXECUTING</span>
+        <span id="action-timer-pct">0%</span>
+      </div>
+      <div class="at-track"><div id="action-timer-fill" class="at-fill"></div></div>
+    </div>
+
+    <!-- Bottom-Left: Chamfered Bio-Telemetry Console with Segmented LED Bars -->
+    <div id="vitals-wrap" class="vitals-wrap">
+      <div id="buffs-wrap" class="buffs-list"></div>
+
+      <div class="bio-console chamfer">
+        <div class="plate-head">
+          <span class="plate-tag">BIO-TELEMETRY // LV.<b id="level-val">01</b></span>
+          <span id="stealth-tag" class="stealth-tag">SAFE 00%</span>
+        </div>
+
+        <div id="hp-row" class="led-row">
+          <div class="led-meta">
+            <span class="led-lbl hp-lbl">HP</span>
+            <span id="hp-val" class="led-val">100/100</span>
+          </div>
+          <div id="hp-segs" class="led-segs hp-segs"></div>
+        </div>
+
+        <div id="st-row" class="led-row">
+          <div class="led-meta">
+            <span class="led-lbl st-lbl">ST</span>
+            <span id="st-val" class="led-val">100/100</span>
+          </div>
+          <div id="st-segs" class="led-segs st-segs"></div>
+        </div>
+
+        <div class="fuel-grid">
+          <div id="food-row" class="fuel-cell">
+            <div class="led-meta">
+              <span class="led-lbl food-lbl">RATION</span>
+              <span id="food-val" class="led-val">100</span>
+            </div>
+            <div id="food-segs" class="led-segs food-segs"></div>
+          </div>
+          <div id="water-row" class="fuel-cell">
+            <div class="led-meta">
+              <span class="led-lbl water-lbl">HYDRO</span>
+              <span id="water-val" class="led-val">100</span>
+            </div>
+            <div id="water-segs" class="led-segs water-segs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Center: Optional Chamfered Toolbelt + Segmented XP Bar -->
+    <div id="bottom-center" class="bottom-center">
+      <div id="toolbelt-wrap" class="toolbelt-wrap hidden"></div>
+      <div id="xp-wrap" class="xp-wrap">
+        <div class="xp-head">
+          <span id="xp-level">OP LV.01</span>
+          <span id="xp-text">0 / 1000 XP</span>
+        </div>
+        <div id="xp-segs" class="led-segs xp-segs"></div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Chamfered Ordnance Panel with Magazine Bullet Pips -->
+    <div id="weapon-wrap" class="weapon-wrap hidden">
+      <div class="ordnance-plate chamfer">
+        <div class="plate-head">
+          <span id="weapon-name" class="plate-tag">ORDNANCE</span>
+          <span id="weapon-quality" class="qual-tag hidden">Q1</span>
+        </div>
+        <div class="ord-body">
+          <div class="ord-icon-box">
+            <img id="weapon-icon" class="ord-icon hidden" alt="" />
+            <span id="weapon-icon-fallback" class="ord-fallback">WPN</span>
+          </div>
+          <div class="ord-data">
+            <div id="bullet-pips" class="bullet-pips hidden"></div>
+            <div id="weapon-ammo-row" class="ord-ammo">
+              <span id="weapon-loaded" class="ord-loaded">15</span>
+              <span class="ord-slash">/</span>
+              <span id="weapon-reserve" class="ord-reserve">120</span>
+            </div>
+            <div id="weapon-dur-track" class="ord-dur hidden">
+              <div id="weapon-dur-fill" class="ord-dur-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="preview-bar" class="preview-bar hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
