@@ -13,9 +13,10 @@
   --sc-alpha: var(--v3-opacity);
   --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sc-chamfer: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  --bunker-grit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23b)' opacity='0.16'/%3E%3Cpath d='M0 2h140M0 6h140M0 10h140' stroke='%23000000' stroke-opacity='0.22' stroke-width='1'/%3E%3C/svg%3E");
-  --hazard-tape: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--sc-accent) 44%, #d9a014) 0 6px, rgba(8, 10, 8, 0.92) 6px 12px);
-  --crt-blood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 675' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='cb' cx='50%25' cy='50%25' r='64%25'%3E%3Cstop offset='50%25' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='88%25' stop-color='%238c0c0c' stop-opacity='0.54'/%3E%3Cstop offset='100%25' stop-color='%233d0000' stop-opacity='0.86'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='675' fill='url(%23cb)'/%3E%3C/svg%3E");
+  --bunker-grit: url("assets/bunker-olive.png");
+  --hazard-tape: url("assets/hazard-worn.png");
+  --carbon-tex: url("assets/carbon-weave.png");
+  --crt-blood: url("assets/blood-vignette.png");
 }
 
 body.no-anim *, body.no-anim *::before, body.no-anim *::after {
@@ -54,11 +55,12 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 .ordnance-plate::before {
   content: '';
   display: block;
-  height: 5px;
+  height: 7px;
   margin: -10px -12px 8px;
-  background: var(--hazard-tape);
-  opacity: 0.82;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.85);
+  background: var(--hazard-tape) repeat-x center / auto 100%;
+  opacity: 0.9;
+  border-bottom: 1.5px solid #000;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
 }
 
 /* Authentic CRT Phosphor Bloom on Telemetry Readouts */
@@ -254,3 +256,52 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 @keyframes scSwap { 0% { opacity: 0.45; transform: translateX(12px); } 100% { opacity: 1; transform: translateX(0); } }
 @keyframes scDmgRise { 0% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(-22px) scale(0.92); } }
 @keyframes scPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+
+/* ==================== AAA RUGGEDIZED MILITARY CRT, 3D LED HOUSINGS, LIVE ECG & RADAR TACHO ==================== */
+.led-seg {
+  border: 1px solid rgba(0, 0, 0, 0.85) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.45)) !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.92), 0 1px 0 rgba(255,255,255,0.06) !important;
+}
+.led-seg.on {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.42) 0%, transparent 45%, rgba(0,0,0,0.35) 100%) !important;
+  box-shadow: 0 0 9px currentColor, inset 0 1px 0 rgba(255,255,255,0.65) !important;
+}
+/* Brass Cartridge Shell Silhouettes */
+.pip {
+  border-radius: 3px 3px 1px 1px !important;
+  position: relative;
+}
+.pip.on {
+  background: linear-gradient(180deg, #e07b39 0%, #c86428 28%, #f5d77f 32%, #c9922b 84%, #6b430e 100%) !important;
+  box-shadow: 0 0 6px rgba(245, 200, 80, 0.72), inset 1px 0 0 rgba(255,255,255,0.4) !important;
+}
+.bio-console .plate-head { position: relative; overflow: hidden; }
+.fx-ecg-canvas {
+  position: absolute; right: 78px; top: 0; width: 72px; height: 100%;
+  pointer-events: none; opacity: 0.85; mix-blend-mode: screen;
+}
+#hud > *:not(.sc-vignette):not(.fx-embers) { z-index: 2; }
+.sc-vignette { z-index: 0 !important; }
+.sc-target-hp { text-shadow: 0 1px 3px #000, 0 0 7px rgba(0, 0, 0, 0.95) !important; }
+.fx-ghost-bar {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(255, 205, 118, 0.54), rgba(255, 235, 180, 0.68));
+  transform-origin: left center; transform: scaleX(1); pointer-events: none;
+}
+.fx-tacho-canvas {
+  position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);
+  pointer-events: none; z-index: 1;
+}
+.sc-veh-ring svg { opacity: 0; }
+.sc-veh-spd-box { z-index: 2; }
+.fx-embers {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 640px; height: 140px; pointer-events: none; z-index: 0;
+}
+.hud.fx-shock { animation: fxShock 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fxShock {
+  0%   { transform: translate3d(-3px, 2px, 0); filter: drop-shadow(2px 0 0 rgba(255,40,40,0.75)) drop-shadow(-2px 0 0 rgba(60,255,140,0.55)); }
+  45%  { transform: translate3d(3px, -1px, 0); filter: none; }
+  100% { transform: translate3d(0, 0, 0); filter: none; }
+}

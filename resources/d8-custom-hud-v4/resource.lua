@@ -1,5 +1,5 @@
 name 'd8-custom-hud-v4'
-version '0.1.1'
+version '0.2.0'
 author 'Steel Hull Studio'
 description 'Apex Horizon HUD (v4) and matching menu theme for vanilla 7 Days to Die: integrated bottom-centre split vitals over a quality-glow 10-slot toolbelt, twin food/water arcs, day-cycle compass, vehicle speedometer, combat target bar, prompts, toasts, chat, GPU-optimised animations and full config.lua colour control.'
 min_core_version '0.7.214'
@@ -12,6 +12,8 @@ files {
     'html/index.html',
     'html/style.css',
     'html/app.js',
+    'html/fx.js',
+    'html/assets/*',
     'html/fonts/*',
 }
 

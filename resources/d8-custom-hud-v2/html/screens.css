@@ -13,9 +13,9 @@
   --sc-scale: var(--v2-scale);
   --sc-alpha: var(--v2-opacity);
   --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --bio-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8zM14 32v16M0 24l14 8 14-8' fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'/%3E%3C/svg%3E");
-  --visor-scratch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120'%3E%3Cpath d='M12 18L84 4M140 96L212 72M24 102L68 88M110 12L134 26' stroke='%23ffffff' stroke-opacity='0.065' stroke-width='1'/%3E%3C/svg%3E");
-  --visor-blood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 675' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='vb' cx='50%25' cy='50%25' r='62%25'%3E%3Cstop offset='54%25' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='90%25' stop-color='%239c1128' stop-opacity='0.48'/%3E%3Cstop offset='100%25' stop-color='%23470310' stop-opacity='0.82'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='675' fill='url(%23vb)'/%3E%3Cpath d='M0 0l130 92-38 22M1200 0l-145 84 44 18M0 675l124-94-28-24M1200 675l-136-88 32-20' stroke='%23ffdce2' stroke-opacity='0.32' stroke-width='1.2' fill='none'/%3E%3C/svg%3E");
+  --bio-hex: url("assets/visor-glass.png");
+  --visor-scratch: url("assets/carbon-weave.png");
+  --visor-blood: url("assets/blood-vignette.png");
 }
 
 body.no-anim *, body.no-anim *::before, body.no-anim *::after {
@@ -271,3 +271,49 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 @keyframes scSwap { 0% { opacity: 0.45; transform: translateX(12px); } 100% { opacity: 1; transform: translateX(0); } }
 @keyframes scDmgRise { 0% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(-22px) scale(0.92); } }
 @keyframes scPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+
+/* ==================== AAA 3D CURVED BALLISTIC VISOR PROJECTION & LIVE BIO-TELEMETRY ==================== */
+.hud::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 92% 86% at 50% 50%, transparent 66%, rgba(4, 9, 14, 0.34) 90%, rgba(2, 5, 9, 0.72) 100%);
+}
+/* 3D Curved Gas-Mask Perspective on Peripheral Clusters */
+#intel-wrap { transform: perspective(1200px) rotateY(-6.5deg) scale(var(--sc-scale)) !important; transform-origin: top right; }
+#weapon-wrap, .sc-veh { transform: perspective(1200px) rotateY(-6.5deg) scale(var(--sc-scale)) !important; transform-origin: bottom right; }
+.sc-chat { transform: perspective(1200px) rotateY(6.5deg) scale(var(--sc-scale)) !important; transform-origin: bottom left; }
+.sc-toasts { transform: perspective(1200px) rotateY(6.5deg) scale(var(--sc-scale)) !important; transform-origin: top left; }
+.vitals-dock { transform: perspective(1000px) rotateX(6deg); transform-origin: bottom center; }
+.vital-track { position: relative; background-image: var(--visor-scratch) !important; background-size: 20px 20px !important; }
+.vital-track::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 16px, rgba(0, 0, 0, 0.45) 16px 17px);
+}
+#hud > *:not(.sc-vignette):not(.fx-embers) { z-index: 2; }
+.sc-vignette { z-index: 0 !important; }
+.sc-target-hp { text-shadow: 0 1px 3px #000, 0 0 7px rgba(0, 0, 0, 0.95) !important; }
+.fx-ghost-bar {
+  position: absolute; inset: 0; z-index: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 205, 118, 0.54), rgba(255, 235, 180, 0.68));
+  transform-origin: left center; transform: scaleX(1); pointer-events: none;
+}
+.fx-ecg-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 2; pointer-events: none; opacity: 0.92; mix-blend-mode: screen;
+}
+.fx-tacho-canvas {
+  position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);
+  pointer-events: none; z-index: 1;
+}
+.sc-veh-ring svg { opacity: 0; }
+.sc-veh-spd-box { z-index: 2; }
+.fx-embers {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 640px; height: 140px; pointer-events: none; z-index: 0;
+}
+.hud.fx-shock { animation: fxShock 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fxShock {
+  0%   { transform: translate3d(-3px, 2px, 0); filter: drop-shadow(3px 0 0 rgba(255,40,70,0.75)) drop-shadow(-3px 0 0 rgba(45,220,255,0.7)); }
+  40%  { transform: translate3d(3px, -1px, 0); filter: drop-shadow(-2px 0 0 rgba(255,40,70,0.5)) drop-shadow(2px 0 0 rgba(45,220,255,0.5)); }
+  100% { transform: translate3d(0, 0, 0); filter: none; }
+}

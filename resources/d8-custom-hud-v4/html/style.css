@@ -39,9 +39,11 @@
   --dur-fast: 140ms;
   --dur-med: 240ms;
   --dur-bar: 260ms;
-  --wasteland-grunge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23w)' opacity='0.16'/%3E%3Cpath d='M0 28L160 22M0 94L160 101M34 0L28 160M124 0L131 160' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1'/%3E%3Cpath d='M14 58l44-16M96 128l48 12' stroke='%23000000' stroke-opacity='0.34' stroke-width='1.5'/%3E%3C/svg%3E");
-  --blood-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 675' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='b' cx='50%25' cy='50%25' r='64%25'%3E%3Cstop offset='50%25' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='88%25' stop-color='%238a090f' stop-opacity='0.54'/%3E%3Cstop offset='100%25' stop-color='%233d0104' stop-opacity='0.88'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='675' fill='url(%23b)'/%3E%3Cg fill='%238f0810' opacity='0.72'%3E%3Ccircle cx='54' cy='58' r='26'/%3E%3Ccircle cx='104' cy='32' r='10'/%3E%3Ccircle cx='28' cy='116' r='12'/%3E%3Ccircle cx='1140' cy='72' r='28'/%3E%3Ccircle cx='1092' cy='38' r='11'/%3E%3Ccircle cx='58' cy='614' r='30'/%3E%3Ccircle cx='120' cy='644' r='12'/%3E%3Ccircle cx='1132' cy='612' r='26'/%3E%3Ccircle cx='1076' cy='642' r='10'/%3E%3C/g%3E%3C/svg%3E");
-  --iron-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 5px rgba(0, 0, 0, 0.85), 0 8px 22px rgba(0, 0, 0, 0.72);
+  --wasteland-grunge: url("assets/steel-pbr.png");
+  --carbon-tex: url("assets/carbon-weave.png");
+  --hazard-tape: url("assets/hazard-worn.png");
+  --blood-edge: url("assets/blood-vignette.png");
+  --iron-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -2px 6px rgba(0, 0, 0, 0.9), 0 10px 26px rgba(0, 0, 0, 0.78);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -559,7 +561,6 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 .prompt-wrap {
   position: fixed; top: 56%; left: 50%;
   transform: translateX(-50%) scale(var(--hud-scale)); transform-origin: top center;
-  animation: popDown 160ms var(--ease-out) both;
 }
 .prompt-card {
   min-width: 230px; padding: 9px 20px;
@@ -570,6 +571,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
   text-align: center;
   box-shadow: var(--iron-bevel);
+  animation: popDown 160ms var(--ease-out) both;
 }
 .prompt-text { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; text-shadow: 0 2px 4px #000; }
 .prompt-key {
@@ -879,3 +881,57 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 @keyframes dmgRise { 0% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(-22px) scale(0.92); } }
 @keyframes pulseWarn { 0%, 100% { opacity: 1; } 50% { opacity: 0.58; } }
 @keyframes pulseSoft { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* ==================== AAA TOP-TIER INSTRUMENTS: CARBON CHANNELS, RULER TICKS, LIVE ECG, GHOST-DRAIN, 45-TICK NEEDLE TACHO & EMBER LAYER ==================== */
+.vital-bar-shell {
+  background-image: var(--carbon-tex);
+  background-size: 20px 20px;
+}
+.vital-bar-shell::after, .target-bar::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 19px, rgba(0, 0, 0, 0.45) 19px 20px);
+}
+.target-text, .vital-text { text-shadow: 0 1px 3px #000, 0 0 7px rgba(0, 0, 0, 0.95); }
+.fx-ghost-bar {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(255, 205, 118, 0.56), rgba(255, 235, 180, 0.68));
+  transform-origin: left center; transform: scaleX(1); pointer-events: none;
+}
+.vital-stamina .fx-ghost-bar { transform-origin: right center; }
+.fx-ecg-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 2; pointer-events: none; opacity: 0.72; mix-blend-mode: screen;
+}
+.fx-tacho-canvas {
+  position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px);
+  pointer-events: none; z-index: 1;
+}
+.veh-dial-svg { opacity: 0; }
+.veh-dial-center { z-index: 2; }
+.fx-embers {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 640px; height: 140px; pointer-events: none; z-index: 0;
+}
+/* Tactical Corner Claws on Active Toolbelt Slot */
+.tb-slot.active .tb-box::before {
+  content: ''; position: absolute; inset: 2px; z-index: 3; pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--accent-bright) 8px, transparent 8px) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent calc(100% - 8px), var(--accent-bright) calc(100% - 8px)) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, var(--accent-bright) 8px, transparent 8px) 0 100% / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent calc(100% - 8px), var(--accent-bright) calc(100% - 8px)) 0 100% / 100% 2px no-repeat;
+}
+/* Worn Hazard Accent Trim on Vehicle Hull Meter */
+.veh-hp-col {
+  border-top: 4px solid transparent;
+  background-image:
+    linear-gradient(to bottom, transparent 4px, transparent 4px),
+    var(--wasteland-grunge),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel-alt) 95%, transparent), color-mix(in srgb, var(--panel) 99%, #040507));
+}
+.hud.fx-shock { animation: fxShock 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fxShock {
+  0%   { transform: translate3d(-3px, 2px, 0); filter: drop-shadow(3px 0 0 rgba(255,35,45,0.75)) drop-shadow(-3px 0 0 rgba(55,215,255,0.65)); }
+  40%  { transform: translate3d(3px, -2px, 0); filter: drop-shadow(-2px 0 0 rgba(255,35,45,0.45)) drop-shadow(2px 0 0 rgba(55,215,255,0.4)); }
+  100% { transform: translate3d(0, 0, 0); filter: none; }
+}
